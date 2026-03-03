@@ -1,14 +1,90 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { motion } from "framer-motion";
+import { AppLayout } from "@/components/AppLayout";
+import { useOrders } from "@/hooks/use-orders";
+import { DollarSign, ShoppingBag, Clock, CheckCircle, TrendingUp, Users } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { OrderStatus } from "@/types/menu";
 
-const Index = () => {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
-    </div>
-  );
+const statusConfig: Record<OrderStatus, { label: string; color: string }> = {
+  novo: { label: "Novo", color: "bg-sun/20 text-foreground" },
+  preparando: { label: "Preparando", color: "bg-ocean-light/20 text-ocean-dark" },
+  pronto: { label: "Pronto", color: "bg-seafoam/20 text-foreground" },
+  entregue: { label: "Entregue", color: "bg-muted text-muted-foreground" },
+  cancelado: { label: "Cancelado", color: "bg-destructive/10 text-destructive" },
 };
 
-export default Index;
+const container = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { staggerChildren: 0.08 } },
+};
+
+const item = {
+  hidden: { opacity: 0, y: 20 },
+  show: { opacity: 1, y: 0 },
+};
+
+export default function Dashboard() {
+  const { orders, activeOrders, todayTotal } = useOrders();
+
+  const stats = [
+    { label: "Vendas Hoje", value: `R$ ${todayTotal.toFixed(2)}`, icon: DollarSign, accent: "bg-ocean/10 text-ocean" },
+    { label: "Pedidos Ativos", value: activeOrders.length, icon: ShoppingBag, accent: "bg-coral/10 text-coral" },
+    { label: "Total Pedidos", value: orders.length, icon: TrendingUp, accent: "bg-seafoam/10 text-foreground" },
+    { label: "Mesas/Guarda-Sóis", value: "12", icon: Users, accent: "bg-sun/10 text-foreground" },
+  ];
+
+  return (
+    <AppLayout>
+      <motion.div variants={container} initial="hidden" animate="show" className="space-y-8">
+        {/* Header */}
+        <motion.div variants={item}>
+          <h1 className="text-3xl font-display font-bold text-foreground">Dashboard</h1>
+          <p className="text-muted-foreground mt-1">Visão geral do dia ☀️</p>
+        </motion.div>
+
+        {/* Stats */}
+        <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+          {stats.map((stat) => (
+            <div key={stat.label} className="glass rounded-xl p-5 hover:shadow-lg transition-shadow">
+              <div className="flex items-center justify-between mb-3">
+                <span className="text-sm text-muted-foreground">{stat.label}</span>
+                <div className={cn("p-2 rounded-lg", stat.accent)}>
+                  <stat.icon className="h-4 w-4" />
+                </div>
+              </div>
+              <p className="text-2xl font-bold text-foreground">{stat.value}</p>
+            </div>
+          ))}
+        </motion.div>
+
+        {/* Recent orders */}
+        <motion.div variants={item}>
+          <h2 className="text-xl font-display font-semibold text-foreground mb-4">Pedidos Recentes</h2>
+          <div className="space-y-3">
+            {orders.slice(0, 5).map((order) => (
+              <div key={order.id} className="glass rounded-xl p-4 flex items-center justify-between hover:shadow-md transition-shadow">
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary text-sm">
+                    #{order.id}
+                  </div>
+                  <div>
+                    <p className="font-medium text-foreground">{order.table}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {order.items.map((i) => i.menuItem.name).join(", ")}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className="font-semibold text-foreground">R$ {order.total.toFixed(2)}</span>
+                  <span className={cn("px-3 py-1 rounded-full text-xs font-medium", statusConfig[order.status].color)}>
+                    {statusConfig[order.status].label}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+      </motion.div>
+    </AppLayout>
+  );
+}
