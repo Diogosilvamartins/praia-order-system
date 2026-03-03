@@ -14,8 +14,8 @@ export function AppSidebar() {
       <div className="p-6 flex items-center gap-3">
         <Waves className="h-8 w-8 text-seafoam animate-wave" />
         <div>
-          <h1 className="text-lg font-display font-bold text-primary-foreground">Barraca</h1>
-          <p className="text-xs text-ocean-light">da Praia</p>
+          <h1 className="text-lg font-display font-bold text-primary-foreground">BeachServe</h1>
+          <p className="text-xs text-ocean-light">Gestão de Praia</p>
         </div>
       </div>
 
