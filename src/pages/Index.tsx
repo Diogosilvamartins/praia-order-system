@@ -1,11 +1,10 @@
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
-import { DollarSign, ShoppingBag, Clock, CheckCircle, TrendingUp, Users } from "lucide-react";
+import { DollarSign, ShoppingBag, TrendingUp, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { OrderStatus } from "@/types/menu";
 
-const statusConfig: Record<OrderStatus, { label: string; color: string }> = {
+const statusConfig: Record<string, { label: string; color: string }> = {
   novo: { label: "Novo", color: "bg-sun/20 text-foreground" },
   preparando: { label: "Preparando", color: "bg-ocean-light/20 text-ocean-dark" },
   pronto: { label: "Pronto", color: "bg-seafoam/20 text-foreground" },
@@ -24,7 +23,7 @@ const item = {
 };
 
 export default function Dashboard() {
-  const { orders, activeOrders, todayTotal } = useOrders();
+  const { orders, activeOrders, todayTotal, isLoading } = useOrders();
 
   const stats = [
     { label: "Vendas Hoje", value: `R$ ${todayTotal.toFixed(2)}`, icon: DollarSign, accent: "bg-ocean/10 text-ocean" },
@@ -36,13 +35,11 @@ export default function Dashboard() {
   return (
     <AppLayout>
       <motion.div variants={container} initial="hidden" animate="show" className="space-y-8">
-        {/* Header */}
         <motion.div variants={item}>
           <h1 className="text-3xl font-display font-bold text-foreground">Dashboard</h1>
           <p className="text-muted-foreground mt-1">Visão geral do dia ☀️</p>
         </motion.div>
 
-        {/* Stats */}
         <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {stats.map((stat) => (
             <div key={stat.label} className="glass rounded-xl p-5 hover:shadow-lg transition-shadow">
@@ -57,32 +54,37 @@ export default function Dashboard() {
           ))}
         </motion.div>
 
-        {/* Recent orders */}
         <motion.div variants={item}>
           <h2 className="text-xl font-display font-semibold text-foreground mb-4">Pedidos Recentes</h2>
-          <div className="space-y-3">
-            {orders.slice(0, 5).map((order) => (
-              <div key={order.id} className="glass rounded-xl p-4 flex items-center justify-between hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary text-sm">
-                    #{order.id}
+          {isLoading ? (
+            <p className="text-muted-foreground">Carregando...</p>
+          ) : orders.length === 0 ? (
+            <p className="text-muted-foreground text-center py-8">Nenhum pedido ainda 🏖️</p>
+          ) : (
+            <div className="space-y-3">
+              {orders.slice(0, 5).map((order) => (
+                <div key={order.id} className="glass rounded-xl p-4 flex items-center justify-between hover:shadow-md transition-shadow">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center font-bold text-primary text-sm">
+                      #{order.order_number}
+                    </div>
+                    <div>
+                      <p className="font-medium text-foreground">{order.table_name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {order.order_items?.map((i) => i.menu_items?.name).filter(Boolean).join(", ")}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium text-foreground">{order.table}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {order.items.map((i) => i.menuItem.name).join(", ")}
-                    </p>
+                  <div className="flex items-center gap-4">
+                    <span className="font-semibold text-foreground">R$ {Number(order.total).toFixed(2)}</span>
+                    <span className={cn("px-3 py-1 rounded-full text-xs font-medium", statusConfig[order.status]?.color)}>
+                      {statusConfig[order.status]?.label}
+                    </span>
                   </div>
                 </div>
-                <div className="flex items-center gap-4">
-                  <span className="font-semibold text-foreground">R$ {order.total.toFixed(2)}</span>
-                  <span className={cn("px-3 py-1 rounded-full text-xs font-medium", statusConfig[order.status].color)}>
-                    {statusConfig[order.status].label}
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </motion.div>
       </motion.div>
     </AppLayout>
