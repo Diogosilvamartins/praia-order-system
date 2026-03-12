@@ -6,7 +6,7 @@ export type DbMenuItem = {
   name: string;
   description: string;
   price: number;
-  category: "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas";
+  category: "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas" | "sorvetes" | "doces" | "bolos";
   image: string | null;
   available: boolean;
   created_at: string;
