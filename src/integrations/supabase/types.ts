@@ -138,6 +138,9 @@ export type Database = {
         | "sobremesas"
         | "hamburgueres"
         | "pizzas"
+        | "sorvetes"
+        | "doces"
+        | "bolos"
       order_status: "novo" | "preparando" | "pronto" | "entregue" | "cancelado"
     }
     CompositeTypes: {
@@ -274,6 +277,9 @@ export const Constants = {
         "sobremesas",
         "hamburgueres",
         "pizzas",
+        "sorvetes",
+        "doces",
+        "bolos",
       ],
       order_status: ["novo", "preparando", "pronto", "entregue", "cancelado"],
     },

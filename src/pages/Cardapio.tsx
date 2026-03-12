@@ -5,12 +5,15 @@ import { useMenuItems } from "@/hooks/use-menu-items";
 import { cn } from "@/lib/utils";
 import { Search } from "lucide-react";
 
-type CategoryFilter = "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas" | "todos";
+type CategoryFilter = "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas" | "sorvetes" | "doces" | "bolos" | "todos";
 
 const categories: { key: CategoryFilter; label: string; emoji: string }[] = [
   { key: "todos", label: "Todos", emoji: "🏖️" },
   { key: "hamburgueres", label: "Hambúrgueres", emoji: "🍔" },
   { key: "pizzas", label: "Pizzas", emoji: "🍕" },
+  { key: "sorvetes", label: "Sorvetes", emoji: "🍦" },
+  { key: "doces", label: "Doces", emoji: "🍫" },
+  { key: "bolos", label: "Bolos", emoji: "🎂" },
   { key: "bebidas", label: "Bebidas", emoji: "🥤" },
   { key: "drinks", label: "Drinks", emoji: "🍹" },
   { key: "petiscos", label: "Petiscos", emoji: "🍤" },
