@@ -1,72 +1,101 @@
-import { useState } from "react";
-import { Order, OrderStatus } from "@/types/menu";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect } from "react";
 
-const initialOrders: Order[] = [
-  {
-    id: "001",
-    table: "Mesa 3",
-    items: [
-      { menuItem: { id: "d1", name: "Caipirinha", description: "", price: 22, category: "drinks", available: true }, quantity: 2 },
-      { menuItem: { id: "p1", name: "Porção de Camarão", description: "", price: 55, category: "petiscos", available: true }, quantity: 1 },
-    ],
-    status: "preparando",
-    createdAt: new Date(Date.now() - 15 * 60000),
-    total: 99,
-  },
-  {
-    id: "002",
-    table: "Guarda-Sol 7",
-    items: [
-      { menuItem: { id: "b1", name: "Água de Coco", description: "", price: 8, category: "bebidas", available: true }, quantity: 3 },
-      { menuItem: { id: "pr2", name: "Moqueca de Camarão", description: "", price: 78, category: "pratos", available: true }, quantity: 2 },
-    ],
-    status: "novo",
-    createdAt: new Date(Date.now() - 3 * 60000),
-    total: 180,
-  },
-  {
-    id: "003",
-    table: "Mesa 1",
-    items: [
-      { menuItem: { id: "b4", name: "Cerveja Long Neck", description: "", price: 14, category: "bebidas", available: true }, quantity: 4 },
-      { menuItem: { id: "p4", name: "Batata Frita", description: "", price: 28, category: "petiscos", available: true }, quantity: 1 },
-    ],
-    status: "pronto",
-    createdAt: new Date(Date.now() - 25 * 60000),
-    total: 84,
-  },
-  {
-    id: "004",
-    table: "Guarda-Sol 2",
-    items: [
-      { menuItem: { id: "d2", name: "Piña Colada", description: "", price: 28, category: "drinks", available: true }, quantity: 2 },
-    ],
-    status: "entregue",
-    createdAt: new Date(Date.now() - 45 * 60000),
-    total: 56,
-  },
-];
+export type DbOrder = {
+  id: string;
+  order_number: number;
+  table_name: string;
+  status: "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
+  total: number;
+  created_at: string;
+  updated_at: string;
+  order_items: DbOrderItem[];
+};
+
+export type DbOrderItem = {
+  id: string;
+  order_id: string;
+  menu_item_id: string;
+  quantity: number;
+  notes: string | null;
+  unit_price: number;
+  menu_items: {
+    id: string;
+    name: string;
+    description: string;
+    price: number;
+    category: string;
+  };
+};
 
 export function useOrders() {
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const queryClient = useQueryClient();
 
-  const updateOrderStatus = (orderId: string, status: OrderStatus) => {
-    setOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status } : o))
-    );
-  };
+  const { data: orders = [], isLoading } = useQuery({
+    queryKey: ["orders"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("*, order_items(*, menu_items(id, name, description, price, category))")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data as DbOrder[];
+    },
+  });
 
-  const addOrder = (order: Order) => {
-    setOrders((prev) => [order, ...prev]);
-  };
+  // Realtime subscription
+  useEffect(() => {
+    const channel = supabase
+      .channel("orders-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["orders"] });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "order_items" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["orders"] });
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient]);
+
+  const updateOrderStatus = useMutation({
+    mutationFn: async ({ orderId, status }: { orderId: string; status: DbOrder["status"] }) => {
+      const { error } = await supabase
+        .from("orders")
+        .update({ status })
+        .eq("id", orderId);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
+  });
+
+  const addOrder = useMutation({
+    mutationFn: async (order: { table_name: string; items: { menu_item_id: string; quantity: number; unit_price: number; notes?: string }[] }) => {
+      const total = order.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
+      const { data: newOrder, error } = await supabase
+        .from("orders")
+        .insert({ table_name: order.table_name, total, status: "novo" as const })
+        .select()
+        .single();
+      if (error) throw error;
+
+      const orderItems = order.items.map((i) => ({ ...i, order_id: newOrder.id }));
+      const { error: itemsError } = await supabase.from("order_items").insert(orderItems);
+      if (itemsError) throw itemsError;
+
+      return newOrder;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
+  });
 
   const todayTotal = orders
     .filter((o) => o.status !== "cancelado")
-    .reduce((sum, o) => sum + o.total, 0);
+    .reduce((sum, o) => sum + Number(o.total), 0);
 
   const activeOrders = orders.filter(
     (o) => o.status !== "entregue" && o.status !== "cancelado"
   );
 
-  return { orders, activeOrders, todayTotal, updateOrderStatus, addOrder };
+  return { orders, activeOrders, todayTotal, isLoading, updateOrderStatus, addOrder };
 }

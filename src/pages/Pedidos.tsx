@@ -2,14 +2,14 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
-import { OrderStatus } from "@/types/menu";
 import { cn } from "@/lib/utils";
 import { Clock, ChefHat, CheckCircle, Truck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const statusFlow: OrderStatus[] = ["novo", "preparando", "pronto", "entregue"];
+type StatusKey = "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
+const statusFlow: StatusKey[] = ["novo", "preparando", "pronto", "entregue"];
 
-const statusConfig: Record<OrderStatus, { label: string; color: string; icon: typeof Clock }> = {
+const statusConfig: Record<StatusKey, { label: string; color: string; icon: typeof Clock }> = {
   novo: { label: "Novo", color: "bg-sun/20 text-foreground border-sun/30", icon: Clock },
   preparando: { label: "Preparando", color: "bg-ocean-light/20 text-ocean-dark border-ocean-light/30", icon: ChefHat },
   pronto: { label: "Pronto", color: "bg-seafoam/20 text-foreground border-seafoam/30", icon: CheckCircle },
@@ -17,7 +17,7 @@ const statusConfig: Record<OrderStatus, { label: string; color: string; icon: ty
   cancelado: { label: "Cancelado", color: "bg-destructive/10 text-destructive border-destructive/20", icon: XCircle },
 };
 
-const filters: { key: OrderStatus | "todos"; label: string }[] = [
+const filters: { key: StatusKey | "todos"; label: string }[] = [
   { key: "todos", label: "Todos" },
   { key: "novo", label: "Novos" },
   { key: "preparando", label: "Preparando" },
@@ -26,20 +26,20 @@ const filters: { key: OrderStatus | "todos"; label: string }[] = [
 ];
 
 export default function Pedidos() {
-  const { orders, updateOrderStatus } = useOrders();
-  const [filter, setFilter] = useState<OrderStatus | "todos">("todos");
+  const { orders, updateOrderStatus, isLoading } = useOrders();
+  const [filter, setFilter] = useState<StatusKey | "todos">("todos");
 
   const filtered = filter === "todos" ? orders : orders.filter((o) => o.status === filter);
 
-  const advanceStatus = (orderId: string, currentStatus: OrderStatus) => {
+  const advanceStatus = (orderId: string, currentStatus: StatusKey) => {
     const idx = statusFlow.indexOf(currentStatus);
     if (idx < statusFlow.length - 1) {
-      updateOrderStatus(orderId, statusFlow[idx + 1]);
+      updateOrderStatus.mutate({ orderId, status: statusFlow[idx + 1] });
     }
   };
 
-  const timeSince = (date: Date) => {
-    const mins = Math.floor((Date.now() - date.getTime()) / 60000);
+  const timeSince = (dateStr: string) => {
+    const mins = Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000);
     if (mins < 1) return "agora";
     if (mins < 60) return `${mins}min`;
     return `${Math.floor(mins / 60)}h ${mins % 60}min`;
@@ -53,7 +53,6 @@ export default function Pedidos() {
           <p className="text-muted-foreground mt-1">Acompanhe e gerencie os pedidos 📋</p>
         </div>
 
-        {/* Filters */}
         <div className="flex gap-2 flex-wrap">
           {filters.map((f) => (
             <button
@@ -71,84 +70,83 @@ export default function Pedidos() {
           ))}
         </div>
 
-        {/* Orders */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="space-y-4"
-        >
-          {filtered.length === 0 && (
-            <div className="text-center py-12 text-muted-foreground">
-              Nenhum pedido encontrado 🏖️
-            </div>
-          )}
-          {filtered.map((order) => {
-            const config = statusConfig[order.status];
-            const StatusIcon = config.icon;
-            return (
-              <motion.div
-                key={order.id}
-                layout
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={cn("glass rounded-xl p-5 border", config.color.split(" ").pop())}
-              >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={cn("p-2 rounded-lg", config.color)}>
-                      <StatusIcon className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-foreground">#{order.id}</span>
-                        <span className="text-muted-foreground">•</span>
-                        <span className="font-medium text-foreground">{order.table}</span>
+        {isLoading ? (
+          <p className="text-muted-foreground">Carregando pedidos...</p>
+        ) : (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+            {filtered.length === 0 && (
+              <div className="text-center py-12 text-muted-foreground">
+                Nenhum pedido encontrado 🏖️
+              </div>
+            )}
+            {filtered.map((order) => {
+              const config = statusConfig[order.status];
+              const StatusIcon = config.icon;
+              return (
+                <motion.div
+                  key={order.id}
+                  layout
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className={cn("glass rounded-xl p-5 border", config.color.split(" ").pop())}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className={cn("p-2 rounded-lg", config.color)}>
+                        <StatusIcon className="h-5 w-5" />
                       </div>
-                      <p className="text-sm text-muted-foreground mt-0.5">
-                        <Clock className="inline h-3 w-3 mr-1" />
-                        {timeSince(order.createdAt)} atrás
-                      </p>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-foreground">#{order.order_number}</span>
+                          <span className="text-muted-foreground">•</span>
+                          <span className="font-medium text-foreground">{order.table_name}</span>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-0.5">
+                          <Clock className="inline h-3 w-3 mr-1" />
+                          {timeSince(order.created_at)} atrás
+                        </p>
+                      </div>
                     </div>
+                    <span className="text-lg font-bold text-foreground">R$ {Number(order.total).toFixed(2)}</span>
                   </div>
-                  <span className="text-lg font-bold text-foreground">R$ {order.total.toFixed(2)}</span>
-                </div>
 
-                <div className="mt-4 space-y-1">
-                  {order.items.map((item, i) => (
-                    <div key={i} className="flex justify-between text-sm">
-                      <span className="text-foreground">
-                        {item.quantity}x {item.menuItem.name}
-                      </span>
-                      <span className="text-muted-foreground">
-                        R$ {(item.menuItem.price * item.quantity).toFixed(2)}
-                      </span>
+                  <div className="mt-4 space-y-1">
+                    {order.order_items?.map((oi) => (
+                      <div key={oi.id} className="flex justify-between text-sm">
+                        <span className="text-foreground">
+                          {oi.quantity}x {oi.menu_items?.name}
+                        </span>
+                        <span className="text-muted-foreground">
+                          R$ {(Number(oi.unit_price) * oi.quantity).toFixed(2)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {order.status !== "entregue" && order.status !== "cancelado" && (
+                    <div className="mt-4 flex gap-2">
+                      <Button
+                        variant="ocean"
+                        size="sm"
+                        onClick={() => advanceStatus(order.id, order.status)}
+                      >
+                        Avançar para {statusConfig[statusFlow[statusFlow.indexOf(order.status) + 1]]?.label}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => updateOrderStatus.mutate({ orderId: order.id, status: "cancelado" })}
+                        className="text-destructive hover:text-destructive"
+                      >
+                        Cancelar
+                      </Button>
                     </div>
-                  ))}
-                </div>
-
-                {order.status !== "entregue" && order.status !== "cancelado" && (
-                  <div className="mt-4 flex gap-2">
-                    <Button
-                      variant="ocean"
-                      size="sm"
-                      onClick={() => advanceStatus(order.id, order.status)}
-                    >
-                      Avançar para {statusConfig[statusFlow[statusFlow.indexOf(order.status) + 1]]?.label}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => updateOrderStatus(order.id, "cancelado")}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      Cancelar
-                    </Button>
-                  </div>
-                )}
-              </motion.div>
-            );
-          })}
-        </motion.div>
+                  )}
+                </motion.div>
+              );
+            })}
+          </motion.div>
+        )}
       </div>
     </AppLayout>
   );
