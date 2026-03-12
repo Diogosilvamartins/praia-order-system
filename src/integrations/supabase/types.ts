@@ -130,7 +130,14 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      menu_category: "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas"
+      menu_category:
+        | "bebidas"
+        | "drinks"
+        | "petiscos"
+        | "pratos"
+        | "sobremesas"
+        | "hamburgueres"
+        | "pizzas"
       order_status: "novo" | "preparando" | "pronto" | "entregue" | "cancelado"
     }
     CompositeTypes: {
@@ -259,7 +266,15 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      menu_category: ["bebidas", "drinks", "petiscos", "pratos", "sobremesas"],
+      menu_category: [
+        "bebidas",
+        "drinks",
+        "petiscos",
+        "pratos",
+        "sobremesas",
+        "hamburgueres",
+        "pizzas",
+      ],
       order_status: ["novo", "preparando", "pronto", "entregue", "cancelado"],
     },
   },
