@@ -68,6 +68,7 @@ type FormData = {
   price: string;
   category: MenuCategory;
   available: boolean;
+  image: string | null;
 };
 
 const emptyForm: FormData = {
@@ -76,6 +77,7 @@ const emptyForm: FormData = {
   price: "",
   category: "pratos",
   available: true,
+  image: null,
 };
 
 export default function Cardapio() {
