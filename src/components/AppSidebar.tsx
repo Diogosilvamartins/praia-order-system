@@ -1,11 +1,12 @@
 import { NavLink as RouterNavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves } from "lucide-react";
+import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings } from "lucide-react";
 
 const links = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/cardapio", label: "Cardápio", icon: UtensilsCrossed },
   { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
+  { to: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 
 export function AppSidebar() {
