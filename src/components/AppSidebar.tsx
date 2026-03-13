@@ -1,15 +1,19 @@
 import { NavLink as RouterNavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings } from "lucide-react";
+import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 
 const links = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/cardapio", label: "Cardápio", icon: UtensilsCrossed },
   { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
+  { to: "/usuarios", label: "Usuários", icon: Users },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 
 export function AppSidebar() {
+  const { signOut, user } = useAuth();
+
   return (
     <aside className="fixed left-0 top-0 bottom-0 w-64 gradient-ocean flex flex-col z-50">
       <div className="p-6 flex items-center gap-3">
@@ -41,8 +45,20 @@ export function AppSidebar() {
         ))}
       </nav>
 
+      <div className="px-3 mb-2">
+        <button
+          onClick={() => signOut()}
+          className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-all duration-200 w-full"
+        >
+          <LogOut className="h-5 w-5" />
+          Sair
+        </button>
+      </div>
+
       <div className="p-4 mx-3 mb-4 rounded-lg bg-sidebar-accent/30 text-center">
-        <p className="text-xs text-sidebar-foreground/60">🌴 Bom trabalho hoje!</p>
+        <p className="text-xs text-sidebar-foreground/60 truncate">
+          {user?.email || "🌴 Bom trabalho hoje!"}
+        </p>
       </div>
     </aside>
   );
