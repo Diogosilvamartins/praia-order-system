@@ -342,13 +342,40 @@ export default function MenuPublico() {
                     <span className="text-lg font-semibold text-foreground">Total</span>
                     <span className="text-2xl font-bold text-accent">R$ {totalPrice.toFixed(2)}</span>
                   </div>
-                  <button
-                    onClick={sendToWhatsApp}
-                    className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg"
-                  >
-                    <Send className="h-5 w-5" />
-                    Enviar pelo WhatsApp
-                  </button>
+
+                  {whatsappLink ? (
+                    <div className="space-y-3">
+                      <p className="text-sm text-muted-foreground text-center">
+                        Clique no link abaixo para enviar seu pedido:
+                      </p>
+                      <a
+                        href={whatsappLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg"
+                      >
+                        <Send className="h-5 w-5" />
+                        Abrir WhatsApp
+                      </a>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(whatsappLink);
+                          toast.success("Link copiado!");
+                        }}
+                        className="w-full text-sm text-muted-foreground hover:text-foreground transition underline"
+                      >
+                        Copiar link
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={sendToWhatsApp}
+                      className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg"
+                    >
+                      <Send className="h-5 w-5" />
+                      Enviar pelo WhatsApp
+                    </button>
+                  )}
                 </div>
               )}
             </motion.div>
