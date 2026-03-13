@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
 import { cn } from "@/lib/utils";
-import { Clock, ChefHat, CheckCircle, Truck, XCircle } from "lucide-react";
+import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type StatusKey = "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
@@ -100,11 +100,27 @@ export default function Pedidos() {
                           <span className="font-bold text-foreground">#{order.order_number}</span>
                           <span className="text-muted-foreground">•</span>
                           <span className="font-medium text-foreground">{order.table_name}</span>
+                          {order.order_type === "delivery" && (
+                            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium flex items-center gap-1">
+                              <MapPin className="h-3 w-3" /> Delivery
+                            </span>
+                          )}
                         </div>
+                        {order.customer_name && (
+                          <p className="text-sm text-muted-foreground">👤 {order.customer_name}</p>
+                        )}
                         <p className="text-sm text-muted-foreground mt-0.5">
                           <Clock className="inline h-3 w-3 mr-1" />
                           {timeSince(order.created_at)} atrás
                         </p>
+                        {order.order_type === "delivery" && order.delivery_address && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            📍 {order.delivery_address}{order.delivery_neighborhood ? ` - ${order.delivery_neighborhood}` : ""}
+                          </p>
+                        )}
+                        {order.customer_phone && (
+                          <p className="text-xs text-muted-foreground">📞 {order.customer_phone}</p>
+                        )}
                       </div>
                     </div>
                     <span className="text-lg font-bold text-foreground">R$ {Number(order.total).toFixed(2)}</span>

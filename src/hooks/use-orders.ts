@@ -8,6 +8,13 @@ export type DbOrder = {
   table_name: string;
   status: "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
   total: number;
+  order_type: "mesa" | "delivery";
+  delivery_address: string | null;
+  delivery_neighborhood: string | null;
+  delivery_reference: string | null;
+  delivery_fee: number;
+  customer_name: string | null;
+  customer_phone: string | null;
   created_at: string;
   updated_at: string;
   order_items: DbOrderItem[];
@@ -71,11 +78,32 @@ export function useOrders() {
   });
 
   const addOrder = useMutation({
-    mutationFn: async (order: { table_name: string; items: { menu_item_id: string; quantity: number; unit_price: number; notes?: string }[] }) => {
-      const total = order.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
+    mutationFn: async (order: {
+      table_name: string;
+      items: { menu_item_id: string; quantity: number; unit_price: number; notes?: string }[];
+      order_type?: "mesa" | "delivery";
+      delivery_address?: string;
+      delivery_neighborhood?: string;
+      delivery_reference?: string;
+      delivery_fee?: number;
+      customer_name?: string;
+      customer_phone?: string;
+    }) => {
+      const total = order.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0) + (order.delivery_fee || 0);
       const { data: newOrder, error } = await supabase
         .from("orders")
-        .insert({ table_name: order.table_name, total, status: "novo" as const })
+        .insert({
+          table_name: order.table_name,
+          total,
+          status: "novo" as const,
+          order_type: order.order_type || "mesa",
+          delivery_address: order.delivery_address || null,
+          delivery_neighborhood: order.delivery_neighborhood || null,
+          delivery_reference: order.delivery_reference || null,
+          delivery_fee: order.delivery_fee || 0,
+          customer_name: order.customer_name || null,
+          customer_phone: order.customer_phone || null,
+        })
         .select()
         .single();
       if (error) throw error;

@@ -8,6 +8,7 @@ import Cardapio from "./pages/Cardapio";
 import Pedidos from "./pages/Pedidos";
 import MenuPublico from "./pages/MenuPublico";
 import Configuracoes from "./pages/Configuracoes";
+import Rastreio from "./pages/Rastreio";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/pedidos" element={<Pedidos />} />
           <Route path="/menu" element={<MenuPublico />} />
           <Route path="/configuracoes" element={<Configuracoes />} />
+          <Route path="/rastreio/:orderId" element={<Rastreio />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
