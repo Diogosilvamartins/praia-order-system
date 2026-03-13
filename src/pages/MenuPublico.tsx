@@ -38,6 +38,7 @@ export default function MenuPublico() {
   const [cartOpen, setCartOpen] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerTable, setCustomerTable] = useState("");
+  const [whatsappLink, setWhatsappLink] = useState<string | null>(null);
 
   const filtered = menuItems
     .filter((mi) => mi.available)
