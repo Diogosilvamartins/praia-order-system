@@ -93,7 +93,13 @@ export default function MenuPublico() {
     message += `\n💰 *Total: R$ ${totalPrice.toFixed(2)}*`;
 
     const encoded = encodeURIComponent(message);
-    window.open(`https://wa.me/${whatsappNumber}?text=${encoded}`, "_blank");
+    const url = `https://wa.me/${whatsappNumber}?text=${encoded}`;
+
+    const win = window.open(url, "_blank");
+    if (!win || win.closed) {
+      // Popup blocked (e.g. inside iframe preview)
+      setWhatsappLink(url);
+    }
   };
 
   return (
