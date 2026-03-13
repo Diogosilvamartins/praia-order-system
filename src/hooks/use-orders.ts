@@ -8,6 +8,13 @@ export type DbOrder = {
   table_name: string;
   status: "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
   total: number;
+  order_type: "mesa" | "delivery";
+  delivery_address: string | null;
+  delivery_neighborhood: string | null;
+  delivery_reference: string | null;
+  delivery_fee: number;
+  customer_name: string | null;
+  customer_phone: string | null;
   created_at: string;
   updated_at: string;
   order_items: DbOrderItem[];
