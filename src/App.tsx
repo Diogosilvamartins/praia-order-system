@@ -21,6 +21,7 @@ const App = () => (
           <Route path="/" element={<Index />} />
           <Route path="/cardapio" element={<Cardapio />} />
           <Route path="/pedidos" element={<Pedidos />} />
+          <Route path="/menu" element={<MenuPublico />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
