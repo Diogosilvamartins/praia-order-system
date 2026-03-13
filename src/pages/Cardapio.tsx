@@ -9,16 +9,16 @@ type CategoryFilter = "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas
 
 const categories: { key: CategoryFilter; label: string; emoji: string }[] = [
   { key: "todos", label: "Todos", emoji: "🏖️" },
-  { key: "hamburgueres", label: "Hambúrgueres", emoji: "🍔" },
-  { key: "pizzas", label: "Pizzas", emoji: "🍕" },
-  { key: "sorvetes", label: "Sorvetes", emoji: "🍦" },
-  { key: "doces", label: "Doces", emoji: "🍫" },
-  { key: "bolos", label: "Bolos", emoji: "🎂" },
   { key: "bebidas", label: "Bebidas", emoji: "🥤" },
+  { key: "bolos", label: "Bolos", emoji: "🎂" },
+  { key: "doces", label: "Doces", emoji: "🍫" },
   { key: "drinks", label: "Drinks", emoji: "🍹" },
+  { key: "hamburgueres", label: "Hambúrgueres", emoji: "🍔" },
   { key: "petiscos", label: "Petiscos", emoji: "🍤" },
+  { key: "pizzas", label: "Pizzas", emoji: "🍕" },
   { key: "pratos", label: "Pratos", emoji: "🐟" },
   { key: "sobremesas", label: "Sobremesas", emoji: "🍨" },
+  { key: "sorvetes", label: "Sorvetes", emoji: "🍦" },
 ];
 
 const container = {
