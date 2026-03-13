@@ -1,11 +1,10 @@
 import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMenuItems } from "@/hooks/use-menu-items";
+import { useAppSettings } from "@/hooks/use-app-settings";
 import { cn } from "@/lib/utils";
 import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-const WHATSAPP_NUMBER = "5533984043348";
 
 type CategoryFilter = "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas" | "sorvetes" | "doces" | "bolos" | "todos";
 
