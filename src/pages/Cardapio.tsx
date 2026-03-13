@@ -299,6 +299,10 @@ export default function Cardapio() {
             <DialogTitle>{editingItem ? "Editar Item" : "Novo Item"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-2">
+            <MenuItemImageUpload
+              value={form.image}
+              onChange={(url) => setForm({ ...form, image: url })}
+            />
             <div>
               <label className="text-sm font-medium text-foreground">Nome *</label>
               <input
