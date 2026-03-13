@@ -237,6 +237,11 @@ export default function Cardapio() {
                 variants={item}
                 className="glass rounded-xl p-5 hover:shadow-lg transition-all duration-200 group"
               >
+                {menuItem.image && (
+                  <div className="h-32 -mx-5 -mt-5 mb-3 overflow-hidden rounded-t-xl">
+                    <img src={menuItem.image} alt={menuItem.name} className="w-full h-full object-cover" />
+                  </div>
+                )}
                 <div className="flex justify-between items-start">
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
