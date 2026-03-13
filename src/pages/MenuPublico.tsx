@@ -2,10 +2,12 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { useAppSettings } from "@/hooks/use-app-settings";
+import { useOrders } from "@/hooks/use-orders";
 import { cn } from "@/lib/utils";
-import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2 } from "lucide-react";
+import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2, MapPin, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 
 type CategoryFilter = "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas" | "sorvetes" | "doces" | "bolos" | "todos";
 
@@ -30,16 +32,31 @@ type CartItem = {
   quantity: number;
 };
 
+type OrderType = "mesa" | "delivery";
+
 export default function MenuPublico() {
   const { menuItems, isLoading } = useMenuItems();
   const { getSetting } = useAppSettings();
+  const { addOrder } = useOrders();
+  const navigate = useNavigate();
+
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("todos");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
-  const [customerName, setCustomerName] = useState("");
-  const [customerTable, setCustomerTable] = useState("");
   const [whatsappLink, setWhatsappLink] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+
+  // Order type & customer info
+  const [orderType, setOrderType] = useState<OrderType>("mesa");
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerTable, setCustomerTable] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [deliveryNeighborhood, setDeliveryNeighborhood] = useState("");
+  const [deliveryReference, setDeliveryReference] = useState("");
+
+  const deliveryFee = parseFloat(getSetting("delivery_fee") || "5.00");
 
   const filtered = menuItems
     .filter((mi) => mi.available)
@@ -74,34 +91,88 @@ export default function MenuPublico() {
   };
 
   const totalItems = cart.reduce((sum, c) => sum + c.quantity, 0);
-  const totalPrice = cart.reduce((sum, c) => sum + c.price * c.quantity, 0);
+  const subtotal = cart.reduce((sum, c) => sum + c.price * c.quantity, 0);
+  const totalPrice = subtotal + (orderType === "delivery" ? deliveryFee : 0);
 
   const getCartItemQty = (id: string) => cart.find((c) => c.id === id)?.quantity ?? 0;
 
-  const sendToWhatsApp = () => {
+  const handleSubmitOrder = async () => {
     if (cart.length === 0) return;
-    const whatsappNumber = getSetting("whatsapp_number") || "5533999799138";
 
-    let message = `🏖️ *Novo Pedido - BeachServe*\n\n`;
-    if (customerName) message += `👤 *Nome:* ${customerName}\n`;
-    if (customerTable) message += `🪑 *Mesa:* ${customerTable}\n`;
-    message += `\n📋 *Itens:*\n`;
+    if (orderType === "delivery") {
+      if (!customerName.trim()) { toast.error("Informe seu nome"); return; }
+      if (!customerPhone.trim()) { toast.error("Informe seu telefone"); return; }
+      if (!deliveryAddress.trim()) { toast.error("Informe o endereço de entrega"); return; }
+      if (!deliveryNeighborhood.trim()) { toast.error("Informe o bairro"); return; }
+    }
 
-    cart.forEach((item) => {
-      message += `• ${item.quantity}x ${item.name} — R$ ${(item.price * item.quantity).toFixed(2)}\n`;
-    });
+    setSending(true);
+    try {
+      // Save order to database
+      const newOrder = await addOrder.mutateAsync({
+        table_name: orderType === "mesa" ? (customerTable || "Não informada") : "Delivery",
+        items: cart.map((c) => ({
+          menu_item_id: c.id,
+          quantity: c.quantity,
+          unit_price: c.price,
+        })),
+        order_type: orderType,
+        delivery_address: orderType === "delivery" ? deliveryAddress.trim() : undefined,
+        delivery_neighborhood: orderType === "delivery" ? deliveryNeighborhood.trim() : undefined,
+        delivery_reference: orderType === "delivery" ? deliveryReference.trim() : undefined,
+        delivery_fee: orderType === "delivery" ? deliveryFee : 0,
+        customer_name: customerName.trim() || undefined,
+        customer_phone: customerPhone.trim() || undefined,
+      });
 
-    message += `\n💰 *Total: R$ ${totalPrice.toFixed(2)}*`;
+      // Send to WhatsApp
+      const whatsappNumber = getSetting("whatsapp_number") || "5533999799138";
+      let message = `🏖️ *Novo Pedido - BeachServe*\n`;
+      message += `📦 *Pedido #${newOrder.order_number}*\n\n`;
 
-    const encoded = encodeURIComponent(message);
-    const url = `https://wa.me/${whatsappNumber}?text=${encoded}`;
+      if (customerName) message += `👤 *Nome:* ${customerName}\n`;
+      if (customerPhone) message += `📞 *Telefone:* ${customerPhone}\n`;
 
-    const win = window.open(url, "_blank");
-    if (!win || win.closed) {
-      // Popup blocked (e.g. inside iframe preview)
-      setWhatsappLink(url);
+      if (orderType === "mesa") {
+        if (customerTable) message += `🪑 *Mesa:* ${customerTable}\n`;
+      } else {
+        message += `\n🚚 *DELIVERY*\n`;
+        message += `📍 *Endereço:* ${deliveryAddress}\n`;
+        message += `🏘️ *Bairro:* ${deliveryNeighborhood}\n`;
+        if (deliveryReference) message += `📌 *Referência:* ${deliveryReference}\n`;
+      }
+
+      message += `\n📋 *Itens:*\n`;
+      cart.forEach((item) => {
+        message += `• ${item.quantity}x ${item.name} — R$ ${(item.price * item.quantity).toFixed(2)}\n`;
+      });
+
+      if (orderType === "delivery") {
+        message += `\n🚚 *Taxa de entrega:* R$ ${deliveryFee.toFixed(2)}`;
+      }
+      message += `\n💰 *Total: R$ ${totalPrice.toFixed(2)}*`;
+      message += `\n\n🔗 *Acompanhe:* ${window.location.origin}/rastreio/${newOrder.id}`;
+
+      const encoded = encodeURIComponent(message);
+      const url = `https://wa.me/${whatsappNumber}?text=${encoded}`;
+
+      const win = window.open(url, "_blank");
+      if (!win || win.closed) {
+        setWhatsappLink(url);
+      }
+
+      toast.success("Pedido enviado com sucesso!");
+
+      // Navigate to tracking
+      navigate(`/rastreio/${newOrder.id}`);
+    } catch {
+      toast.error("Erro ao enviar pedido");
+    } finally {
+      setSending(false);
     }
   };
+
+  const inputClass = "w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition";
 
   return (
     <div className="min-h-screen bg-background">
@@ -131,7 +202,6 @@ export default function MenuPublico() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-6 pb-28 space-y-5">
-        {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
@@ -143,7 +213,6 @@ export default function MenuPublico() {
           />
         </div>
 
-        {/* Categories */}
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
           {categories.map((cat) => (
             <button
@@ -161,7 +230,6 @@ export default function MenuPublico() {
           ))}
         </div>
 
-        {/* Menu Items */}
         {isLoading ? (
           <div className="flex items-center justify-center py-20">
             <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
@@ -188,42 +256,42 @@ export default function MenuPublico() {
                     </div>
                   )}
                   <div className="p-4">
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-foreground">{menuItem.name}</h3>
-                    {menuItem.description && (
-                      <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{menuItem.description}</p>
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between mt-3">
-                    <span className="text-lg font-bold text-accent">
-                      R$ {Number(menuItem.price).toFixed(2)}
-                    </span>
-                    {qty === 0 ? (
-                      <Button
-                        size="sm"
-                        onClick={() => addToCart({ id: menuItem.id, name: menuItem.name, price: Number(menuItem.price) })}
-                        className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground gap-1"
-                      >
-                        <Plus className="h-4 w-4" /> Adicionar
-                      </Button>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => removeFromCart(menuItem.id)}
-                          className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-foreground hover:bg-muted transition"
-                        >
-                          <Minus className="h-4 w-4" />
-                        </button>
-                        <span className="font-bold text-foreground w-5 text-center">{qty}</span>
-                        <button
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-foreground">{menuItem.name}</h3>
+                      {menuItem.description && (
+                        <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{menuItem.description}</p>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between mt-3">
+                      <span className="text-lg font-bold text-accent">
+                        R$ {Number(menuItem.price).toFixed(2)}
+                      </span>
+                      {qty === 0 ? (
+                        <Button
+                          size="sm"
                           onClick={() => addToCart({ id: menuItem.id, name: menuItem.name, price: Number(menuItem.price) })}
-                          className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground hover:bg-primary/90 transition"
+                          className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground gap-1"
                         >
-                          <Plus className="h-4 w-4" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                          <Plus className="h-4 w-4" /> Adicionar
+                        </Button>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => removeFromCart(menuItem.id)}
+                            className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-foreground hover:bg-muted transition"
+                          >
+                            <Minus className="h-4 w-4" />
+                          </button>
+                          <span className="font-bold text-foreground w-5 text-center">{qty}</span>
+                          <button
+                            onClick={() => addToCart({ id: menuItem.id, name: menuItem.name, price: Number(menuItem.price) })}
+                            className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground hover:bg-primary/90 transition"
+                          >
+                            <Plus className="h-4 w-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </motion.div>
               );
@@ -250,7 +318,7 @@ export default function MenuPublico() {
               <ShoppingCart className="h-5 w-5" />
               <span className="font-semibold">{totalItems} {totalItems === 1 ? "item" : "itens"}</span>
             </div>
-            <span className="font-bold text-lg">R$ {totalPrice.toFixed(2)}</span>
+            <span className="font-bold text-lg">R$ {subtotal.toFixed(2)}</span>
           </button>
         </motion.div>
       )}
@@ -285,22 +353,91 @@ export default function MenuPublico() {
                   <p className="text-center text-muted-foreground py-10">Seu carrinho está vazio</p>
                 ) : (
                   <>
+                    {/* Order type toggle */}
+                    <div>
+                      <label className="text-sm font-medium text-foreground mb-2 block">Tipo de pedido</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          onClick={() => setOrderType("mesa")}
+                          className={cn(
+                            "flex items-center justify-center gap-2 py-3 rounded-xl font-medium transition-all border",
+                            orderType === "mesa"
+                              ? "bg-primary text-primary-foreground border-primary shadow-md"
+                              : "bg-background text-muted-foreground border-border hover:border-primary/50"
+                          )}
+                        >
+                          <Store className="h-4 w-4" /> No local
+                        </button>
+                        <button
+                          onClick={() => setOrderType("delivery")}
+                          className={cn(
+                            "flex items-center justify-center gap-2 py-3 rounded-xl font-medium transition-all border",
+                            orderType === "delivery"
+                              ? "bg-primary text-primary-foreground border-primary shadow-md"
+                              : "bg-background text-muted-foreground border-border hover:border-primary/50"
+                          )}
+                        >
+                          <MapPin className="h-4 w-4" /> Delivery
+                        </button>
+                      </div>
+                    </div>
+
                     {/* Customer info */}
                     <div className="space-y-3">
                       <input
                         type="text"
-                        placeholder="Seu nome (opcional)"
+                        placeholder={orderType === "delivery" ? "Seu nome *" : "Seu nome (opcional)"}
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition"
+                        maxLength={100}
+                        className={inputClass}
                       />
-                      <input
-                        type="text"
-                        placeholder="Número da mesa (opcional)"
-                        value={customerTable}
-                        onChange={(e) => setCustomerTable(e.target.value)}
-                        className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition"
-                      />
+
+                      {orderType === "mesa" ? (
+                        <input
+                          type="text"
+                          placeholder="Número da mesa (opcional)"
+                          value={customerTable}
+                          onChange={(e) => setCustomerTable(e.target.value)}
+                          maxLength={50}
+                          className={inputClass}
+                        />
+                      ) : (
+                        <>
+                          <input
+                            type="text"
+                            placeholder="Telefone para contato *"
+                            value={customerPhone}
+                            onChange={(e) => setCustomerPhone(e.target.value.replace(/[^0-9()-\s]/g, ""))}
+                            maxLength={20}
+                            className={inputClass}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Endereço completo *"
+                            value={deliveryAddress}
+                            onChange={(e) => setDeliveryAddress(e.target.value)}
+                            maxLength={200}
+                            className={inputClass}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Bairro *"
+                            value={deliveryNeighborhood}
+                            onChange={(e) => setDeliveryNeighborhood(e.target.value)}
+                            maxLength={100}
+                            className={inputClass}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Ponto de referência (opcional)"
+                            value={deliveryReference}
+                            onChange={(e) => setDeliveryReference(e.target.value)}
+                            maxLength={200}
+                            className={inputClass}
+                          />
+                        </>
+                      )}
                     </div>
 
                     {/* Cart items */}
@@ -338,8 +475,18 @@ export default function MenuPublico() {
               </div>
 
               {cart.length > 0 && (
-                <div className="border-t border-border p-5 space-y-4">
-                  <div className="flex justify-between items-center">
+                <div className="border-t border-border p-5 space-y-3">
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Subtotal</span>
+                    <span className="text-foreground">R$ {subtotal.toFixed(2)}</span>
+                  </div>
+                  {orderType === "delivery" && (
+                    <div className="flex justify-between items-center text-sm">
+                      <span className="text-muted-foreground">🚚 Taxa de entrega</span>
+                      <span className="text-foreground">R$ {deliveryFee.toFixed(2)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between items-center pt-2 border-t border-border">
                     <span className="text-lg font-semibold text-foreground">Total</span>
                     <span className="text-2xl font-bold text-accent">R$ {totalPrice.toFixed(2)}</span>
                   </div>
@@ -358,23 +505,15 @@ export default function MenuPublico() {
                         <Send className="h-5 w-5" />
                         Abrir WhatsApp
                       </a>
-                      <button
-                        onClick={() => {
-                          navigator.clipboard.writeText(whatsappLink);
-                          toast.success("Link copiado!");
-                        }}
-                        className="w-full text-sm text-muted-foreground hover:text-foreground transition underline"
-                      >
-                        Copiar link
-                      </button>
                     </div>
                   ) : (
                     <button
-                      onClick={sendToWhatsApp}
-                      className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg"
+                      onClick={handleSubmitOrder}
+                      disabled={sending}
+                      className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg disabled:opacity-50"
                     >
                       <Send className="h-5 w-5" />
-                      Enviar pelo WhatsApp
+                      {sending ? "Enviando..." : "Enviar pelo WhatsApp"}
                     </button>
                   )}
                 </div>
