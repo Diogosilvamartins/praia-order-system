@@ -78,6 +78,7 @@ export default function MenuPublico() {
 
   const sendToWhatsApp = () => {
     if (cart.length === 0) return;
+    const whatsappNumber = getSetting("whatsapp_number") || "5533999799138";
 
     let message = `🏖️ *Novo Pedido - BeachServe*\n\n`;
     if (customerName) message += `👤 *Nome:* ${customerName}\n`;
