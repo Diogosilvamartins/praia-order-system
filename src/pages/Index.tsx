@@ -1,8 +1,18 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
-import { DollarSign, ShoppingBag, TrendingUp, Users } from "lucide-react";
+import { DollarSign, ShoppingBag, TrendingUp, Users, QrCode, Copy, ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { QRCodeSVG } from "qrcode.react";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const statusConfig: Record<string, { label: string; color: string }> = {
   novo: { label: "Novo", color: "bg-sun/20 text-foreground" },
