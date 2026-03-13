@@ -113,6 +113,7 @@ export default function Cardapio() {
       price: String(mi.price),
       category: mi.category,
       available: mi.available,
+      image: mi.image,
     });
     setDialogOpen(true);
   };
