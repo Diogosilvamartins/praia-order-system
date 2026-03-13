@@ -8,6 +8,7 @@ import Cardapio from "./pages/Cardapio";
 import Pedidos from "./pages/Pedidos";
 import MenuPublico from "./pages/MenuPublico";
 import Configuracoes from "./pages/Configuracoes";
+import Rastreio from "./pages/Rastreio";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
