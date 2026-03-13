@@ -171,8 +171,14 @@ export default function MenuPublico() {
                   key={menuItem.id}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="bg-card rounded-2xl p-4 border border-border hover:shadow-md transition-all duration-200"
+                  className="bg-card rounded-2xl border border-border hover:shadow-md transition-all duration-200 overflow-hidden"
                 >
+                  {menuItem.image && (
+                    <div className="h-40 w-full overflow-hidden">
+                      <img src={menuItem.image} alt={menuItem.name} className="w-full h-full object-cover" />
+                    </div>
+                  )}
+                  <div className="p-4">
                   <div className="flex-1">
                     <h3 className="font-semibold text-foreground">{menuItem.name}</h3>
                     {menuItem.description && (
