@@ -98,7 +98,66 @@ export default function Dashboard() {
             </div>
           )}
         </motion.div>
+
+        {/* QR Code Card */}
+        <motion.div variants={item} className="glass rounded-xl p-5">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-display font-semibold text-foreground">QR Code do Cardápio</h2>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  navigator.clipboard.writeText(menuUrl);
+                  toast.success("Link copiado!");
+                }}
+                className="gap-1"
+              >
+                <Copy className="h-3.5 w-3.5" /> Copiar Link
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.open(menuUrl, "_blank")}
+                className="gap-1"
+              >
+                <ExternalLink className="h-3.5 w-3.5" /> Abrir
+              </Button>
+            </div>
+          </div>
+          <div className="flex items-center gap-6">
+            <button
+              onClick={() => setQrOpen(true)}
+              className="bg-white p-4 rounded-xl shadow-sm hover:shadow-md transition cursor-pointer"
+            >
+              <QRCodeSVG value={menuUrl} size={120} />
+            </button>
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                Compartilhe este QR Code com seus clientes para acessar o cardápio digital.
+              </p>
+              <p className="text-xs text-muted-foreground font-mono bg-muted px-3 py-1.5 rounded-lg break-all">
+                {menuUrl}
+              </p>
+              <Button size="sm" onClick={() => setQrOpen(true)} className="gap-1">
+                <QrCode className="h-3.5 w-3.5" /> Ampliar QR Code
+              </Button>
+            </div>
+          </div>
+        </motion.div>
       </motion.div>
-    </AppLayout>
+
+      {/* QR Code fullsize dialog */}
+      <Dialog open={qrOpen} onOpenChange={setQrOpen}>
+        <DialogContent className="sm:max-w-sm flex flex-col items-center">
+          <DialogHeader>
+            <DialogTitle className="text-center">QR Code - Cardápio Digital</DialogTitle>
+          </DialogHeader>
+          <div className="bg-white p-6 rounded-2xl">
+            <QRCodeSVG value={menuUrl} size={280} />
+          </div>
+          <p className="text-xs text-muted-foreground text-center">Escaneie para acessar o cardápio 🏖️</p>
+        </DialogContent>
+      </Dialog>
   );
 }
