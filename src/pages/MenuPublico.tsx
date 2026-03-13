@@ -215,6 +215,7 @@ export default function MenuPublico() {
                       </div>
                     )}
                   </div>
+                  </div>
                 </motion.div>
               );
             })}
