@@ -34,6 +34,8 @@ const item = {
 
 export default function Dashboard() {
   const { orders, activeOrders, todayTotal, isLoading } = useOrders();
+  const [qrOpen, setQrOpen] = useState(false);
+  const menuUrl = `${window.location.origin}/menu`;
 
   const stats = [
     { label: "Vendas Hoje", value: `R$ ${todayTotal.toFixed(2)}`, icon: DollarSign, accent: "bg-ocean/10 text-ocean" },
