@@ -31,6 +31,7 @@ type CartItem = {
 
 export default function MenuPublico() {
   const { menuItems, isLoading } = useMenuItems();
+  const { getSetting } = useAppSettings();
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("todos");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
