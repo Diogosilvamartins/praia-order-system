@@ -1,14 +1,39 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
-import { useMenuItems } from "@/hooks/use-menu-items";
+import { useMenuItems, DbMenuItem, MenuCategory } from "@/hooks/use-menu-items";
 import { cn } from "@/lib/utils";
-import { Search } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, X, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-type CategoryFilter = "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas" | "sorvetes" | "doces" | "bolos" | "todos";
+type CategoryFilter = MenuCategory | "todos";
 
-const categories: { key: CategoryFilter; label: string; emoji: string }[] = [
-  { key: "todos", label: "Todos", emoji: "🏖️" },
+const categoryOptions: { key: MenuCategory; label: string; emoji: string }[] = [
   { key: "bebidas", label: "Bebidas", emoji: "🥤" },
   { key: "bolos", label: "Bolos", emoji: "🎂" },
   { key: "doces", label: "Doces", emoji: "🍫" },
@@ -21,6 +46,11 @@ const categories: { key: CategoryFilter; label: string; emoji: string }[] = [
   { key: "sorvetes", label: "Sorvetes", emoji: "🍦" },
 ];
 
+const categories: { key: CategoryFilter; label: string; emoji: string }[] = [
+  { key: "todos", label: "Todos", emoji: "🏖️" },
+  ...categoryOptions,
+];
+
 const container = {
   hidden: { opacity: 0 },
   show: { opacity: 1, transition: { staggerChildren: 0.05 } },
@@ -31,10 +61,34 @@ const item = {
   show: { opacity: 1, scale: 1 },
 };
 
+type FormData = {
+  name: string;
+  description: string;
+  price: string;
+  category: MenuCategory;
+  available: boolean;
+};
+
+const emptyForm: FormData = {
+  name: "",
+  description: "",
+  price: "",
+  category: "pratos",
+  available: true,
+};
+
 export default function Cardapio() {
-  const { menuItems, isLoading } = useMenuItems();
+  const { menuItems, isLoading, toggleAvailability, createItem, updateItem, deleteItem } = useMenuItems();
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("todos");
   const [search, setSearch] = useState("");
+
+  // Dialog state
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState<DbMenuItem | null>(null);
+  const [form, setForm] = useState<FormData>(emptyForm);
+
+  // Delete confirm
+  const [deleteTarget, setDeleteTarget] = useState<DbMenuItem | null>(null);
 
   const filtered = menuItems.filter((mi) => {
     const matchCategory = activeCategory === "todos" || mi.category === activeCategory;
@@ -42,12 +96,95 @@ export default function Cardapio() {
     return matchCategory && matchSearch;
   });
 
+  const openCreate = () => {
+    setEditingItem(null);
+    setForm(emptyForm);
+    setDialogOpen(true);
+  };
+
+  const openEdit = (mi: DbMenuItem) => {
+    setEditingItem(mi);
+    setForm({
+      name: mi.name,
+      description: mi.description,
+      price: String(mi.price),
+      category: mi.category,
+      available: mi.available,
+    });
+    setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    const trimmedName = form.name.trim();
+    const trimmedDesc = form.description.trim();
+    const price = parseFloat(form.price);
+
+    if (!trimmedName) {
+      toast.error("Nome é obrigatório");
+      return;
+    }
+    if (trimmedName.length > 100) {
+      toast.error("Nome deve ter no máximo 100 caracteres");
+      return;
+    }
+    if (isNaN(price) || price < 0) {
+      toast.error("Preço inválido");
+      return;
+    }
+    if (trimmedDesc.length > 500) {
+      toast.error("Descrição deve ter no máximo 500 caracteres");
+      return;
+    }
+
+    try {
+      if (editingItem) {
+        await updateItem.mutateAsync({
+          id: editingItem.id,
+          name: trimmedName,
+          description: trimmedDesc,
+          price,
+          category: form.category,
+          available: form.available,
+        });
+        toast.success("Item atualizado!");
+      } else {
+        await createItem.mutateAsync({
+          name: trimmedName,
+          description: trimmedDesc,
+          price,
+          category: form.category,
+          available: form.available,
+        });
+        toast.success("Item criado!");
+      }
+      setDialogOpen(false);
+    } catch {
+      toast.error("Erro ao salvar item");
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteItem.mutateAsync(deleteTarget.id);
+      toast.success("Item excluído!");
+      setDeleteTarget(null);
+    } catch {
+      toast.error("Erro ao excluir item");
+    }
+  };
+
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-display font-bold text-foreground">Cardápio</h1>
-          <p className="text-muted-foreground mt-1">Gerencie os itens do cardápio 🌴</p>
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <div>
+            <h1 className="text-3xl font-display font-bold text-foreground">Cardápio</h1>
+            <p className="text-muted-foreground mt-1">Gerencie os itens do cardápio 🌴</p>
+          </div>
+          <Button onClick={openCreate} className="gap-2">
+            <Plus className="h-4 w-4" /> Novo Item
+          </Button>
         </div>
 
         <div className="relative max-w-md">
@@ -95,29 +232,160 @@ export default function Cardapio() {
                 className="glass rounded-xl p-5 hover:shadow-lg transition-all duration-200 group"
               >
                 <div className="flex justify-between items-start">
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
                       {menuItem.name}
                     </h3>
-                    <p className="text-sm text-muted-foreground mt-1">{menuItem.description}</p>
+                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{menuItem.description}</p>
                   </div>
-                  <span className="text-lg font-bold text-accent ml-3">
+                  <span className="text-lg font-bold text-accent ml-3 whitespace-nowrap">
                     R$ {Number(menuItem.price).toFixed(2)}
                   </span>
                 </div>
                 <div className="mt-3 flex items-center justify-between">
-                  <span className={cn(
-                    "text-xs px-2 py-1 rounded-full",
-                    menuItem.available ? "bg-seafoam/20 text-foreground" : "bg-destructive/10 text-destructive"
-                  )}>
-                    {menuItem.available ? "Disponível" : "Indisponível"}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={menuItem.available}
+                      onCheckedChange={(checked) =>
+                        toggleAvailability.mutate({ id: menuItem.id, available: checked })
+                      }
+                    />
+                    <span className={cn(
+                      "text-xs",
+                      menuItem.available ? "text-foreground" : "text-destructive"
+                    )}>
+                      {menuItem.available ? "Disponível" : "Indisponível"}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button
+                      onClick={() => openEdit(menuItem)}
+                      className="p-2 rounded-lg hover:bg-secondary transition text-muted-foreground hover:text-foreground"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => setDeleteTarget(menuItem)}
+                      className="p-2 rounded-lg hover:bg-destructive/10 transition text-muted-foreground hover:text-destructive"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               </motion.div>
             ))}
+            {filtered.length === 0 && (
+              <p className="col-span-full text-center text-muted-foreground py-10">Nenhum item encontrado.</p>
+            )}
           </motion.div>
         )}
       </div>
+
+      {/* Create / Edit Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{editingItem ? "Editar Item" : "Novo Item"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-2">
+            <div>
+              <label className="text-sm font-medium text-foreground">Nome *</label>
+              <input
+                type="text"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                maxLength={100}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition"
+                placeholder="Nome do item"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">Descrição</label>
+              <textarea
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                maxLength={500}
+                rows={3}
+                className="w-full mt-1 px-3 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition resize-none"
+                placeholder="Descrição do item"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium text-foreground">Preço (R$) *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={form.price}
+                  onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  className="w-full mt-1 px-3 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition"
+                  placeholder="0.00"
+                />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground">Categoria *</label>
+                <Select
+                  value={form.category}
+                  onValueChange={(v) => setForm({ ...form, category: v as MenuCategory })}
+                >
+                  <SelectTrigger className="mt-1 rounded-xl">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categoryOptions.map((cat) => (
+                      <SelectItem key={cat.key} value={cat.key}>
+                        {cat.emoji} {cat.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Switch
+                checked={form.available}
+                onCheckedChange={(checked) => setForm({ ...form, available: checked })}
+              />
+              <span className="text-sm text-foreground">Disponível</span>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setDialogOpen(false)}>
+                Cancelar
+              </Button>
+              <Button
+                onClick={handleSave}
+                disabled={createItem.isPending || updateItem.isPending}
+                className="gap-2"
+              >
+                <Check className="h-4 w-4" />
+                {editingItem ? "Salvar" : "Criar"}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir item</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir <strong>{deleteTarget?.name}</strong>? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppLayout>
   );
 }
