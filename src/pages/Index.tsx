@@ -159,5 +159,6 @@ export default function Dashboard() {
           <p className="text-xs text-muted-foreground text-center">Escaneie para acessar o cardápio 🏖️</p>
         </DialogContent>
       </Dialog>
+    </AppLayout>
   );
 }
