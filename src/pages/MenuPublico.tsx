@@ -1,11 +1,10 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMenuItems } from "@/hooks/use-menu-items";
+import { useAppSettings } from "@/hooks/use-app-settings";
 import { cn } from "@/lib/utils";
 import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-const WHATSAPP_NUMBER = "5533984043348";
 
 type CategoryFilter = "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas" | "sorvetes" | "doces" | "bolos" | "todos";
 
@@ -32,6 +31,7 @@ type CartItem = {
 
 export default function MenuPublico() {
   const { menuItems, isLoading } = useMenuItems();
+  const { getSetting } = useAppSettings();
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("todos");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -78,6 +78,7 @@ export default function MenuPublico() {
 
   const sendToWhatsApp = () => {
     if (cart.length === 0) return;
+    const whatsappNumber = getSetting("whatsapp_number") || "5533999799138";
 
     let message = `🏖️ *Novo Pedido - BeachServe*\n\n`;
     if (customerName) message += `👤 *Nome:* ${customerName}\n`;
@@ -91,7 +92,7 @@ export default function MenuPublico() {
     message += `\n💰 *Total: R$ ${totalPrice.toFixed(2)}*`;
 
     const encoded = encodeURIComponent(message);
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`, "_blank");
+    window.open(`https://wa.me/${whatsappNumber}?text=${encoded}`, "_blank");
   };
 
   return (
