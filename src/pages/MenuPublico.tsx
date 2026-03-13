@@ -1,0 +1,345 @@
+import { useState, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useMenuItems } from "@/hooks/use-menu-items";
+import { cn } from "@/lib/utils";
+import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+const WHATSAPP_NUMBER = "5533984043348";
+
+type CategoryFilter = "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas" | "sorvetes" | "doces" | "bolos" | "todos";
+
+const categories: { key: CategoryFilter; label: string; emoji: string }[] = [
+  { key: "todos", label: "Todos", emoji: "🏖️" },
+  { key: "bebidas", label: "Bebidas", emoji: "🥤" },
+  { key: "bolos", label: "Bolos", emoji: "🎂" },
+  { key: "doces", label: "Doces", emoji: "🍫" },
+  { key: "drinks", label: "Drinks", emoji: "🍹" },
+  { key: "hamburgueres", label: "Hambúrgueres", emoji: "🍔" },
+  { key: "petiscos", label: "Petiscos", emoji: "🍤" },
+  { key: "pizzas", label: "Pizzas", emoji: "🍕" },
+  { key: "pratos", label: "Pratos", emoji: "🐟" },
+  { key: "sobremesas", label: "Sobremesas", emoji: "🍨" },
+  { key: "sorvetes", label: "Sorvetes", emoji: "🍦" },
+];
+
+type CartItem = {
+  id: string;
+  name: string;
+  price: number;
+  quantity: number;
+};
+
+export default function MenuPublico() {
+  const { menuItems, isLoading } = useMenuItems();
+  const [activeCategory, setActiveCategory] = useState<CategoryFilter>("todos");
+  const [search, setSearch] = useState("");
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [customerTable, setCustomerTable] = useState("");
+
+  const filtered = menuItems
+    .filter((mi) => mi.available)
+    .filter((mi) => {
+      const matchCategory = activeCategory === "todos" || mi.category === activeCategory;
+      const matchSearch = mi.name.toLowerCase().includes(search.toLowerCase());
+      return matchCategory && matchSearch;
+    });
+
+  const addToCart = (item: { id: string; name: string; price: number }) => {
+    setCart((prev) => {
+      const existing = prev.find((c) => c.id === item.id);
+      if (existing) {
+        return prev.map((c) => c.id === item.id ? { ...c, quantity: c.quantity + 1 } : c);
+      }
+      return [...prev, { ...item, quantity: 1 }];
+    });
+  };
+
+  const removeFromCart = (id: string) => {
+    setCart((prev) => {
+      const existing = prev.find((c) => c.id === id);
+      if (existing && existing.quantity > 1) {
+        return prev.map((c) => c.id === id ? { ...c, quantity: c.quantity - 1 } : c);
+      }
+      return prev.filter((c) => c.id !== id);
+    });
+  };
+
+  const deleteFromCart = (id: string) => {
+    setCart((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const totalItems = cart.reduce((sum, c) => sum + c.quantity, 0);
+  const totalPrice = cart.reduce((sum, c) => sum + c.price * c.quantity, 0);
+
+  const getCartItemQty = (id: string) => cart.find((c) => c.id === id)?.quantity ?? 0;
+
+  const sendToWhatsApp = () => {
+    if (cart.length === 0) return;
+
+    let message = `🏖️ *Novo Pedido - BeachServe*\n\n`;
+    if (customerName) message += `👤 *Nome:* ${customerName}\n`;
+    if (customerTable) message += `🪑 *Mesa:* ${customerTable}\n`;
+    message += `\n📋 *Itens:*\n`;
+
+    cart.forEach((item) => {
+      message += `• ${item.quantity}x ${item.name} — R$ ${(item.price * item.quantity).toFixed(2)}\n`;
+    });
+
+    message += `\n💰 *Total: R$ ${totalPrice.toFixed(2)}*`;
+
+    const encoded = encodeURIComponent(message);
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`, "_blank");
+  };
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="sticky top-0 z-30 bg-[hsl(var(--ocean-dark))] text-[hsl(var(--primary-foreground))] shadow-lg">
+        <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-display font-bold">🏖️ BeachServe</h1>
+            <p className="text-sm opacity-80">Cardápio Digital</p>
+          </div>
+          <button
+            onClick={() => setCartOpen(true)}
+            className="relative p-3 rounded-full bg-[hsl(var(--coral))] hover:bg-[hsl(var(--coral-light))] transition-colors"
+          >
+            <ShoppingCart className="h-5 w-5 text-white" />
+            {totalItems > 0 && (
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                className="absolute -top-1 -right-1 bg-[hsl(var(--sun))] text-[hsl(var(--foreground))] text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center"
+              >
+                {totalItems}
+              </motion.span>
+            )}
+          </button>
+        </div>
+      </header>
+
+      <main className="max-w-5xl mx-auto px-4 py-6 pb-28 space-y-5">
+        {/* Search */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <input
+            type="text"
+            placeholder="Buscar no cardápio..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-10 pr-4 py-3 rounded-2xl bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition text-base"
+          />
+        </div>
+
+        {/* Categories */}
+        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+          {categories.map((cat) => (
+            <button
+              key={cat.key}
+              onClick={() => setActiveCategory(cat.key)}
+              className={cn(
+                "px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap flex-shrink-0",
+                activeCategory === cat.key
+                  ? "bg-primary text-primary-foreground shadow-md"
+                  : "bg-card text-muted-foreground hover:bg-secondary border border-border"
+              )}
+            >
+              {cat.emoji} {cat.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Menu Items */}
+        {isLoading ? (
+          <div className="flex items-center justify-center py-20">
+            <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
+          </div>
+        ) : (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            key={activeCategory + search}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+          >
+            {filtered.map((menuItem) => {
+              const qty = getCartItemQty(menuItem.id);
+              return (
+                <motion.div
+                  key={menuItem.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-card rounded-2xl p-4 border border-border hover:shadow-md transition-all duration-200"
+                >
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-foreground">{menuItem.name}</h3>
+                    {menuItem.description && (
+                      <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{menuItem.description}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between mt-3">
+                    <span className="text-lg font-bold text-accent">
+                      R$ {Number(menuItem.price).toFixed(2)}
+                    </span>
+                    {qty === 0 ? (
+                      <Button
+                        size="sm"
+                        onClick={() => addToCart({ id: menuItem.id, name: menuItem.name, price: Number(menuItem.price) })}
+                        className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground gap-1"
+                      >
+                        <Plus className="h-4 w-4" /> Adicionar
+                      </Button>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => removeFromCart(menuItem.id)}
+                          className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-foreground hover:bg-muted transition"
+                        >
+                          <Minus className="h-4 w-4" />
+                        </button>
+                        <span className="font-bold text-foreground w-5 text-center">{qty}</span>
+                        <button
+                          onClick={() => addToCart({ id: menuItem.id, name: menuItem.name, price: Number(menuItem.price) })}
+                          className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground hover:bg-primary/90 transition"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              );
+            })}
+            {filtered.length === 0 && (
+              <p className="col-span-full text-center text-muted-foreground py-10">Nenhum item encontrado.</p>
+            )}
+          </motion.div>
+        )}
+      </main>
+
+      {/* Floating cart bar */}
+      {totalItems > 0 && !cartOpen && (
+        <motion.div
+          initial={{ y: 100 }}
+          animate={{ y: 0 }}
+          className="fixed bottom-0 left-0 right-0 z-40 p-4"
+        >
+          <button
+            onClick={() => setCartOpen(true)}
+            className="w-full max-w-5xl mx-auto flex items-center justify-between bg-primary text-primary-foreground rounded-2xl px-6 py-4 shadow-xl hover:bg-primary/90 transition"
+          >
+            <div className="flex items-center gap-3">
+              <ShoppingCart className="h-5 w-5" />
+              <span className="font-semibold">{totalItems} {totalItems === 1 ? "item" : "itens"}</span>
+            </div>
+            <span className="font-bold text-lg">R$ {totalPrice.toFixed(2)}</span>
+          </button>
+        </motion.div>
+      )}
+
+      {/* Cart drawer */}
+      <AnimatePresence>
+        {cartOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 0.5 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black z-40"
+              onClick={() => setCartOpen(false)}
+            />
+            <motion.div
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="fixed bottom-0 left-0 right-0 z-50 bg-card rounded-t-3xl max-h-[85vh] flex flex-col shadow-2xl"
+            >
+              <div className="flex items-center justify-between p-5 border-b border-border">
+                <h2 className="text-xl font-display font-bold text-foreground">Seu Pedido</h2>
+                <button onClick={() => setCartOpen(false)} className="p-2 rounded-full hover:bg-secondary transition">
+                  <X className="h-5 w-5 text-muted-foreground" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                {cart.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-10">Seu carrinho está vazio</p>
+                ) : (
+                  <>
+                    {/* Customer info */}
+                    <div className="space-y-3">
+                      <input
+                        type="text"
+                        placeholder="Seu nome (opcional)"
+                        value={customerName}
+                        onChange={(e) => setCustomerName(e.target.value)}
+                        className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Número da mesa (opcional)"
+                        value={customerTable}
+                        onChange={(e) => setCustomerTable(e.target.value)}
+                        className="w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition"
+                      />
+                    </div>
+
+                    {/* Cart items */}
+                    <div className="space-y-3">
+                      {cart.map((item) => (
+                        <div key={item.id} className="flex items-center gap-3 bg-background rounded-xl p-3">
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-foreground truncate">{item.name}</p>
+                            <p className="text-sm text-muted-foreground">R$ {item.price.toFixed(2)} un.</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => removeFromCart(item.id)}
+                              className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center hover:bg-muted transition"
+                            >
+                              <Minus className="h-3 w-3" />
+                            </button>
+                            <span className="font-bold text-foreground w-5 text-center text-sm">{item.quantity}</span>
+                            <button
+                              onClick={() => addToCart(item)}
+                              className="w-7 h-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground hover:bg-primary/90 transition"
+                            >
+                              <Plus className="h-3 w-3" />
+                            </button>
+                          </div>
+                          <p className="font-semibold text-foreground w-20 text-right">R$ {(item.price * item.quantity).toFixed(2)}</p>
+                          <button onClick={() => deleteFromCart(item.id)} className="text-destructive hover:text-destructive/80 transition">
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {cart.length > 0 && (
+                <div className="border-t border-border p-5 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-lg font-semibold text-foreground">Total</span>
+                    <span className="text-2xl font-bold text-accent">R$ {totalPrice.toFixed(2)}</span>
+                  </div>
+                  <button
+                    onClick={sendToWhatsApp}
+                    className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg"
+                  >
+                    <Send className="h-5 w-5" />
+                    Enviar pelo WhatsApp
+                  </button>
+                </div>
+              )}
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
