@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
 import { cn } from "@/lib/utils";
-import { Clock, ChefHat, CheckCircle, Truck, XCircle } from "lucide-react";
+import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type StatusKey = "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
