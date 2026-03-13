@@ -159,6 +159,7 @@ export default function Cardapio() {
           price,
           category: form.category,
           available: form.available,
+          image: form.image,
         });
         toast.success("Item criado!");
       }
