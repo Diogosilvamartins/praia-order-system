@@ -4,6 +4,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { useMenuItems, DbMenuItem, MenuCategory } from "@/hooks/use-menu-items";
 import { cn } from "@/lib/utils";
 import { Search, Plus, Pencil, Trash2, X, Check } from "lucide-react";
+import { MenuItemImageUpload } from "@/components/MenuItemImageUpload";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
@@ -67,6 +68,7 @@ type FormData = {
   price: string;
   category: MenuCategory;
   available: boolean;
+  image: string | null;
 };
 
 const emptyForm: FormData = {
@@ -75,6 +77,7 @@ const emptyForm: FormData = {
   price: "",
   category: "pratos",
   available: true,
+  image: null,
 };
 
 export default function Cardapio() {
@@ -110,6 +113,7 @@ export default function Cardapio() {
       price: String(mi.price),
       category: mi.category,
       available: mi.available,
+      image: mi.image,
     });
     setDialogOpen(true);
   };
@@ -145,6 +149,7 @@ export default function Cardapio() {
           price,
           category: form.category,
           available: form.available,
+          image: form.image,
         });
         toast.success("Item atualizado!");
       } else {
@@ -154,6 +159,7 @@ export default function Cardapio() {
           price,
           category: form.category,
           available: form.available,
+          image: form.image,
         });
         toast.success("Item criado!");
       }
@@ -231,6 +237,11 @@ export default function Cardapio() {
                 variants={item}
                 className="glass rounded-xl p-5 hover:shadow-lg transition-all duration-200 group"
               >
+                {menuItem.image && (
+                  <div className="h-32 -mx-5 -mt-5 mb-3 overflow-hidden rounded-t-xl">
+                    <img src={menuItem.image} alt={menuItem.name} className="w-full h-full object-cover" />
+                  </div>
+                )}
                 <div className="flex justify-between items-start">
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors truncate">
@@ -288,6 +299,10 @@ export default function Cardapio() {
             <DialogTitle>{editingItem ? "Editar Item" : "Novo Item"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-2">
+            <MenuItemImageUpload
+              value={form.image}
+              onChange={(url) => setForm({ ...form, image: url })}
+            />
             <div>
               <label className="text-sm font-medium text-foreground">Nome *</label>
               <input
