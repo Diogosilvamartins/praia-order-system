@@ -22,32 +22,16 @@ function formatCnpj(v: string) {
   return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") || d;
 }
 
-export function printReceipt(data: ReceiptData) {
-  const now = new Date();
-  const dateStr = now.toLocaleDateString("pt-BR");
-  const timeStr = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+function openPrintWindow(html: string) {
+  const printWindow = window.open("", "_blank", "width=350,height=600");
+  if (printWindow) {
+    printWindow.document.write(html);
+    printWindow.document.close();
+  }
+}
 
-  const storeName = data.storeName || "BeachServe";
-  const divider = "─".repeat(40);
-  const dottedLine = "· ".repeat(20);
-
-  let itemsHtml = "";
-  data.items.forEach((item) => {
-    const subtotal = item.unitPrice * item.quantity;
-    itemsHtml += `
-      <tr>
-        <td style="text-align:left;">${item.quantity}x ${item.name}</td>
-        <td style="text-align:right;">R$ ${subtotal.toFixed(2)}</td>
-      </tr>`;
-  });
-
-  const html = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <title>Cupom #${data.orderNumber}</title>
-  <style>
+function baseStyles() {
+  return `
     @media print {
       @page { margin: 4mm; size: 80mm auto; }
       body { margin: 0; }
@@ -68,7 +52,32 @@ export function printReceipt(data: ReceiptData) {
     td { padding: 2px 0; vertical-align: top; }
     .total-row td { font-weight: bold; font-size: 14px; padding-top: 6px; }
     .footer { margin-top: 10px; font-size: 10px; text-align: center; color: #666; }
-  </style>
+  `;
+}
+
+export function printReceipt(data: ReceiptData) {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("pt-BR");
+  const timeStr = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const storeName = data.storeName || "BeachServe";
+
+  let itemsHtml = "";
+  data.items.forEach((item) => {
+    const subtotal = item.unitPrice * item.quantity;
+    itemsHtml += `
+      <tr>
+        <td style="text-align:left;">${item.quantity}x ${item.name}</td>
+        <td style="text-align:right;">R$ ${subtotal.toFixed(2)}</td>
+      </tr>`;
+  });
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Cupom #${data.orderNumber}</title>
+  <style>${baseStyles()}</style>
 </head>
 <body>
   <div class="center bold" style="font-size:16px;margin-bottom:2px;">${storeName}</div>
@@ -90,9 +99,7 @@ export function printReceipt(data: ReceiptData) {
         <td style="text-align:right;" class="bold">Valor</td>
       </tr>
     </thead>
-    <tbody>
-      ${itemsHtml}
-    </tbody>
+    <tbody>${itemsHtml}</tbody>
   </table>
 
   <div class="divider"></div>
@@ -120,9 +127,69 @@ export function printReceipt(data: ReceiptData) {
 </body>
 </html>`;
 
-  const printWindow = window.open("", "_blank", "width=350,height=600");
-  if (printWindow) {
-    printWindow.document.write(html);
-    printWindow.document.close();
-  }
+  openPrintWindow(html);
+}
+
+export function printKitchenOrder(data: Pick<ReceiptData, "orderNumber" | "tableName" | "items">) {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("pt-BR");
+  const timeStr = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+  let itemsHtml = "";
+  data.items.forEach((item) => {
+    itemsHtml += `
+      <tr>
+        <td style="text-align:left;font-size:14px;padding:4px 0;">
+          <strong>${item.quantity}x</strong> ${item.name}
+        </td>
+      </tr>`;
+  });
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Comanda #${data.orderNumber}</title>
+  <style>
+    ${baseStyles()}
+    .kitchen-header {
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+      padding: 6px 0;
+      border: 2px solid #000;
+      margin-bottom: 8px;
+    }
+    .kitchen-meta {
+      font-size: 14px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="kitchen-header">🍳 COZINHA</div>
+
+  <div style="display:flex;justify-content:space-between;" class="kitchen-meta">
+    <span>Pedido #${data.orderNumber}</span>
+    <span>${timeStr}</span>
+  </div>
+  <div class="kitchen-meta" style="margin-bottom:4px;">Mesa: ${data.tableName}</div>
+  <div style="font-size:10px;color:#666;">${dateStr}</div>
+  <div class="divider"></div>
+
+  <table>
+    <tbody>${itemsHtml}</tbody>
+  </table>
+
+  <div class="divider"></div>
+  <div class="center bold" style="font-size:12px;margin-top:6px;">
+    Total de itens: ${data.items.reduce((s, i) => s + i.quantity, 0)}
+  </div>
+
+  <script>window.onload = () => { window.print(); window.onafterprint = () => window.close(); }</script>
+</body>
+</html>`;
+
+  openPrintWindow(html);
 }
