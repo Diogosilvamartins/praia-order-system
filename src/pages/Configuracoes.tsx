@@ -13,7 +13,16 @@ export default function Configuracoes() {
   const [deliveryFee, setDeliveryFee] = useState("");
   const [storeName, setStoreName] = useState("");
   const [cnpj, setCnpj] = useState("");
+  const [copied, setCopied] = useState(false);
 
+  const garcomUrl = `${window.location.origin}/garcom`;
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(garcomUrl);
+    setCopied(true);
+    toast.success("Link copiado!");
+    setTimeout(() => setCopied(false), 2000);
+  };
   useEffect(() => {
     const savedWhatsapp = getSetting("whatsapp_number");
     if (savedWhatsapp) setWhatsapp(savedWhatsapp);
