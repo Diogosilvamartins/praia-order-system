@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import ContaScreen from "@/components/mesa/ContaScreen";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,8 +19,6 @@ import {
   Waves,
   Receipt,
   X,
-  ChevronDown,
-  ChevronUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -94,7 +93,7 @@ export default function MesaCliente() {
   const [sending, setSending] = useState(false);
 
   const [tableOrders, setTableOrders] = useState<OrderWithItems[]>([]);
-  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+  
 
   // Load table info
   useEffect(() => {
@@ -276,16 +275,7 @@ export default function MesaCliente() {
     }
   };
 
-  // Compute totals for orders screen
-  const tableTotal = tableOrders
-    .filter((o) => o.status !== "cancelado")
-    .reduce((s, o) => s + Number(o.total), 0);
 
-  const myItems = tableOrders
-    .filter((o) => o.status !== "cancelado")
-    .flatMap((o) => o.order_items.filter((i) => i.guest_id === guest?.id));
-
-  const myTotal = myItems.reduce((s, i) => s + i.unit_price * i.quantity, 0);
 
   // ─── IDENTIFY SCREEN ───
   if (screen === "identify") {
@@ -573,97 +563,14 @@ export default function MesaCliente() {
         </>
       )}
 
-      {screen === "orders" && (
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {/* My total */}
-          <div className="bg-primary/10 rounded-2xl p-4 space-y-2">
-            <div className="flex items-center gap-2">
-              <User className="h-4 w-4 text-primary" />
-              <span className="text-sm font-semibold text-foreground">Meu consumo ({guest?.name})</span>
-            </div>
-            {myItems.length > 0 ? (
-              <>
-                <div className="space-y-1">
-                  {myItems.map((item) => (
-                    <div key={item.id} className="flex justify-between text-sm">
-                      <span className="text-foreground">{item.quantity}x {item.menu_items.name}</span>
-                      <span className="text-muted-foreground">R$ {(item.unit_price * item.quantity).toFixed(2)}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex justify-between pt-2 border-t border-primary/20">
-                  <span className="font-bold text-foreground">Meu total</span>
-                  <span className="font-bold text-primary text-lg">R$ {myTotal.toFixed(2)}</span>
-                </div>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">Você ainda não fez pedidos</p>
-            )}
-          </div>
-
-          {/* Table total */}
-          <div className="bg-card rounded-2xl border border-border p-4 space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="text-sm font-semibold text-foreground">Total da Mesa</span>
-              <span className="font-bold text-xl text-foreground">R$ {tableTotal.toFixed(2)}</span>
-            </div>
-          </div>
-
-          {/* Orders list */}
-          <h3 className="text-sm font-semibold text-muted-foreground">Pedidos da Mesa</h3>
-          {tableOrders.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">Nenhum pedido ainda</p>
-          ) : (
-            tableOrders.map((order) => (
-              <div key={order.id} className="bg-card rounded-xl border border-border overflow-hidden">
-                <button
-                  onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}
-                  className="w-full flex items-center justify-between p-3 text-left"
-                >
-                  <div>
-                    <span className="text-sm font-bold text-foreground">Pedido #{order.order_number}</span>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <Badge
-                        variant="secondary"
-                        className={cn("text-[10px]", {
-                          "bg-blue-100 text-blue-800": order.status === "novo",
-                          "bg-amber-100 text-amber-800": order.status === "preparando",
-                          "bg-emerald-100 text-emerald-800": order.status === "pronto",
-                          "bg-muted text-muted-foreground": order.status === "entregue",
-                        })}
-                      >
-                        {order.status === "novo" && "Novo"}
-                        {order.status === "preparando" && "Preparando"}
-                        {order.status === "pronto" && "Pronto!"}
-                        {order.status === "entregue" && "Entregue"}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        R$ {Number(order.total).toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                  {expandedOrder === order.id ? (
-                    <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                  )}
-                </button>
-                {expandedOrder === order.id && (
-                  <div className="px-3 pb-3 space-y-1 border-t border-border pt-2">
-                    {order.order_items.map((item) => (
-                      <div key={item.id} className="flex justify-between text-sm">
-                        <span className="text-foreground">{item.quantity}x {item.menu_items.name}</span>
-                        <span className="text-muted-foreground">
-                          R$ {(item.unit_price * item.quantity).toFixed(2)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-        </div>
+      {screen === "orders" && guest && tableId && (
+        <ContaScreen
+          tableId={tableId}
+          tableName={tableName}
+          guest={guest}
+          tableOrders={tableOrders}
+          onRefresh={loadOrders}
+        />
       )}
     </div>
   );
