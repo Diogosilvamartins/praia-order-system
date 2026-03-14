@@ -153,6 +153,8 @@ export function PDVSaleScreen() {
         paymentMethod,
         amountPaid: paymentMethod === "dinheiro" ? Number(amountPaid) : undefined,
         change: paymentMethod === "dinheiro" ? change : undefined,
+        storeName: getSetting("store_name") || undefined,
+        storeCnpj: getSetting("store_cnpj") || undefined,
       });
 
       if (paymentMethod === "dinheiro" && change > 0) {
