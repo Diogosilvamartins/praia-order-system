@@ -15,6 +15,7 @@ import Login from "./pages/Login";
 import Usuarios from "./pages/Usuarios";
 import PDV from "./pages/PDV";
 import Mesas from "./pages/Mesas";
+import Garcom from "./pages/Garcom";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ const App = () => (
             {/* Public routes */}
             <Route path="/menu" element={<MenuPublico />} />
             <Route path="/rastreio/:orderId" element={<Rastreio />} />
+            <Route path="/garcom" element={<ProtectedRoute><Garcom /></ProtectedRoute>} />
             <Route path="/login" element={<Login />} />
 
             {/* Protected admin routes */}
