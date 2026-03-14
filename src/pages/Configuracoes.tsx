@@ -14,6 +14,7 @@ export default function Configuracoes() {
   const [storeName, setStoreName] = useState("");
   const [cnpj, setCnpj] = useState("");
   const [copied, setCopied] = useState(false);
+  const [waiterCallMode, setWaiterCallMode] = useState("broadcast");
 
   const garcomUrl = `${window.location.origin}/garcom`;
 
