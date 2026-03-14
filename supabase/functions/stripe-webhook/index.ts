@@ -26,10 +26,16 @@ serve(async (req) => {
     const body = await req.text();
     const sig = req.headers.get("stripe-signature");
 
+    // Get webhook secret from app_settings
+    const { data: secretData } = await supabaseAdmin
+      .from("app_settings")
+      .select("value")
+      .eq("key", "stripe_webhook_secret")
+      .maybeSingle();
+    const webhookSecret = secretData?.value;
+
     let event: Stripe.Event;
 
-    // If we have a webhook secret, verify the signature
-    const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
     if (webhookSecret && sig) {
       event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
     } else {
