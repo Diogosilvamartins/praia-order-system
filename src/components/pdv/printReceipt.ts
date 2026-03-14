@@ -1,7 +1,7 @@
 type ReceiptData = {
   orderNumber: number;
   tableName: string;
-  items: { name: string; quantity: number; unitPrice: number }[];
+  items: { name: string; quantity: number; unitPrice: number; notes?: string }[];
   total: number;
   paymentMethod: string;
   amountPaid?: number;
@@ -141,6 +141,7 @@ export function printKitchenOrder(data: Pick<ReceiptData, "orderNumber" | "table
       <tr>
         <td style="text-align:left;font-size:14px;padding:4px 0;">
           <strong>${item.quantity}x</strong> ${item.name}
+          ${item.notes ? `<div style="font-size:12px;color:#555;margin-top:2px;padding-left:20px;">⚠ ${item.notes}</div>` : ""}
         </td>
       </tr>`;
   });

@@ -105,6 +105,12 @@ export function PDVSaleScreen() {
     setCart((prev) => prev.filter((c) => c.menuItem.id !== itemId));
   };
 
+  const updateNotes = (itemId: string, notes: string) => {
+    setCart((prev) =>
+      prev.map((c) => (c.menuItem.id === itemId ? { ...c, notes } : c))
+    );
+  };
+
   const handleFinalize = async () => {
     if (cart.length === 0) {
       toast.error("Carrinho vazio");
@@ -151,6 +157,7 @@ export function PDVSaleScreen() {
           name: c.menuItem.name,
           quantity: c.quantity,
           unitPrice: c.menuItem.price,
+          notes: c.notes || undefined,
         })),
       });
 
@@ -162,6 +169,7 @@ export function PDVSaleScreen() {
           name: c.menuItem.name,
           quantity: c.quantity,
           unitPrice: c.menuItem.price,
+          notes: c.notes || undefined,
         })),
         total: cartTotal,
         paymentMethod,
@@ -310,41 +318,35 @@ export function PDVSaleScreen() {
             </p>
           ) : (
             cart.map((c) => (
-              <div key={c.menuItem.id} className="flex items-center gap-2 p-2 rounded-lg bg-secondary/50">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground truncate">{c.menuItem.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    R$ {c.menuItem.price.toFixed(2)} × {c.quantity} ={" "}
-                    <strong>R$ {(c.menuItem.price * c.quantity).toFixed(2)}</strong>
-                  </p>
+              <div key={c.menuItem.id} className="p-2 rounded-lg bg-secondary/50 space-y-1">
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">{c.menuItem.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      R$ {c.menuItem.price.toFixed(2)} × {c.quantity} ={" "}
+                      <strong>R$ {(c.menuItem.price * c.quantity).toFixed(2)}</strong>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => updateQuantity(c.menuItem.id, -1)}>
+                      <Minus className="h-3 w-3" />
+                    </Button>
+                    <span className="text-sm font-bold w-6 text-center">{c.quantity}</span>
+                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => updateQuantity(c.menuItem.id, 1)}>
+                      <Plus className="h-3 w-3" />
+                    </Button>
+                    <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => removeFromCart(c.menuItem.id)}>
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1">
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7"
-                    onClick={() => updateQuantity(c.menuItem.id, -1)}
-                  >
-                    <Minus className="h-3 w-3" />
-                  </Button>
-                  <span className="text-sm font-bold w-6 text-center">{c.quantity}</span>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7"
-                    onClick={() => updateQuantity(c.menuItem.id, 1)}
-                  >
-                    <Plus className="h-3 w-3" />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-7 w-7 text-destructive"
-                    onClick={() => removeFromCart(c.menuItem.id)}
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </Button>
-                </div>
+                <input
+                  type="text"
+                  value={c.notes || ""}
+                  onChange={(e) => updateNotes(c.menuItem.id, e.target.value)}
+                  placeholder="Obs: sem cebola, bem passado..."
+                  className="w-full text-xs px-2 py-1 rounded-md bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/30"
+                />
               </div>
             ))
           )}
@@ -404,6 +406,7 @@ export function PDVSaleScreen() {
                       name: c.menuItem.name,
                       quantity: c.quantity,
                       unitPrice: c.menuItem.price,
+                      notes: c.notes || undefined,
                     })),
                   });
                   toast.success("Comanda enviada para impressão!");
