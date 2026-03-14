@@ -164,6 +164,42 @@ export type Database = {
         }
         Relationships: []
       }
+      order_item_splits: {
+        Row: {
+          created_at: string
+          guest_id: string
+          id: string
+          order_item_id: string
+        }
+        Insert: {
+          created_at?: string
+          guest_id: string
+          id?: string
+          order_item_id: string
+        }
+        Update: {
+          created_at?: string
+          guest_id?: string
+          id?: string
+          order_item_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_item_splits_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "table_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_item_splits_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_items: {
         Row: {
           guest_id: string | null
