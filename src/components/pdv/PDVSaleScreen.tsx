@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard } from "lucide-react";
+import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { printReceipt } from "./printReceipt";
 
 type CartItem = {
   menuItem: DbMenuItem;
@@ -136,6 +137,21 @@ export function PDVSaleScreen() {
           order_id: newOrder.id,
         });
       }
+
+      // Print receipt
+      printReceipt({
+        orderNumber: newOrder.order_number,
+        tableName: tableName.trim(),
+        items: cart.map((c) => ({
+          name: c.menuItem.name,
+          quantity: c.quantity,
+          unitPrice: c.menuItem.price,
+        })),
+        total: cartTotal,
+        paymentMethod,
+        amountPaid: paymentMethod === "dinheiro" ? Number(amountPaid) : undefined,
+        change: paymentMethod === "dinheiro" ? change : undefined,
+      });
 
       if (paymentMethod === "dinheiro" && change > 0) {
         toast.success(`Venda finalizada! Troco: R$ ${change.toFixed(2)}`);
