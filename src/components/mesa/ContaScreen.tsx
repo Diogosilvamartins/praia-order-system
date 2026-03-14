@@ -1,0 +1,399 @@
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+import {
+  User,
+  Users,
+  Split,
+  Check,
+  X,
+  ChevronDown,
+  ChevronUp,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type OrderItemWithMenu = {
+  id: string;
+  order_id: string;
+  menu_item_id: string;
+  quantity: number;
+  unit_price: number;
+  notes: string | null;
+  guest_id: string | null;
+  menu_items: { name: string };
+};
+
+type OrderWithItems = {
+  id: string;
+  order_number: number;
+  status: string;
+  total: number;
+  created_at: string;
+  order_items: OrderItemWithMenu[];
+};
+
+type Guest = {
+  id: string;
+  name: string;
+  phone: string;
+};
+
+type ItemSplit = {
+  order_item_id: string;
+  guest_id: string;
+};
+
+type Props = {
+  tableId: string;
+  tableName: string;
+  guest: { id: string; name: string; phone: string };
+  tableOrders: OrderWithItems[];
+  onRefresh: () => void;
+};
+
+export default function ContaScreen({ tableId, tableName, guest, tableOrders, onRefresh }: Props) {
+  const [tableGuests, setTableGuests] = useState<Guest[]>([]);
+  const [splits, setSplits] = useState<ItemSplit[]>([]);
+  const [splitItemId, setSplitItemId] = useState<string | null>(null);
+  const [savingSplit, setSavingSplit] = useState(false);
+  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+
+  // Load guests for this table
+  const loadGuests = useCallback(async () => {
+    const { data } = await supabase
+      .from("table_guests")
+      .select("id, name, phone")
+      .eq("table_id", tableId);
+    if (data) setTableGuests(data);
+  }, [tableId]);
+
+  // Load all splits
+  const loadSplits = useCallback(async () => {
+    const allItemIds = tableOrders.flatMap((o) => o.order_items.map((i) => i.id));
+    if (allItemIds.length === 0) { setSplits([]); return; }
+    const { data } = await supabase
+      .from("order_item_splits")
+      .select("order_item_id, guest_id")
+      .in("order_item_id", allItemIds);
+    if (data) setSplits(data);
+  }, [tableOrders]);
+
+  useEffect(() => { loadGuests(); }, [loadGuests]);
+  useEffect(() => { loadSplits(); }, [loadSplits]);
+
+  // Realtime for splits
+  useEffect(() => {
+    const channel = supabase
+      .channel("splits-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "order_item_splits" }, () => {
+        loadSplits();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [loadSplits]);
+
+  // All items from all orders (non-cancelled)
+  const allItems = useMemo(
+    () => tableOrders.filter((o) => o.status !== "cancelado").flatMap((o) => o.order_items),
+    [tableOrders]
+  );
+
+  // Get splits for an item
+  const getSplitsForItem = useCallback(
+    (itemId: string) => splits.filter((s) => s.order_item_id === itemId),
+    [splits]
+  );
+
+  // Calculate the cost a specific guest owes for an item
+  const getItemCostForGuest = useCallback(
+    (item: OrderItemWithMenu, guestId: string) => {
+      const itemSplits = getSplitsForItem(item.id);
+      const itemTotal = item.unit_price * item.quantity;
+
+      if (itemSplits.length > 0) {
+        // Item is split among specific guests
+        const isIncluded = itemSplits.some((s) => s.guest_id === guestId);
+        if (!isIncluded) return 0;
+        return itemTotal / itemSplits.length;
+      }
+
+      // Not split - belongs to original guest
+      if (item.guest_id === guestId) return itemTotal;
+      return 0;
+    },
+    [getSplitsForItem]
+  );
+
+  // My total (considering splits)
+  const myTotal = useMemo(
+    () => allItems.reduce((sum, item) => sum + getItemCostForGuest(item, guest.id), 0),
+    [allItems, getItemCostForGuest, guest.id]
+  );
+
+  // My items (items I own or share)
+  const myItemsWithCost = useMemo(() => {
+    return allItems
+      .map((item) => {
+        const cost = getItemCostForGuest(item, guest.id);
+        const itemSplits = getSplitsForItem(item.id);
+        return { ...item, myCost: cost, splitCount: itemSplits.length };
+      })
+      .filter((item) => item.myCost > 0);
+  }, [allItems, getItemCostForGuest, getSplitsForItem]);
+
+  const tableTotal = tableOrders
+    .filter((o) => o.status !== "cancelado")
+    .reduce((s, o) => s + Number(o.total), 0);
+
+  // Handle split toggle
+  const handleToggleSplit = async (itemId: string, targetGuestId: string) => {
+    setSavingSplit(true);
+    const currentSplits = getSplitsForItem(itemId);
+    const isAlreadySplit = currentSplits.some((s) => s.guest_id === targetGuestId);
+
+    try {
+      if (isAlreadySplit) {
+        // Remove this guest from the split
+        await supabase
+          .from("order_item_splits")
+          .delete()
+          .eq("order_item_id", itemId)
+          .eq("guest_id", targetGuestId);
+
+        // If only 1 person left, remove all splits (item goes back to original owner)
+        const remaining = currentSplits.filter((s) => s.guest_id !== targetGuestId);
+        if (remaining.length <= 1) {
+          await supabase
+            .from("order_item_splits")
+            .delete()
+            .eq("order_item_id", itemId);
+        }
+      } else {
+        // Add this guest to the split
+        // If no splits exist yet, also add the original owner
+        if (currentSplits.length === 0) {
+          const item = allItems.find((i) => i.id === itemId);
+          if (item?.guest_id) {
+            await supabase
+              .from("order_item_splits")
+              .upsert([
+                { order_item_id: itemId, guest_id: item.guest_id },
+                { order_item_id: itemId, guest_id: targetGuestId },
+              ], { onConflict: "order_item_id,guest_id" });
+          }
+        } else {
+          await supabase
+            .from("order_item_splits")
+            .insert({ order_item_id: itemId, guest_id: targetGuestId });
+        }
+      }
+      await loadSplits();
+    } catch {
+      toast.error("Erro ao dividir item");
+    } finally {
+      setSavingSplit(false);
+    }
+  };
+
+  return (
+    <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      {/* My bill */}
+      <div className="bg-primary/10 rounded-2xl p-4 space-y-3">
+        <div className="flex items-center gap-2">
+          <User className="h-4 w-4 text-primary" />
+          <span className="text-sm font-semibold text-foreground">Minha conta ({guest.name})</span>
+        </div>
+        {myItemsWithCost.length > 0 ? (
+          <>
+            <div className="space-y-2">
+              {myItemsWithCost.map((item) => (
+                <div key={item.id} className="space-y-1">
+                  <div className="flex justify-between items-start text-sm">
+                    <div className="flex-1 min-w-0">
+                      <span className="text-foreground">{item.quantity}x {item.menu_items.name}</span>
+                      {item.splitCount > 0 && (
+                        <Badge variant="secondary" className="ml-2 text-[10px]">
+                          <Users className="h-2.5 w-2.5 mr-0.5" />
+                          ÷{item.splitCount}
+                        </Badge>
+                      )}
+                    </div>
+                    <span className="text-foreground font-medium shrink-0">
+                      R$ {item.myCost.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="flex justify-between pt-2 border-t border-primary/20">
+              <span className="font-bold text-foreground">Meu total</span>
+              <span className="font-bold text-primary text-xl">R$ {myTotal.toFixed(2)}</span>
+            </div>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">Você ainda não tem itens na conta</p>
+        )}
+      </div>
+
+      {/* Table total */}
+      <div className="bg-card rounded-2xl border border-border p-4">
+        <div className="flex justify-between items-center">
+          <span className="text-sm font-semibold text-foreground">Total da Mesa</span>
+          <span className="font-bold text-xl text-foreground">R$ {tableTotal.toFixed(2)}</span>
+        </div>
+      </div>
+
+      {/* All table guests summary */}
+      {tableGuests.length > 1 && (
+        <div className="bg-card rounded-2xl border border-border p-4 space-y-2">
+          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+            <Users className="h-4 w-4 text-muted-foreground" />
+            Consumo por pessoa
+          </h3>
+          <div className="space-y-1.5">
+            {tableGuests.map((g) => {
+              const gTotal = allItems.reduce((sum, item) => sum + getItemCostForGuest(item, g.id), 0);
+              return (
+                <div key={g.id} className="flex justify-between text-sm">
+                  <span className={cn("text-foreground", g.id === guest.id && "font-bold")}>
+                    {g.name} {g.id === guest.id && "(você)"}
+                  </span>
+                  <span className={cn("text-muted-foreground", g.id === guest.id && "font-bold text-primary")}>
+                    R$ {gTotal.toFixed(2)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Orders list with split actions */}
+      <h3 className="text-sm font-semibold text-muted-foreground">Pedidos da Mesa</h3>
+      {tableOrders.length === 0 ? (
+        <p className="text-center text-muted-foreground py-8">Nenhum pedido ainda</p>
+      ) : (
+        tableOrders
+          .filter((o) => o.status !== "cancelado")
+          .map((order) => (
+            <div key={order.id} className="bg-card rounded-xl border border-border overflow-hidden">
+              <button
+                onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}
+                className="w-full flex items-center justify-between p-3 text-left"
+              >
+                <div>
+                  <span className="text-sm font-bold text-foreground">Pedido #{order.order_number}</span>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <Badge
+                      variant="secondary"
+                      className={cn("text-[10px]", {
+                        "bg-blue-100 text-blue-800": order.status === "novo",
+                        "bg-amber-100 text-amber-800": order.status === "preparando",
+                        "bg-emerald-100 text-emerald-800": order.status === "pronto",
+                        "bg-muted text-muted-foreground": order.status === "entregue",
+                      })}
+                    >
+                      {order.status === "novo" && "Novo"}
+                      {order.status === "preparando" && "Preparando"}
+                      {order.status === "pronto" && "Pronto!"}
+                      {order.status === "entregue" && "Entregue"}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">
+                      R$ {Number(order.total).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+                {expandedOrder === order.id ? (
+                  <ChevronUp className="h-4 w-4 text-muted-foreground" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                )}
+              </button>
+              {expandedOrder === order.id && (
+                <div className="px-3 pb-3 space-y-2 border-t border-border pt-2">
+                  {order.order_items.map((item) => {
+                    const itemSplits = getSplitsForItem(item.id);
+                    const isSplitting = splitItemId === item.id;
+
+                    return (
+                      <div key={item.id} className="space-y-1">
+                        <div className="flex justify-between items-center text-sm">
+                          <div className="flex items-center gap-1 flex-1 min-w-0">
+                            <span className="text-foreground truncate">
+                              {item.quantity}x {item.menu_items.name}
+                            </span>
+                            {itemSplits.length > 0 && (
+                              <Badge variant="outline" className="text-[9px] shrink-0">
+                                ÷{itemSplits.length}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="text-muted-foreground text-xs">
+                              R$ {(item.unit_price * item.quantity).toFixed(2)}
+                            </span>
+                            {tableGuests.length > 1 && (
+                              <button
+                                onClick={() => setSplitItemId(isSplitting ? null : item.id)}
+                                className={cn(
+                                  "p-1 rounded-md transition-colors",
+                                  isSplitting
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-secondary text-foreground hover:bg-muted"
+                                )}
+                                title="Dividir este item"
+                              >
+                                <Split className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Split guest selector */}
+                        {isSplitting && (
+                          <div className="ml-4 p-2 rounded-lg bg-muted/50 border border-border space-y-1.5">
+                            <p className="text-xs font-medium text-muted-foreground">Dividir com:</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {tableGuests.map((g) => {
+                                const isInSplit = itemSplits.some((s) => s.guest_id === g.id);
+                                const isOwner = item.guest_id === g.id && itemSplits.length === 0;
+
+                                return (
+                                  <button
+                                    key={g.id}
+                                    onClick={() => handleToggleSplit(item.id, g.id)}
+                                    disabled={savingSplit}
+                                    className={cn(
+                                      "flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all border",
+                                      isInSplit || isOwner
+                                        ? "bg-primary text-primary-foreground border-primary"
+                                        : "bg-background text-foreground border-border hover:border-primary/50"
+                                    )}
+                                  >
+                                    {(isInSplit || isOwner) && <Check className="h-3 w-3" />}
+                                    {g.name}
+                                    {g.id === guest.id && " (eu)"}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {itemSplits.length > 1 && (
+                              <p className="text-xs text-primary font-medium">
+                                R$ {(item.unit_price * item.quantity / itemSplits.length).toFixed(2)} por pessoa
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ))
+      )}
+    </div>
+  );
+}
