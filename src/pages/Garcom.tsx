@@ -310,22 +310,34 @@ export default function Garcom() {
               </h2>
               <div className="grid grid-cols-3 gap-3">
                 {occupiedTables.map((t) => (
-                  <button
+                  <div
                     key={t.id}
-                    onClick={() => openTable(t.id)}
-                    className="flex flex-col items-center justify-center p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 active:scale-95 transition-transform"
+                    className="relative flex flex-col items-center justify-center p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 active:scale-95 transition-transform"
                   >
-                    <Armchair className="h-6 w-6 text-amber-600 mb-1" />
-                    <span className="text-sm font-bold text-amber-800">
-                      {t.name}
-                    </span>
-                    <Badge
-                      variant="secondary"
-                      className="text-[10px] mt-1 bg-amber-200 text-amber-800"
+                    <button
+                      onClick={() => openTable(t.id)}
+                      className="flex flex-col items-center w-full"
                     >
-                      Ocupada
-                    </Badge>
-                  </button>
+                      <Armchair className="h-6 w-6 text-amber-600 mb-1" />
+                      <span className="text-sm font-bold text-amber-800">
+                        {t.name}
+                      </span>
+                      <Badge
+                        variant="secondary"
+                        className="text-[10px] mt-1 bg-amber-200 text-amber-800"
+                      >
+                        Ocupada
+                      </Badge>
+                    </button>
+                    <button
+                      onClick={(e) => handleCloseTable(e, t)}
+                      disabled={closingTableId === t.id}
+                      className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-destructive/10 hover:bg-destructive/20 text-destructive transition-colors disabled:opacity-50"
+                      title="Encerrar conta"
+                    >
+                      <Receipt className="h-4 w-4" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
