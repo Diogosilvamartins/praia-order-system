@@ -109,7 +109,7 @@ export default function Garcom() {
     } catch {}
   }, []);
 
-  const prevCallCountRef = useRef(0);
+  
 
   useEffect(() => {
     if (!user) return;
