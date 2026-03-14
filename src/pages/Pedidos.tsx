@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
 import { useTables } from "@/hooks/use-tables";
+import { useIngredients } from "@/hooks/use-ingredients";
 import { cn } from "@/lib/utils";
-import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin, Volume2, VolumeX } from "lucide-react";
+import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin, Volume2, VolumeX, AlertTriangle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type StatusKey = "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
@@ -30,7 +31,12 @@ export default function Pedidos() {
   const [soundMuted, setSoundMuted] = useState(() => localStorage.getItem("pedidos-muted") === "true");
   const { orders, updateOrderStatus, isLoading } = useOrders({ muted: soundMuted });
   const { tables, updateTable } = useTables();
+  const { ingredients } = useIngredients();
   const [filter, setFilter] = useState<StatusKey | "todos">("todos");
+  const [alertDismissed, setAlertDismissed] = useState(false);
+
+  const criticalIngredients = ingredients.filter((i) => i.stock_quantity <= 0);
+  const lowIngredients = ingredients.filter((i) => i.stock_quantity > 0 && i.stock_quantity <= i.min_stock);
 
   const toggleMute = () => {
     setSoundMuted((prev) => {
@@ -87,6 +93,46 @@ export default function Pedidos() {
             {soundMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
           </Button>
         </div>
+
+        {/* Stock alerts */}
+        <AnimatePresence>
+          {!alertDismissed && (criticalIngredients.length > 0 || lowIngredients.length > 0) && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className={cn(
+                "rounded-xl border p-4 flex items-start gap-3",
+                criticalIngredients.length > 0
+                  ? "bg-destructive/10 border-destructive/30"
+                  : "bg-yellow-500/10 border-yellow-500/30"
+              )}
+            >
+              <AlertTriangle className={cn("h-5 w-5 mt-0.5 shrink-0", criticalIngredients.length > 0 ? "text-destructive" : "text-yellow-500")} />
+              <div className="flex-1 min-w-0">
+                {criticalIngredients.length > 0 && (
+                  <div>
+                    <p className="text-sm font-semibold text-destructive">Estoque esgotado:</p>
+                    <p className="text-sm text-muted-foreground">
+                      {criticalIngredients.map((i) => `${i.name} (${Number(i.stock_quantity).toFixed(1)} ${i.unit})`).join(", ")}
+                    </p>
+                  </div>
+                )}
+                {lowIngredients.length > 0 && (
+                  <div className={criticalIngredients.length > 0 ? "mt-2" : ""}>
+                    <p className="text-sm font-semibold text-yellow-600">Estoque baixo:</p>
+                    <p className="text-sm text-muted-foreground">
+                      {lowIngredients.map((i) => `${i.name} (${Number(i.stock_quantity).toFixed(1)} ${i.unit})`).join(", ")}
+                    </p>
+                  </div>
+                )}
+              </div>
+              <button onClick={() => setAlertDismissed(true)} className="p-1 rounded hover:bg-secondary transition text-muted-foreground">
+                <X className="h-4 w-4" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="flex gap-2 flex-wrap">
           {filters.map((f) => (
