@@ -343,6 +343,7 @@ export type Database = {
       }
       tables: {
         Row: {
+          assigned_waiter_id: string | null
           capacity: number
           created_at: string
           current_order_id: string | null
@@ -354,6 +355,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          assigned_waiter_id?: string | null
           capacity?: number
           created_at?: string
           current_order_id?: string | null
@@ -365,6 +367,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          assigned_waiter_id?: string | null
           capacity?: number
           created_at?: string
           current_order_id?: string | null
@@ -405,6 +408,7 @@ export type Database = {
       }
       waiter_calls: {
         Row: {
+          assigned_waiter_id: string | null
           created_at: string
           guest_id: string | null
           guest_name: string
@@ -415,6 +419,7 @@ export type Database = {
           table_name: string
         }
         Insert: {
+          assigned_waiter_id?: string | null
           created_at?: string
           guest_id?: string | null
           guest_name?: string
@@ -425,6 +430,7 @@ export type Database = {
           table_name: string
         }
         Update: {
+          assigned_waiter_id?: string | null
           created_at?: string
           guest_id?: string | null
           guest_name?: string
