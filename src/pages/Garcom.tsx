@@ -426,11 +426,14 @@ export default function Garcom() {
   // ─── TABLES SCREEN ───
   if (screen === "tables") {
     const myTables = tables.filter((t) => t.assigned_waiter_id === user.id);
-    const unassignedFreeTables = tables.filter(
+    const freeTables = tables.filter(
       (t) => t.status === "free" && t.assigned_waiter_id !== user.id
     );
-    const otherOccupied = tables.filter(
-      (t) => t.status === "occupied" && t.assigned_waiter_id !== user.id
+    const reservedTables = tables.filter(
+      (t) => t.status === "reserved" && t.assigned_waiter_id !== user.id
+    );
+    const billRequestedTables = tables.filter(
+      (t) => t.status === "bill_requested" && t.assigned_waiter_id !== user.id
     );
 
     return (
