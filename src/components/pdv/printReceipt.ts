@@ -66,7 +66,8 @@ export function printReceipt(data: ReceiptData) {
   </style>
 </head>
 <body>
-  <div class="center bold" style="font-size:16px;margin-bottom:4px;">${storeName}</div>
+  <div class="center bold" style="font-size:16px;margin-bottom:2px;">${storeName}</div>
+  ${data.storeCnpj ? `<div class="center" style="font-size:10px;margin-bottom:2px;">CNPJ: ${formatCnpj(data.storeCnpj)}</div>` : ""}
   <div class="center" style="font-size:10px;margin-bottom:8px;">Cupom não fiscal</div>
   <div class="divider"></div>
 
