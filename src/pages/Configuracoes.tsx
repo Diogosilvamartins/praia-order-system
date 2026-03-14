@@ -4,19 +4,25 @@ import { AppLayout } from "@/components/AppLayout";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Save, MessageCircle, Truck } from "lucide-react";
+import { Save, MessageCircle, Truck, Store, FileText } from "lucide-react";
 
 export default function Configuracoes() {
   const { getSetting, updateSetting, isLoading } = useAppSettings();
   const [whatsapp, setWhatsapp] = useState("");
   const [deliveryFee, setDeliveryFee] = useState("");
+  const [storeName, setStoreName] = useState("");
+  const [cnpj, setCnpj] = useState("");
 
   useEffect(() => {
     const savedWhatsapp = getSetting("whatsapp_number");
     if (savedWhatsapp) setWhatsapp(savedWhatsapp);
     const savedFee = getSetting("delivery_fee");
     if (savedFee) setDeliveryFee(savedFee);
-  }, [getSetting("whatsapp_number"), getSetting("delivery_fee")]);
+    const savedStore = getSetting("store_name");
+    if (savedStore) setStoreName(savedStore);
+    const savedCnpj = getSetting("store_cnpj");
+    if (savedCnpj) setCnpj(savedCnpj);
+  }, [getSetting("whatsapp_number"), getSetting("delivery_fee"), getSetting("store_name"), getSetting("store_cnpj")]);
 
   const handleSaveWhatsApp = async () => {
     const cleaned = whatsapp.replace(/\D/g, "");
