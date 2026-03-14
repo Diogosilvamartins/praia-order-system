@@ -17,11 +17,15 @@ const links = [
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 
-export function AppSidebar() {
+interface AppSidebarProps {
+  onNavigate?: () => void;
+}
+
+export function AppSidebar({ onNavigate }: AppSidebarProps) {
   const { signOut, user } = useAuth();
 
   return (
-    <aside className="fixed left-0 top-0 bottom-0 w-64 gradient-ocean flex flex-col z-50">
+    <aside className="h-full gradient-ocean flex flex-col">
       <div className="p-6 flex items-center gap-3">
         <Waves className="h-8 w-8 text-seafoam animate-wave" />
         <div>
@@ -36,6 +40,7 @@ export function AppSidebar() {
             key={link.to}
             to={link.to}
             end={link.to === "/"}
+            onClick={onNavigate}
             className={({ isActive }) =>
               cn(
                 "flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200",
@@ -53,7 +58,7 @@ export function AppSidebar() {
 
       <div className="px-3 mb-2">
         <button
-          onClick={() => signOut()}
+          onClick={() => { signOut(); onNavigate?.(); }}
           className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-all duration-200 w-full"
         >
           <LogOut className="h-5 w-5" />
