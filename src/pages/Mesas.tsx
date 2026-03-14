@@ -61,6 +61,7 @@ export default function Mesas() {
   const [filter, setFilter] = useState<string>("all");
   const [bulkCount, setBulkCount] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [qrTable, setQrTable] = useState<DbTable | null>(null);
 
   // Get active orders mapped by table name
   const activeOrdersByTable = orders
