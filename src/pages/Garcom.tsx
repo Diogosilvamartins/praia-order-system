@@ -18,6 +18,8 @@ import {
   ArrowLeft,
   LogOut,
   ShoppingCart,
+  Waves,
+  LogIn,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
