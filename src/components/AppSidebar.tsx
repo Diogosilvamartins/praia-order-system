@@ -1,11 +1,12 @@
 import { NavLink as RouterNavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor } from "lucide-react";
+import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const links = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/pdv", label: "PDV", icon: Monitor },
+  { to: "/mesas", label: "Mesas", icon: Armchair },
   { to: "/cardapio", label: "Cardápio", icon: UtensilsCrossed },
   { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
   { to: "/usuarios", label: "Usuários", icon: Users },

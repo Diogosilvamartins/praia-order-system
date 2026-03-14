@@ -1,0 +1,76 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect } from "react";
+
+export type DbTable = {
+  id: string;
+  name: string;
+  capacity: number;
+  status: string;
+  current_order_id: string | null;
+  position_x: number;
+  position_y: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type TableInput = {
+  name: string;
+  capacity: number;
+};
+
+export function useTables() {
+  const queryClient = useQueryClient();
+
+  const { data: tables = [], isLoading } = useQuery({
+    queryKey: ["tables"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("tables")
+        .select("*")
+        .order("name");
+      if (error) throw error;
+      return data as DbTable[];
+    },
+  });
+
+  // Realtime
+  useEffect(() => {
+    const channel = supabase
+      .channel("tables-realtime")
+      .on("postgres_changes", { event: "*", schema: "public", table: "tables" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["tables"] });
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient]);
+
+  const createTable = useMutation({
+    mutationFn: async (input: TableInput) => {
+      const { error } = await supabase.from("tables").insert({
+        name: input.name,
+        capacity: input.capacity,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tables"] }),
+  });
+
+  const updateTable = useMutation({
+    mutationFn: async ({ id, ...input }: Partial<DbTable> & { id: string }) => {
+      const { error } = await supabase.from("tables").update(input).eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tables"] }),
+  });
+
+  const deleteTable = useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from("tables").delete().eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["tables"] }),
+  });
+
+  return { tables, isLoading, createTable, updateTable, deleteTable };
+}

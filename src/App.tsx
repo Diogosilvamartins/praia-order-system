@@ -14,6 +14,7 @@ import Rastreio from "./pages/Rastreio";
 import Login from "./pages/Login";
 import Usuarios from "./pages/Usuarios";
 import PDV from "./pages/PDV";
+import Mesas from "./pages/Mesas";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -38,6 +39,7 @@ const App = () => (
             <Route path="/configuracoes" element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
             <Route path="/usuarios" element={<ProtectedRoute><Usuarios /></ProtectedRoute>} />
             <Route path="/pdv" element={<ProtectedRoute><PDV /></ProtectedRoute>} />
+            <Route path="/mesas" element={<ProtectedRoute><Mesas /></ProtectedRoute>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>
