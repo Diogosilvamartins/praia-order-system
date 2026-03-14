@@ -3,8 +3,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { useOrders } from "@/hooks/use-orders";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2, MapPin, Store } from "lucide-react";
+import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2, MapPin, Store, CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -46,6 +47,7 @@ export default function MenuPublico() {
   const [cartOpen, setCartOpen] = useState(false);
   const [whatsappLink, setWhatsappLink] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [payingOnline, setPayingOnline] = useState(false);
 
   // Order type & customer info
   const [orderType, setOrderType] = useState<OrderType>("mesa");
@@ -501,14 +503,57 @@ export default function MenuPublico() {
                       </a>
                     </div>
                   ) : (
-                    <button
-                      onClick={handleSubmitOrder}
-                      disabled={sending}
-                      className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg disabled:opacity-50"
-                    >
-                      <Send className="h-5 w-5" />
-                      {sending ? "Enviando..." : "Enviar pelo WhatsApp"}
-                    </button>
+                    <div className="space-y-3">
+                      <button
+                        onClick={handleSubmitOrder}
+                        disabled={sending || payingOnline}
+                        className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg disabled:opacity-50"
+                      >
+                        <Send className="h-5 w-5" />
+                        {sending ? "Enviando..." : "Enviar pelo WhatsApp"}
+                      </button>
+                      <button
+                        onClick={async () => {
+                          if (cart.length === 0) return;
+                          setPayingOnline(true);
+                          try {
+                            const { data, error } = await supabase.functions.invoke("create-checkout", {
+                              body: {
+                                items: cart.map((c) => ({
+                                  id: c.id,
+                                  name: c.name,
+                                  price: c.price,
+                                  quantity: c.quantity,
+                                })),
+                                customerName,
+                                customerPhone,
+                                tableName: orderType === "mesa" ? (customerTable || "Não informada") : "Delivery",
+                                orderType,
+                                deliveryAddress,
+                                deliveryNeighborhood,
+                                deliveryReference,
+                              },
+                            });
+                            if (error) throw error;
+                            if (data?.url) {
+                              window.location.href = data.url;
+                            } else {
+                              throw new Error("URL de pagamento não recebida");
+                            }
+                          } catch (err: any) {
+                            console.error("Checkout error:", err);
+                            toast.error("Erro ao iniciar pagamento online");
+                          } finally {
+                            setPayingOnline(false);
+                          }
+                        }}
+                        disabled={sending || payingOnline}
+                        className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-4 rounded-2xl text-lg transition shadow-lg disabled:opacity-50"
+                      >
+                        <CreditCard className="h-5 w-5" />
+                        {payingOnline ? "Redirecionando..." : "💳 Pagar Online (Cartão / Pix)"}
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
