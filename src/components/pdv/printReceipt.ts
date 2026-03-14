@@ -1,7 +1,7 @@
 type ReceiptData = {
   orderNumber: number;
   tableName: string;
-  items: { name: string; quantity: number; unitPrice: number }[];
+  items: { name: string; quantity: number; unitPrice: number; notes?: string }[];
   total: number;
   paymentMethod: string;
   amountPaid?: number;
