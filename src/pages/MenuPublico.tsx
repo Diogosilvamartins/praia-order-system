@@ -122,7 +122,7 @@ export default function MenuPublico() {
         order_type: orderType,
       });
 
-      // Send to WhatsApp
+      // Build WhatsApp message
       const whatsappNumber = getSetting("whatsapp_number") || "5533999799138";
       let message = `🏖️ *Novo Pedido - BeachServe*\n`;
       message += `📦 *Pedido #${newOrder.order_number}*\n\n`;
@@ -153,15 +153,11 @@ export default function MenuPublico() {
       const encoded = encodeURIComponent(message);
       const url = `https://wa.me/${whatsappNumber}?text=${encoded}`;
 
-      const win = window.open(url, "_blank");
-      if (!win || win.closed) {
-        setWhatsappLink(url);
-      }
+      // Always show the fallback UI with link + copy button
+      setWhatsappMessage(message);
+      setWhatsappLink(url);
 
-      toast.success("Pedido enviado com sucesso!");
-
-      // Navigate to tracking
-      navigate(`/rastreio/${newOrder.id}`);
+      toast.success("Pedido criado! Envie pelo WhatsApp abaixo.");
     } catch {
       toast.error("Erro ao enviar pedido");
     } finally {
