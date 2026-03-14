@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders } from "@/hooks/use-orders";
 import { useCashSession } from "@/hooks/use-cash-session";
+import { useAppSettings } from "@/hooks/use-app-settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
