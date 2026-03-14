@@ -57,6 +57,7 @@ export default function Garcom() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("todos");
   const [sending, setSending] = useState(false);
+  const [closingTableId, setClosingTableId] = useState<string | null>(null);
 
   const selectedTable = tables.find((t) => t.id === selectedTableId);
 
