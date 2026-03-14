@@ -4,6 +4,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { useMenuItems, DbMenuItem, MenuCategory } from "@/hooks/use-menu-items";
 import { cn } from "@/lib/utils";
 import { Search, Plus, Pencil, Trash2, X, Check } from "lucide-react";
+import { RecipeEditor } from "@/components/RecipeEditor";
 import { MenuItemImageUpload } from "@/components/MenuItemImageUpload";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
