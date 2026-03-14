@@ -1,0 +1,358 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
+import { AppLayout } from "@/components/AppLayout";
+import { useTables, DbTable } from "@/hooks/use-tables";
+import { useOrders } from "@/hooks/use-orders";
+import { useUserRoles } from "@/hooks/useUserRoles";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import {
+  Plus,
+  Users,
+  Pencil,
+  Trash2,
+  UtensilsCrossed,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  Receipt,
+} from "lucide-react";
+
+const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
+  free: { label: "Livre", color: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30", icon: CheckCircle2 },
+  occupied: { label: "Ocupada", color: "bg-primary/15 text-primary border-primary/30", icon: UtensilsCrossed },
+  reserved: { label: "Reservada", color: "bg-amber-500/15 text-amber-700 border-amber-500/30", icon: Clock },
+  bill_requested: { label: "Conta", color: "bg-destructive/15 text-destructive border-destructive/30", icon: Receipt },
+};
+
+export default function Mesas() {
+  const { tables, isLoading, createTable, updateTable, deleteTable } = useTables();
+  const { orders } = useOrders();
+  const { isAdmin } = useUserRoles();
+
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editTable, setEditTable] = useState<DbTable | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DbTable | null>(null);
+  const [newName, setNewName] = useState("");
+  const [newCapacity, setNewCapacity] = useState("4");
+  const [editName, setEditName] = useState("");
+  const [editCapacity, setEditCapacity] = useState("");
+  const [filter, setFilter] = useState<string>("all");
+  const [bulkCount, setBulkCount] = useState("");
+  const [bulkOpen, setBulkOpen] = useState(false);
+
+  // Get active orders mapped by table name
+  const activeOrdersByTable = orders
+    .filter((o) => o.status !== "entregue" && o.status !== "cancelado")
+    .reduce((acc, o) => {
+      acc[o.table_name] = o;
+      return acc;
+    }, {} as Record<string, any>);
+
+  const filteredTables = filter === "all" ? tables : tables.filter((t) => t.status === filter);
+
+  const counts = {
+    all: tables.length,
+    free: tables.filter((t) => t.status === "free").length,
+    occupied: tables.filter((t) => t.status === "occupied").length,
+    reserved: tables.filter((t) => t.status === "reserved").length,
+    bill_requested: tables.filter((t) => t.status === "bill_requested").length,
+  };
+
+  const handleCreate = async () => {
+    if (!newName.trim()) { toast.error("Informe o nome da mesa"); return; }
+    try {
+      await createTable.mutateAsync({ name: newName.trim(), capacity: Number(newCapacity) || 4 });
+      toast.success("Mesa criada!");
+      setCreateOpen(false);
+      setNewName("");
+      setNewCapacity("4");
+    } catch { toast.error("Erro ao criar mesa"); }
+  };
+
+  const handleBulkCreate = async () => {
+    const count = Number(bulkCount);
+    if (!count || count < 1 || count > 100) { toast.error("Informe entre 1 e 100"); return; }
+    const startNum = tables.length + 1;
+    try {
+      for (let i = 0; i < count; i++) {
+        await createTable.mutateAsync({ name: `Mesa ${startNum + i}`, capacity: 4 });
+      }
+      toast.success(`${count} mesas criadas!`);
+      setBulkOpen(false);
+      setBulkCount("");
+    } catch { toast.error("Erro ao criar mesas"); }
+  };
+
+  const handleEdit = async () => {
+    if (!editTable || !editName.trim()) return;
+    try {
+      await updateTable.mutateAsync({ id: editTable.id, name: editName.trim(), capacity: Number(editCapacity) || 4 });
+      toast.success("Mesa atualizada!");
+      setEditTable(null);
+    } catch { toast.error("Erro ao atualizar"); }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteTable.mutateAsync(deleteTarget.id);
+      toast.success("Mesa excluída!");
+      setDeleteTarget(null);
+    } catch { toast.error("Erro ao excluir"); }
+  };
+
+  const handleStatusChange = async (table: DbTable, newStatus: string) => {
+    try {
+      await updateTable.mutateAsync({ id: table.id, status: newStatus });
+    } catch { toast.error("Erro ao atualizar status"); }
+  };
+
+  if (isLoading) {
+    return (
+      <AppLayout>
+        <p className="text-muted-foreground">Carregando...</p>
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-5">
+        {/* Header */}
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h1 className="text-3xl font-display font-bold text-foreground">Mesas</h1>
+            <p className="text-muted-foreground mt-1">Controle visual do salão 🪑</p>
+          </div>
+          {isAdmin && (
+            <div className="flex gap-2">
+              <Dialog open={bulkOpen} onOpenChange={setBulkOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm" className="gap-1">
+                    <Plus className="h-3.5 w-3.5" /> Criar Várias
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-xs">
+                  <DialogHeader><DialogTitle>Criar Mesas em Lote</DialogTitle></DialogHeader>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>Quantidade</Label>
+                      <Input type="number" min="1" max="100" value={bulkCount} onChange={(e) => setBulkCount(e.target.value)} placeholder="Ex: 30" />
+                    </div>
+                    <Button onClick={handleBulkCreate} disabled={createTable.isPending} className="w-full">Criar</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+              <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+                <DialogTrigger asChild>
+                  <Button className="gap-2"><Plus className="h-4 w-4" /> Nova Mesa</Button>
+                </DialogTrigger>
+                <DialogContent className="sm:max-w-xs">
+                  <DialogHeader><DialogTitle>Nova Mesa</DialogTitle></DialogHeader>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>Nome</Label>
+                      <Input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Ex: Mesa 1" maxLength={50} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Capacidade</Label>
+                      <Input type="number" min="1" max="50" value={newCapacity} onChange={(e) => setNewCapacity(e.target.value)} />
+                    </div>
+                    <Button onClick={handleCreate} disabled={createTable.isPending} className="w-full">Criar Mesa</Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+          )}
+        </div>
+
+        {/* Status filter chips */}
+        <div className="flex gap-2 flex-wrap">
+          {[
+            { key: "all", label: "Todas" },
+            { key: "free", label: "🟢 Livres" },
+            { key: "occupied", label: "🔵 Ocupadas" },
+            { key: "reserved", label: "🟡 Reservadas" },
+            { key: "bill_requested", label: "🔴 Conta" },
+          ].map((f) => (
+            <Button
+              key={f.key}
+              size="sm"
+              variant={filter === f.key ? "default" : "outline"}
+              onClick={() => setFilter(f.key)}
+              className="gap-1.5"
+            >
+              {f.label}
+              <Badge variant="secondary" className="ml-1 text-xs h-5 min-w-5 flex items-center justify-center">
+                {counts[f.key as keyof typeof counts]}
+              </Badge>
+            </Button>
+          ))}
+        </div>
+
+        {/* Tables grid */}
+        {filteredTables.length === 0 ? (
+          <div className="text-center py-20 text-muted-foreground">
+            {tables.length === 0 ? "Nenhuma mesa cadastrada. Comece criando!" : "Nenhuma mesa com este filtro."}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+            {filteredTables.map((table) => {
+              const sc = statusConfig[table.status] || statusConfig.free;
+              const StatusIcon = sc.icon;
+              const activeOrder = activeOrdersByTable[table.name];
+
+              return (
+                <motion.div
+                  key={table.id}
+                  layout
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className={cn(
+                    "relative rounded-2xl border-2 p-4 transition-all cursor-pointer hover:shadow-lg group",
+                    sc.color
+                  )}
+                >
+                  {/* Status indicator dot */}
+                  <div className="absolute top-2 right-2">
+                    <StatusIcon className="h-4 w-4" />
+                  </div>
+
+                  {/* Table info */}
+                  <div className="text-center space-y-1">
+                    <h3 className="font-bold text-lg">{table.name}</h3>
+                    <div className="flex items-center justify-center gap-1 text-xs opacity-70">
+                      <Users className="h-3 w-3" />
+                      {table.capacity}
+                    </div>
+                    <p className="text-xs font-medium">{sc.label}</p>
+
+                    {activeOrder && (
+                      <div className="mt-2 p-1.5 rounded-lg bg-background/60 text-xs">
+                        <p className="font-medium">Pedido #{activeOrder.order_number}</p>
+                        <p className="text-muted-foreground">R$ {Number(activeOrder.total).toFixed(2)}</p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Quick actions on hover */}
+                  <div className="absolute inset-0 rounded-2xl bg-background/90 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 p-2">
+                    <p className="text-xs font-semibold text-foreground mb-1">{table.name}</p>
+                    <div className="grid grid-cols-2 gap-1 w-full">
+                      {table.status !== "free" && (
+                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handleStatusChange(table, "free")}>
+                          Liberar
+                        </Button>
+                      )}
+                      {table.status !== "occupied" && (
+                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handleStatusChange(table, "occupied")}>
+                          Ocupar
+                        </Button>
+                      )}
+                      {table.status !== "reserved" && (
+                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handleStatusChange(table, "reserved")}>
+                          Reservar
+                        </Button>
+                      )}
+                      {table.status === "occupied" && (
+                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handleStatusChange(table, "bill_requested")}>
+                          Conta
+                        </Button>
+                      )}
+                    </div>
+                    {isAdmin && (
+                      <div className="flex gap-1 mt-1">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7"
+                          onClick={() => {
+                            setEditTable(table);
+                            setEditName(table.name);
+                            setEditCapacity(String(table.capacity));
+                          }}
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7 text-destructive"
+                          onClick={() => setDeleteTarget(table)}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
+      </motion.div>
+
+      {/* Edit Dialog */}
+      {editTable && (
+        <Dialog open={!!editTable} onOpenChange={(v) => !v && setEditTable(null)}>
+          <DialogContent className="sm:max-w-xs">
+            <DialogHeader><DialogTitle>Editar Mesa</DialogTitle></DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Nome</Label>
+                <Input value={editName} onChange={(e) => setEditName(e.target.value)} maxLength={50} />
+              </div>
+              <div className="space-y-2">
+                <Label>Capacidade</Label>
+                <Input type="number" min="1" max="50" value={editCapacity} onChange={(e) => setEditCapacity(e.target.value)} />
+              </div>
+              <Button onClick={handleEdit} disabled={updateTable.isPending} className="w-full">
+                {updateTable.isPending ? "Salvando..." : "Salvar"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
+
+      {/* Delete Dialog */}
+      {deleteTarget && (
+        <AlertDialog open={!!deleteTarget} onOpenChange={(v) => !v && setDeleteTarget(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir Mesa</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja excluir <strong>{deleteTarget.name}</strong>?
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <Button variant="ghost" onClick={() => setDeleteTarget(null)}>Cancelar</Button>
+              <Button variant="destructive" onClick={handleDelete} disabled={deleteTable.isPending}>
+                {deleteTable.isPending ? "Excluindo..." : "Excluir"}
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </AppLayout>
+  );
+}
