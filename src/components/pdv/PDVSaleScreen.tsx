@@ -43,7 +43,7 @@ export function PDVSaleScreen() {
   const { addOrder } = useOrders();
   const { activeSession, addMovement } = useCashSession();
   const { getSetting } = useAppSettings();
-  const { tables } = useTables();
+  const { tables, updateTable } = useTables();
   const freeTables = useMemo(() => tables.filter((t) => t.status === "free"), [tables]);
 
   const [cart, setCart] = useState<CartItem[]>([]);
