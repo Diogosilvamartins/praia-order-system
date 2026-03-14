@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useTables } from "@/hooks/use-tables";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders } from "@/hooks/use-orders";
@@ -25,6 +25,9 @@ import {
   Receipt,
   Bell,
   Check,
+  UtensilsCrossed,
+  UserCheck,
+  ClipboardList,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -47,7 +50,7 @@ const categoryLabels: Record<string, string> = {
   bolos: "🎂 Bolos",
 };
 
-type Screen = "tables" | "order";
+type Screen = "tables" | "table-detail" | "order";
 
 export default function Garcom() {
   const { user, signOut } = useAuth();
@@ -65,6 +68,10 @@ export default function Garcom() {
   const [closingTableId, setClosingTableId] = useState<string | null>(null);
   const [closeDialogTable, setCloseDialogTable] = useState<typeof tables[0] | null>(null);
 
+  // Ready orders tracking
+  const knownReadyOrderIds = useRef<Set<string>>(new Set());
+  const [readyAlerts, setReadyAlerts] = useState<{ orderId: string; tableName: string; orderNumber: number }[]>([]);
+
   // Waiter calls state
   type WaiterCall = { id: string; table_name: string; guest_name: string; created_at: string; assigned_waiter_id: string | null };
   const [waiterCalls, setWaiterCalls] = useState<WaiterCall[]>([]);
@@ -78,7 +85,6 @@ export default function Garcom() {
       .eq("status", "pending")
       .order("created_at", { ascending: true });
 
-    // In assigned mode, show only calls for this waiter OR unassigned
     if (waiterCallMode === "assigned") {
       query = query.or(`assigned_waiter_id.eq.${user.id},assigned_waiter_id.is.null`);
     }
@@ -102,14 +108,58 @@ export default function Garcom() {
         osc.start(ctx.currentTime + start);
         osc.stop(ctx.currentTime + start + dur);
       };
-      // Urgent double-beep pattern
       playTone(880, 0, 0.15);
       playTone(1100, 0.2, 0.15);
       playTone(880, 0.4, 0.15);
     } catch {}
   }, []);
 
-  
+  const playReadySound = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const playTone = (freq: number, start: number, dur: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = "sine";
+        gain.gain.setValueAtTime(0.3, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + start + dur);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + dur);
+      };
+      // Success chime: ascending
+      playTone(523, 0, 0.15);
+      playTone(659, 0.15, 0.15);
+      playTone(784, 0.3, 0.25);
+    } catch {}
+  }, []);
+
+  // Track ready orders and show alerts
+  useEffect(() => {
+    if (!user) return;
+    const myTables = tables.filter((t) => t.assigned_waiter_id === user.id);
+    const myTableNames = new Set(myTables.map((t) => t.name));
+
+    const readyOrders = orders.filter(
+      (o) => o.status === "pronto" && myTableNames.has(o.table_name)
+    );
+
+    const newReady = readyOrders.filter((o) => !knownReadyOrderIds.current.has(o.id));
+    if (newReady.length > 0) {
+      playReadySound();
+      newReady.forEach((o) => {
+        toast.success(`🍽️ Pedido #${o.order_number} PRONTO! (${o.table_name})`, { duration: 8000 });
+      });
+      setReadyAlerts((prev) => [
+        ...prev,
+        ...newReady.map((o) => ({ orderId: o.id, tableName: o.table_name, orderNumber: o.order_number })),
+      ]);
+    }
+
+    knownReadyOrderIds.current = new Set(readyOrders.map((o) => o.id));
+  }, [orders, tables, user, playReadySound]);
 
   useEffect(() => {
     if (!user) return;
@@ -139,13 +189,19 @@ export default function Garcom() {
     toast.success("Chamado atendido ✅");
   };
 
-  // Map order by id for quick lookup
-  const ordersByTableOrderId = useMemo(() => {
-    const map = new Map<string, typeof orders[0]>();
-    orders.forEach((o) => map.set(o.id, o));
-    return map;
-  }, [orders]);
+  const dismissReadyAlert = (orderId: string) => {
+    setReadyAlerts((prev) => prev.filter((a) => a.orderId !== orderId));
+  };
+
   const selectedTable = tables.find((t) => t.id === selectedTableId);
+
+  // Orders for selected table
+  const tableOrders = useMemo(() => {
+    if (!selectedTable) return [];
+    return orders.filter(
+      (o) => o.table_name === selectedTable.name && o.status !== "cancelado"
+    );
+  }, [orders, selectedTable]);
 
   const availableItems = useMemo(
     () => menuItems.filter((i) => i.available),
@@ -174,8 +230,12 @@ export default function Garcom() {
   );
   const cartCount = cart.reduce((sum, c) => sum + c.quantity, 0);
 
-  const openTable = (tableId: string) => {
+  const openTableDetail = (tableId: string) => {
     setSelectedTableId(tableId);
+    setScreen("table-detail");
+  };
+
+  const openCardapio = () => {
     setCart([]);
     setSearch("");
     setSelectedCategory("todos");
@@ -209,6 +269,20 @@ export default function Garcom() {
     );
   };
 
+  const handleAssignTable = async () => {
+    if (!selectedTable || !user) return;
+    try {
+      await updateTable.mutateAsync({
+        id: selectedTable.id,
+        assigned_waiter_id: user.id,
+        status: selectedTable.status === "free" ? "occupied" : selectedTable.status,
+      });
+      toast.success(`${selectedTable.name} atribuída a você! ✅`);
+    } catch {
+      toast.error("Erro ao atribuir mesa");
+    }
+  };
+
   const handleSendOrder = async () => {
     if (!selectedTable || cart.length === 0) return;
     setSending(true);
@@ -232,7 +306,7 @@ export default function Garcom() {
 
       toast.success(`Pedido #${newOrder.order_number} enviado! ✅`);
       setCart([]);
-      setScreen("tables");
+      setScreen("table-detail");
     } catch {
       toast.error("Erro ao enviar pedido");
     } finally {
@@ -240,14 +314,19 @@ export default function Garcom() {
     }
   };
 
-  const handleOpenCloseDialog = (e: React.MouseEvent, table: typeof tables[0]) => {
-    e.stopPropagation();
+  const handleOpenCloseDialog = (table: typeof tables[0]) => {
     if (!table.current_order_id) {
       toast.error("Nenhum pedido vinculado a esta mesa");
       return;
     }
     setCloseDialogTable(table);
   };
+
+  const ordersByTableOrderId = useMemo(() => {
+    const map = new Map<string, typeof orders[0]>();
+    orders.forEach((o) => map.set(o.id, o));
+    return map;
+  }, [orders]);
 
   const handleConfirmClose = async () => {
     if (!closeDialogTable || !closeDialogTable.current_order_id) return;
@@ -261,9 +340,11 @@ export default function Garcom() {
         id: closeDialogTable.id,
         status: "free",
         current_order_id: null,
+        assigned_waiter_id: null,
       });
       toast.success(`${closeDialogTable.name} encerrada! ✅`);
       setCloseDialogTable(null);
+      setScreen("tables");
     } catch {
       toast.error("Erro ao encerrar mesa");
     } finally {
@@ -271,6 +352,7 @@ export default function Garcom() {
     }
   };
 
+  // ─── LOGIN SCREEN ───
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
@@ -308,7 +390,7 @@ export default function Garcom() {
             <p className="text-muted-foreground text-sm">Acesso do Garçom</p>
           </div>
 
-          <form onSubmit={handleLogin} className="glass rounded-2xl p-6 space-y-4">
+          <form onSubmit={handleLogin} className="bg-card rounded-2xl border border-border p-6 space-y-4">
             <div>
               <label className="text-sm font-medium text-foreground">Email</label>
               <input
@@ -343,10 +425,12 @@ export default function Garcom() {
 
   // ─── TABLES SCREEN ───
   if (screen === "tables") {
-    const freeTables = tables.filter((t) => t.status === "free");
-    const occupiedTables = tables.filter((t) => t.status === "occupied");
-    const otherTables = tables.filter(
-      (t) => t.status !== "free" && t.status !== "occupied"
+    const myTables = tables.filter((t) => t.assigned_waiter_id === user.id);
+    const unassignedFreeTables = tables.filter(
+      (t) => t.status === "free" && t.assigned_waiter_id !== user.id
+    );
+    const otherOccupied = tables.filter(
+      (t) => t.status === "occupied" && t.assigned_waiter_id !== user.id
     );
 
     return (
@@ -368,6 +452,38 @@ export default function Garcom() {
         </div>
 
         <div className="p-4 space-y-4">
+          {/* Ready Order Alerts */}
+          {readyAlerts.length > 0 && (
+            <div>
+              <h2 className="text-sm font-semibold text-emerald-700 mb-2 flex items-center gap-1">
+                <UtensilsCrossed className="h-4 w-4 animate-pulse" />
+                Pedidos Prontos ({readyAlerts.length})
+              </h2>
+              <div className="space-y-2">
+                {readyAlerts.map((alert) => (
+                  <div
+                    key={alert.orderId}
+                    className="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-4 py-3"
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-foreground">🍽️ Pedido #{alert.orderNumber}</p>
+                      <p className="text-xs text-muted-foreground">{alert.tableName}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 gap-1 border-emerald-500/30 text-foreground"
+                      onClick={() => dismissReadyAlert(alert.orderId)}
+                    >
+                      <Check className="h-3 w-3" />
+                      OK
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Waiter Calls */}
           {waiterCalls.length > 0 && (
             <div>
@@ -402,101 +518,93 @@ export default function Garcom() {
             </div>
           )}
 
-          {/* Free tables */}
-          {freeTables.length > 0 && (
+          {/* My Tables */}
+          {myTables.length > 0 && (
             <div>
-              <h2 className="text-sm font-semibold text-muted-foreground mb-2">
-                Mesas Livres ({freeTables.length})
+              <h2 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-1">
+                <UserCheck className="h-4 w-4" />
+                Minhas Mesas ({myTables.length})
               </h2>
               <div className="grid grid-cols-3 gap-3">
-                {freeTables.map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => openTable(t.id)}
-                    className="flex flex-col items-center justify-center p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 active:scale-95 transition-transform"
-                  >
-                    <Armchair className="h-6 w-6 text-emerald-600 mb-1" />
-                    <span className="text-sm font-bold text-emerald-800">
-                      {t.name}
-                    </span>
-                    <span className="text-xs text-emerald-600">
-                      {t.capacity} lug.
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Occupied tables */}
-          {occupiedTables.length > 0 && (
-            <div>
-              <h2 className="text-sm font-semibold text-muted-foreground mb-2">
-                Mesas Ocupadas ({occupiedTables.length})
-              </h2>
-              <div className="grid grid-cols-3 gap-3">
-                {occupiedTables.map((t) => {
-                  const tableOrder = t.current_order_id ? ordersByTableOrderId.get(t.current_order_id) : undefined;
-                  const orderTotal = tableOrder ? Number(tableOrder.total) : 0;
+                {myTables.map((t) => {
+                  const hasReadyOrder = orders.some(
+                    (o) => o.table_name === t.name && o.status === "pronto"
+                  );
                   return (
-                    <div
+                    <button
                       key={t.id}
-                      className="relative flex flex-col items-center justify-center p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 active:scale-95 transition-transform"
+                      onClick={() => openTableDetail(t.id)}
+                      className={cn(
+                        "relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 active:scale-95 transition-transform",
+                        hasReadyOrder
+                          ? "bg-emerald-50 border-emerald-400 animate-pulse"
+                          : t.status === "occupied"
+                          ? "bg-amber-50 border-amber-200"
+                          : "bg-primary/5 border-primary/30"
+                      )}
                     >
-                      <button
-                        onClick={() => openTable(t.id)}
-                        className="flex flex-col items-center w-full"
-                      >
-                        <Armchair className="h-6 w-6 text-amber-600 mb-1" />
-                        <span className="text-sm font-bold text-amber-800">
-                          {t.name}
-                        </span>
-                        {orderTotal > 0 && (
-                          <span className="text-xs font-semibold text-primary mt-0.5">
-                            R$ {orderTotal.toFixed(2)}
-                          </span>
+                      {hasReadyOrder && (
+                        <div className="absolute -top-1 -right-1 bg-emerald-500 text-white rounded-full p-1">
+                          <UtensilsCrossed className="h-3 w-3" />
+                        </div>
+                      )}
+                      <Armchair className="h-6 w-6 text-primary mb-1" />
+                      <span className="text-sm font-bold text-foreground">{t.name}</span>
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "text-[10px] mt-1",
+                          t.status === "occupied"
+                            ? "bg-amber-200 text-amber-800"
+                            : "bg-primary/20 text-primary"
                         )}
-                        <Badge
-                          variant="secondary"
-                          className="text-[10px] mt-1 bg-amber-200 text-amber-800"
-                        >
-                          Ocupada
-                        </Badge>
-                      </button>
-                      <button
-                        onClick={(e) => handleOpenCloseDialog(e, t)}
-                        disabled={closingTableId === t.id}
-                        className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-destructive/10 hover:bg-destructive/20 text-destructive transition-colors disabled:opacity-50"
-                        title="Encerrar conta"
                       >
-                        <Receipt className="h-4 w-4" />
-                      </button>
-                    </div>
+                        {t.status === "occupied" ? "Ocupada" : "Atribuída"}
+                      </Badge>
+                    </button>
                   );
                 })}
               </div>
             </div>
           )}
 
-          {/* Other tables */}
-          {otherTables.length > 0 && (
+          {/* Free Tables */}
+          {unassignedFreeTables.length > 0 && (
             <div>
               <h2 className="text-sm font-semibold text-muted-foreground mb-2">
-                Outras ({otherTables.length})
+                Mesas Livres ({unassignedFreeTables.length})
               </h2>
               <div className="grid grid-cols-3 gap-3">
-                {otherTables.map((t) => (
+                {unassignedFreeTables.map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => openTableDetail(t.id)}
+                    className="flex flex-col items-center justify-center p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 active:scale-95 transition-transform"
+                  >
+                    <Armchair className="h-6 w-6 text-emerald-600 mb-1" />
+                    <span className="text-sm font-bold text-emerald-800">{t.name}</span>
+                    <span className="text-xs text-emerald-600">{t.capacity} lug.</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Other occupied */}
+          {otherOccupied.length > 0 && (
+            <div>
+              <h2 className="text-sm font-semibold text-muted-foreground mb-2">
+                Outras Mesas Ocupadas ({otherOccupied.length})
+              </h2>
+              <div className="grid grid-cols-3 gap-3">
+                {otherOccupied.map((t) => (
                   <div
                     key={t.id}
                     className="flex flex-col items-center justify-center p-4 rounded-2xl bg-muted border-2 border-border opacity-60"
                   >
                     <Armchair className="h-6 w-6 text-muted-foreground mb-1" />
-                    <span className="text-sm font-bold text-muted-foreground">
-                      {t.name}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground capitalize">
-                      {t.status === "reserved" ? "Reservada" : t.status}
-                    </span>
+                    <span className="text-sm font-bold text-muted-foreground">{t.name}</span>
+                    <span className="text-[10px] text-muted-foreground">Outro garçom</span>
                   </div>
                 ))}
               </div>
@@ -524,7 +632,158 @@ export default function Garcom() {
     );
   }
 
-  // ─── ORDER SCREEN ───
+  // ─── TABLE DETAIL SCREEN ───
+  if (screen === "table-detail" && selectedTable) {
+    const isMyTable = selectedTable.assigned_waiter_id === user.id;
+    const activeTableOrders = tableOrders.filter(
+      (o) => o.status !== "entregue"
+    );
+    const tableTotal = tableOrders.reduce((s, o) => s + Number(o.total), 0);
+
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        {/* Header */}
+        <div className="sticky top-0 z-10 bg-primary text-primary-foreground px-4 py-3 flex items-center gap-3 safe-top">
+          <Button
+            size="icon"
+            variant="ghost"
+            className="text-primary-foreground hover:bg-primary-foreground/10 h-8 w-8"
+            onClick={() => setScreen("tables")}
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div className="flex-1">
+            <h1 className="text-base font-bold">{selectedTable.name}</h1>
+            <p className="text-xs opacity-80">
+              {isMyTable ? "Minha mesa" : "Mesa disponível"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex-1 p-4 space-y-4">
+          {/* Assign button */}
+          {!isMyTable && (
+            <Button
+              className="w-full h-12 gap-2 text-base"
+              onClick={handleAssignTable}
+            >
+              <UserCheck className="h-5 w-5" />
+              Atribuir Mesa para Mim
+            </Button>
+          )}
+
+          {/* Actions for assigned table */}
+          {isMyTable && (
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                className="h-14 gap-2 text-base"
+                onClick={openCardapio}
+              >
+                <ClipboardList className="h-5 w-5" />
+                Cardápio
+              </Button>
+              <Button
+                variant="outline"
+                className="h-14 gap-2 text-base border-destructive text-destructive hover:bg-destructive/10"
+                onClick={() => handleOpenCloseDialog(selectedTable)}
+                disabled={!selectedTable.current_order_id}
+              >
+                <Receipt className="h-5 w-5" />
+                Fechar Conta
+              </Button>
+            </div>
+          )}
+
+          {/* Ready order alert for this table */}
+          {activeTableOrders.filter((o) => o.status === "pronto").length > 0 && (
+            <div className="bg-emerald-500/10 border-2 border-emerald-500/40 rounded-2xl p-4 flex items-center gap-3">
+              <UtensilsCrossed className="h-6 w-6 text-emerald-600 animate-bounce" />
+              <div>
+                <p className="text-sm font-bold text-emerald-800">Pedido Pronto! 🍽️</p>
+                <p className="text-xs text-emerald-600">Há pedidos prontos para entregar nesta mesa</p>
+              </div>
+            </div>
+          )}
+
+          {/* Orders for this table */}
+          {activeTableOrders.length > 0 ? (
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold text-muted-foreground">
+                Pedidos Ativos
+              </h2>
+              {activeTableOrders.map((order) => {
+                const statusLabels: Record<string, { label: string; color: string }> = {
+                  novo: { label: "🆕 Novo", color: "bg-blue-100 text-blue-800" },
+                  preparando: { label: "👨‍🍳 Preparando", color: "bg-amber-100 text-amber-800" },
+                  pronto: { label: "✅ Pronto", color: "bg-emerald-100 text-emerald-800" },
+                };
+                const st = statusLabels[order.status] || { label: order.status, color: "bg-muted text-muted-foreground" };
+
+                return (
+                  <div key={order.id} className="bg-card border border-border rounded-xl p-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-bold text-foreground">
+                        Pedido #{order.order_number}
+                      </span>
+                      <Badge className={cn("text-xs", st.color)}>{st.label}</Badge>
+                    </div>
+                    <div className="space-y-1">
+                      {order.order_items.map((item) => (
+                        <div key={item.id} className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">
+                            {item.quantity}x {item.menu_items?.name || "Item"}
+                          </span>
+                          <span className="text-foreground font-medium">
+                            R$ {(item.unit_price * item.quantity).toFixed(2)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex justify-between pt-1 border-t border-border">
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(order.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                      </span>
+                      <span className="text-sm font-bold text-foreground">
+                        R$ {Number(order.total).toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {tableTotal > 0 && (
+                <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex justify-between items-center">
+                  <span className="text-sm font-semibold text-foreground">Total da Mesa</span>
+                  <span className="text-lg font-bold text-primary">R$ {tableTotal.toFixed(2)}</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            isMyTable && (
+              <div className="text-center py-8 text-muted-foreground">
+                <ClipboardList className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                <p className="text-sm">Nenhum pedido ainda</p>
+                <p className="text-xs">Toque em "Cardápio" para fazer o primeiro pedido</p>
+              </div>
+            )
+          )}
+        </div>
+
+        {/* Close table dialog */}
+        {closeDialogTable && (
+          <CloseTableDialog
+            table={closeDialogTable}
+            order={closeDialogTable.current_order_id ? ordersByTableOrderId.get(closeDialogTable.current_order_id) : undefined}
+            onClose={() => setCloseDialogTable(null)}
+            onConfirm={handleConfirmClose}
+            loading={closingTableId === closeDialogTable.id}
+          />
+        )}
+      </div>
+    );
+  }
+
+  // ─── ORDER/CARDÁPIO SCREEN ───
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
@@ -533,19 +792,15 @@ export default function Garcom() {
           size="icon"
           variant="ghost"
           className="text-primary-foreground hover:bg-primary-foreground/10 h-8 w-8"
-          onClick={() => setScreen("tables")}
+          onClick={() => setScreen("table-detail")}
         >
           <ArrowLeft className="h-5 w-5" />
         </Button>
         <div className="flex-1">
           <h1 className="text-base font-bold">
-            {selectedTable?.name || "Pedido"}
+            Cardápio — {selectedTable?.name || "Pedido"}
           </h1>
-          <p className="text-xs opacity-80">
-            {selectedTable?.status === "occupied"
-              ? "Adicionar ao pedido"
-              : "Novo pedido"}
-          </p>
+          <p className="text-xs opacity-80">Selecione os itens</p>
         </div>
         {cartCount > 0 && (
           <Badge className="bg-primary-foreground text-primary font-bold">
@@ -613,10 +868,7 @@ export default function Garcom() {
                   R$ {item.price.toFixed(2)}
                 </p>
                 {inCart && (
-                  <Badge
-                    variant="default"
-                    className="mt-1 text-xs"
-                  >
+                  <Badge variant="default" className="mt-1 text-xs">
                     {inCart.quantity}x
                   </Badge>
                 )}
