@@ -1,0 +1,121 @@
+type ReceiptData = {
+  orderNumber: number;
+  tableName: string;
+  items: { name: string; quantity: number; unitPrice: number }[];
+  total: number;
+  paymentMethod: string;
+  amountPaid?: number;
+  change?: number;
+  storeName?: string;
+};
+
+const paymentLabels: Record<string, string> = {
+  dinheiro: "Dinheiro",
+  pix: "Pix",
+  credito: "Cartão Crédito",
+  debito: "Cartão Débito",
+};
+
+export function printReceipt(data: ReceiptData) {
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("pt-BR");
+  const timeStr = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+  const storeName = data.storeName || "BeachServe";
+  const divider = "─".repeat(40);
+  const dottedLine = "· ".repeat(20);
+
+  let itemsHtml = "";
+  data.items.forEach((item) => {
+    const subtotal = item.unitPrice * item.quantity;
+    itemsHtml += `
+      <tr>
+        <td style="text-align:left;">${item.quantity}x ${item.name}</td>
+        <td style="text-align:right;">R$ ${subtotal.toFixed(2)}</td>
+      </tr>`;
+  });
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Cupom #${data.orderNumber}</title>
+  <style>
+    @media print {
+      @page { margin: 4mm; size: 80mm auto; }
+      body { margin: 0; }
+    }
+    body {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: #000;
+      width: 72mm;
+      margin: 0 auto;
+      padding: 4mm;
+    }
+    .center { text-align: center; }
+    .bold { font-weight: bold; }
+    .divider { border-top: 1px dashed #000; margin: 6px 0; }
+    .dotted { border-top: 1px dotted #999; margin: 4px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    td { padding: 2px 0; vertical-align: top; }
+    .total-row td { font-weight: bold; font-size: 14px; padding-top: 6px; }
+    .footer { margin-top: 10px; font-size: 10px; text-align: center; color: #666; }
+  </style>
+</head>
+<body>
+  <div class="center bold" style="font-size:16px;margin-bottom:4px;">${storeName}</div>
+  <div class="center" style="font-size:10px;margin-bottom:8px;">Cupom não fiscal</div>
+  <div class="divider"></div>
+
+  <div style="display:flex;justify-content:space-between;">
+    <span><strong>Pedido:</strong> #${data.orderNumber}</span>
+    <span>${dateStr} ${timeStr}</span>
+  </div>
+  <div><strong>Mesa:</strong> ${data.tableName}</div>
+  <div class="divider"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <td style="text-align:left;" class="bold">Item</td>
+        <td style="text-align:right;" class="bold">Valor</td>
+      </tr>
+    </thead>
+    <tbody>
+      ${itemsHtml}
+    </tbody>
+  </table>
+
+  <div class="divider"></div>
+  <table>
+    <tr class="total-row">
+      <td>TOTAL</td>
+      <td style="text-align:right;">R$ ${data.total.toFixed(2)}</td>
+    </tr>
+  </table>
+  <div class="dotted"></div>
+
+  <div><strong>Pagamento:</strong> ${paymentLabels[data.paymentMethod] || data.paymentMethod}</div>
+  ${data.amountPaid != null && data.paymentMethod === "dinheiro" ? `
+    <div>Recebido: R$ ${data.amountPaid.toFixed(2)}</div>
+    <div class="bold">Troco: R$ ${(data.change || 0).toFixed(2)}</div>
+  ` : ""}
+
+  <div class="footer">
+    <div class="divider"></div>
+    <p>Obrigado pela preferência! 🌴</p>
+    <p>${storeName}</p>
+  </div>
+
+  <script>window.onload = () => { window.print(); window.onafterprint = () => window.close(); }</script>
+</body>
+</html>`;
+
+  const printWindow = window.open("", "_blank", "width=350,height=600");
+  if (printWindow) {
+    printWindow.document.write(html);
+    printWindow.document.close();
+  }
+}
