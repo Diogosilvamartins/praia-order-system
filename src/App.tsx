@@ -16,6 +16,7 @@ import Usuarios from "./pages/Usuarios";
 import PDV from "./pages/PDV";
 import Mesas from "./pages/Mesas";
 import Garcom from "./pages/Garcom";
+import MesaCliente from "./pages/MesaCliente";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
