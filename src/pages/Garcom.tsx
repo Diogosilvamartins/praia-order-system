@@ -658,6 +658,23 @@ export default function Garcom() {
     );
   }
 
+  // ─── Liberar mesa handler ───
+  const handleFreeTable = async () => {
+    if (!selectedTable) return;
+    try {
+      await updateTable.mutateAsync({
+        id: selectedTable.id,
+        status: "free",
+        assigned_waiter_id: null,
+        current_order_id: null,
+      });
+      toast.success(`${selectedTable.name} liberada! ✅`);
+      setScreen("tables");
+    } catch {
+      toast.error("Erro ao liberar mesa");
+    }
+  };
+
   // ─── TABLE DETAIL SCREEN ───
   if (screen === "table-detail" && selectedTable) {
     const isMyTable = selectedTable.assigned_waiter_id === user.id;
@@ -665,6 +682,77 @@ export default function Garcom() {
       (o) => o.status !== "entregue"
     );
     const tableTotal = tableOrders.reduce((s, o) => s + Number(o.total), 0);
+    const hasReadyOrder = activeTableOrders.some((o) => o.status === "pronto");
+
+    // Sub-screen state for orders view
+    const [showOrders, setShowOrders] = useState(false);
+
+    if (showOrders) {
+      return (
+        <div className="min-h-screen bg-background flex flex-col">
+          <div className="sticky top-0 z-10 bg-primary text-primary-foreground px-4 py-3 flex items-center gap-3 safe-top">
+            <Button
+              size="icon"
+              variant="ghost"
+              className="text-primary-foreground hover:bg-primary-foreground/10 h-8 w-8"
+              onClick={() => setShowOrders(false)}
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+            <div className="flex-1">
+              <h1 className="text-base font-bold">Pedidos — {selectedTable.name}</h1>
+            </div>
+          </div>
+          <div className="flex-1 p-4 space-y-3">
+            {activeTableOrders.length > 0 ? (
+              <>
+                {activeTableOrders.map((order) => {
+                  const statusLabels: Record<string, { label: string; color: string }> = {
+                    novo: { label: "🆕 Novo", color: "bg-blue-100 text-blue-800" },
+                    preparando: { label: "👨‍🍳 Preparando", color: "bg-amber-100 text-amber-800" },
+                    pronto: { label: "✅ Pronto", color: "bg-emerald-100 text-emerald-800" },
+                  };
+                  const st = statusLabels[order.status] || { label: order.status, color: "bg-muted text-muted-foreground" };
+                  return (
+                    <div key={order.id} className="bg-card border border-border rounded-xl p-4 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-bold text-foreground">Pedido #{order.order_number}</span>
+                        <Badge className={cn("text-xs", st.color)}>{st.label}</Badge>
+                      </div>
+                      <div className="space-y-1">
+                        {order.order_items.map((item) => (
+                          <div key={item.id} className="flex justify-between text-sm">
+                            <span className="text-muted-foreground">{item.quantity}x {item.menu_items?.name || "Item"}</span>
+                            <span className="text-foreground font-medium">R$ {(item.unit_price * item.quantity).toFixed(2)}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex justify-between pt-1 border-t border-border">
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(order.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                        </span>
+                        <span className="text-sm font-bold text-foreground">R$ {Number(order.total).toFixed(2)}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+                {tableTotal > 0 && (
+                  <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex justify-between items-center">
+                    <span className="text-sm font-semibold text-foreground">Total da Mesa</span>
+                    <span className="text-lg font-bold text-primary">R$ {tableTotal.toFixed(2)}</span>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="text-center py-12 text-muted-foreground">
+                <ClipboardList className="h-10 w-10 mx-auto mb-2 opacity-30" />
+                <p className="text-sm">Nenhum pedido ativo</p>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
 
     return (
       <div className="min-h-screen bg-background flex flex-col">
@@ -681,117 +769,119 @@ export default function Garcom() {
           <div className="flex-1">
             <h1 className="text-base font-bold">{selectedTable.name}</h1>
             <p className="text-xs opacity-80">
-              {isMyTable ? "Minha mesa" : "Mesa disponível"}
+              {isMyTable ? "Minha mesa" : selectedTable.status === "free" ? "Livre" : selectedTable.status === "reserved" ? "Reservada" : "Mesa disponível"}
             </p>
           </div>
         </div>
 
-        <div className="flex-1 p-4 space-y-4">
-          {/* Assign button */}
-          {!isMyTable && (
-            <Button
-              className="w-full h-12 gap-2 text-base"
-              onClick={handleAssignTable}
-            >
-              <UserCheck className="h-5 w-5" />
-              Atribuir Mesa para Mim
-            </Button>
-          )}
-
-          {/* Actions for assigned table */}
-          {isMyTable && (
-            <div className="grid grid-cols-2 gap-3">
-              <Button
-                className="h-14 gap-2 text-base"
-                onClick={openCardapio}
-              >
-                <ClipboardList className="h-5 w-5" />
-                Cardápio
-              </Button>
-              <Button
-                variant="outline"
-                className="h-14 gap-2 text-base border-destructive text-destructive hover:bg-destructive/10"
-                onClick={() => handleOpenCloseDialog(selectedTable)}
-                disabled={!selectedTable.current_order_id}
-              >
-                <Receipt className="h-5 w-5" />
-                Fechar Conta
-              </Button>
-            </div>
-          )}
-
-          {/* Ready order alert for this table */}
-          {activeTableOrders.filter((o) => o.status === "pronto").length > 0 && (
-            <div className="bg-emerald-500/10 border-2 border-emerald-500/40 rounded-2xl p-4 flex items-center gap-3">
+        <div className="flex-1 p-4 space-y-6">
+          {/* Ready order alert */}
+          {hasReadyOrder && (
+            <div className="bg-emerald-500/10 border-2 border-emerald-500/40 rounded-2xl p-4 flex items-center gap-3 animate-pulse">
               <UtensilsCrossed className="h-6 w-6 text-emerald-600 animate-bounce" />
               <div>
                 <p className="text-sm font-bold text-emerald-800">Pedido Pronto! 🍽️</p>
-                <p className="text-xs text-emerald-600">Há pedidos prontos para entregar nesta mesa</p>
+                <p className="text-xs text-emerald-600">Há pedidos prontos para entregar</p>
               </div>
             </div>
           )}
 
-          {/* Orders for this table */}
-          {activeTableOrders.length > 0 ? (
-            <div className="space-y-3">
-              <h2 className="text-sm font-semibold text-muted-foreground">
-                Pedidos Ativos
-              </h2>
-              {activeTableOrders.map((order) => {
-                const statusLabels: Record<string, { label: string; color: string }> = {
-                  novo: { label: "🆕 Novo", color: "bg-blue-100 text-blue-800" },
-                  preparando: { label: "👨‍🍳 Preparando", color: "bg-amber-100 text-amber-800" },
-                  pronto: { label: "✅ Pronto", color: "bg-emerald-100 text-emerald-800" },
-                };
-                const st = statusLabels[order.status] || { label: order.status, color: "bg-muted text-muted-foreground" };
-
-                return (
-                  <div key={order.id} className="bg-card border border-border rounded-xl p-4 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-foreground">
-                        Pedido #{order.order_number}
-                      </span>
-                      <Badge className={cn("text-xs", st.color)}>{st.label}</Badge>
-                    </div>
-                    <div className="space-y-1">
-                      {order.order_items.map((item) => (
-                        <div key={item.id} className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">
-                            {item.quantity}x {item.menu_items?.name || "Item"}
-                          </span>
-                          <span className="text-foreground font-medium">
-                            R$ {(item.unit_price * item.quantity).toFixed(2)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="flex justify-between pt-1 border-t border-border">
-                      <span className="text-xs text-muted-foreground">
-                        {new Date(order.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                      </span>
-                      <span className="text-sm font-bold text-foreground">
-                        R$ {Number(order.total).toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-
-              {tableTotal > 0 && (
-                <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex justify-between items-center">
-                  <span className="text-sm font-semibold text-foreground">Total da Mesa</span>
-                  <span className="text-lg font-bold text-primary">R$ {tableTotal.toFixed(2)}</span>
+          {/* Action icons grid */}
+          <div className="grid grid-cols-3 gap-4">
+            {/* Ocupar */}
+            {!isMyTable && (
+              <button
+                onClick={handleAssignTable}
+                className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-primary/10 border-2 border-primary/30 active:scale-95 transition-transform"
+              >
+                <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center">
+                  <UserCheck className="h-6 w-6 text-primary" />
                 </div>
-              )}
+                <span className="text-xs font-semibold text-primary">Ocupar</span>
+              </button>
+            )}
+
+            {/* Liberar */}
+            {isMyTable && (
+              <button
+                onClick={handleFreeTable}
+                className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 active:scale-95 transition-transform"
+              >
+                <div className="h-12 w-12 rounded-full bg-amber-500/20 flex items-center justify-center">
+                  <LogOut className="h-6 w-6 text-amber-600" />
+                </div>
+                <span className="text-xs font-semibold text-amber-700">Liberar</span>
+              </button>
+            )}
+
+            {/* Cardápio */}
+            {isMyTable && (
+              <button
+                onClick={openCardapio}
+                className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-primary/10 border-2 border-primary/30 active:scale-95 transition-transform"
+              >
+                <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center">
+                  <ClipboardList className="h-6 w-6 text-primary" />
+                </div>
+                <span className="text-xs font-semibold text-primary">Cardápio</span>
+              </button>
+            )}
+
+            {/* Pedidos */}
+            {isMyTable && (
+              <button
+                onClick={() => setShowOrders(true)}
+                className={cn(
+                  "relative flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                  hasReadyOrder
+                    ? "bg-emerald-500/10 border-emerald-500/40"
+                    : "bg-secondary/50 border-border"
+                )}
+              >
+                {activeTableOrders.length > 0 && (
+                  <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full h-5 w-5 flex items-center justify-center text-[10px] font-bold">
+                    {activeTableOrders.length}
+                  </div>
+                )}
+                <div className={cn(
+                  "h-12 w-12 rounded-full flex items-center justify-center",
+                  hasReadyOrder ? "bg-emerald-500/20" : "bg-secondary"
+                )}>
+                  <ShoppingCart className={cn("h-6 w-6", hasReadyOrder ? "text-emerald-600" : "text-foreground")} />
+                </div>
+                <span className={cn("text-xs font-semibold", hasReadyOrder ? "text-emerald-700" : "text-foreground")}>Pedidos</span>
+              </button>
+            )}
+
+            {/* Conta */}
+            {isMyTable && (
+              <button
+                onClick={() => handleOpenCloseDialog(selectedTable)}
+                disabled={!selectedTable.current_order_id}
+                className={cn(
+                  "flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                  selectedTable.current_order_id
+                    ? "bg-destructive/10 border-destructive/30"
+                    : "bg-muted/50 border-border opacity-50"
+                )}
+              >
+                <div className={cn(
+                  "h-12 w-12 rounded-full flex items-center justify-center",
+                  selectedTable.current_order_id ? "bg-destructive/20" : "bg-muted"
+                )}>
+                  <Receipt className={cn("h-6 w-6", selectedTable.current_order_id ? "text-destructive" : "text-muted-foreground")} />
+                </div>
+                <span className={cn("text-xs font-semibold", selectedTable.current_order_id ? "text-destructive" : "text-muted-foreground")}>Conta</span>
+              </button>
+            )}
+          </div>
+
+          {/* Quick info */}
+          {isMyTable && tableTotal > 0 && (
+            <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 flex justify-between items-center">
+              <span className="text-sm font-semibold text-foreground">Total da Mesa</span>
+              <span className="text-lg font-bold text-primary">R$ {tableTotal.toFixed(2)}</span>
             </div>
-          ) : (
-            isMyTable && (
-              <div className="text-center py-8 text-muted-foreground">
-                <ClipboardList className="h-10 w-10 mx-auto mb-2 opacity-30" />
-                <p className="text-sm">Nenhum pedido ainda</p>
-                <p className="text-xs">Toque em "Cardápio" para fazer o primeiro pedido</p>
-              </div>
-            )
           )}
         </div>
 
