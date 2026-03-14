@@ -433,6 +433,31 @@ export default function MesaCliente() {
         </div>
       </div>
 
+      {/* Call Waiter Banner */}
+      <div className="px-4 pt-3">
+        {activeCall ? (
+          <div className="flex items-center justify-between bg-accent/20 border border-accent rounded-xl px-4 py-3">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-accent animate-pulse" />
+              <span className="text-sm font-medium text-foreground">Garçom a caminho...</span>
+            </div>
+            <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={handleCancelCall}>
+              Cancelar
+            </Button>
+          </div>
+        ) : (
+          <Button
+            variant="outline"
+            className="w-full h-11 gap-2 border-accent text-accent hover:bg-accent/10"
+            onClick={handleCallWaiter}
+            disabled={callingWaiter}
+          >
+            <Bell className="h-4 w-4" />
+            {callingWaiter ? "Chamando..." : "Chamar Garçom 🙋"}
+          </Button>
+        )}
+      </div>
+
       {screen === "menu" && (
         <>
           {/* Search */}
