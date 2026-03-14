@@ -326,6 +326,40 @@ export default function Garcom() {
         </div>
 
         <div className="p-4 space-y-4">
+          {/* Waiter Calls */}
+          {waiterCalls.length > 0 && (
+            <div>
+              <h2 className="text-sm font-semibold text-destructive mb-2 flex items-center gap-1">
+                <Bell className="h-4 w-4 animate-pulse" />
+                Chamados ({waiterCalls.length})
+              </h2>
+              <div className="space-y-2">
+                {waiterCalls.map((call) => (
+                  <div
+                    key={call.id}
+                    className="flex items-center justify-between bg-destructive/10 border border-destructive/30 rounded-xl px-4 py-3"
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-foreground">{call.table_name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {call.guest_name} • {new Date(call.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 gap-1 border-destructive/30 text-foreground"
+                      onClick={() => handleDismissCall(call.id)}
+                    >
+                      <Check className="h-3 w-3" />
+                      Atender
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Free tables */}
           {freeTables.length > 0 && (
             <div>
