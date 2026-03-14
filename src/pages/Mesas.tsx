@@ -409,6 +409,22 @@ export default function Mesas() {
                 <Label>Capacidade</Label>
                 <Input type="number" min="1" max="50" value={editCapacity} onChange={(e) => setEditCapacity(e.target.value)} />
               </div>
+              {waiterCallMode === "assigned" && (
+                <div className="space-y-2">
+                  <Label>Garçom Responsável</Label>
+                  <select
+                    value={editWaiterId || ""}
+                    onChange={(e) => setEditWaiterId(e.target.value || null)}
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  >
+                    <option value="">Nenhum (broadcast)</option>
+                    {waiters.map((w) => (
+                      <option key={w.id} value={w.id}>{w.full_name || "Sem nome"}</option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-muted-foreground">Se nenhum for atribuído, o chamado vai para todos.</p>
+                </div>
+              )}
               <Button onClick={handleEdit} disabled={updateTable.isPending} className="w-full">
                 {updateTable.isPending ? "Salvando..." : "Salvar"}
               </Button>
