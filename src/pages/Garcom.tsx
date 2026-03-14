@@ -154,6 +154,31 @@ export default function Garcom() {
     }
   };
 
+  const handleCloseTable = async (e: React.MouseEvent, table: typeof tables[0]) => {
+    e.stopPropagation();
+    if (!table.current_order_id) {
+      toast.error("Nenhum pedido vinculado a esta mesa");
+      return;
+    }
+    setClosingTableId(table.id);
+    try {
+      await updateOrderStatus.mutateAsync({
+        orderId: table.current_order_id,
+        status: "entregue",
+      });
+      await updateTable.mutateAsync({
+        id: table.id,
+        status: "free",
+        current_order_id: null,
+      });
+      toast.success(`${table.name} encerrada! ✅`);
+    } catch {
+      toast.error("Erro ao encerrar mesa");
+    } finally {
+      setClosingTableId(null);
+    }
+  };
+
   const [loginEmail, setLoginEmail] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
