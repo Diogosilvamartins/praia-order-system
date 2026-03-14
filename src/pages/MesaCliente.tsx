@@ -95,7 +95,9 @@ export default function MesaCliente() {
   const [sending, setSending] = useState(false);
 
   const [tableOrders, setTableOrders] = useState<OrderWithItems[]>([]);
-  
+  const [callingWaiter, setCallingWaiter] = useState(false);
+  const [activeCall, setActiveCall] = useState<string | null>(null);
+
 
   // Load table info
   useEffect(() => {
