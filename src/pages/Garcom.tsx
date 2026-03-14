@@ -397,6 +397,17 @@ export default function Garcom() {
             </p>
           )}
         </div>
+
+        {/* Close table dialog */}
+        {closeDialogTable && (
+          <CloseTableDialog
+            table={closeDialogTable}
+            order={closeDialogTable.current_order_id ? ordersByTableOrderId.get(closeDialogTable.current_order_id) : undefined}
+            onClose={() => setCloseDialogTable(null)}
+            onConfirm={handleConfirmClose}
+            loading={closingTableId === closeDialogTable.id}
+          />
+        )}
       </div>
     );
   }
