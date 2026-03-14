@@ -27,9 +27,18 @@ const filters: { key: StatusKey | "todos"; label: string }[] = [
 ];
 
 export default function Pedidos() {
-  const { orders, updateOrderStatus, isLoading } = useOrders();
+  const [soundMuted, setSoundMuted] = useState(() => localStorage.getItem("pedidos-muted") === "true");
+  const { orders, updateOrderStatus, isLoading } = useOrders({ muted: soundMuted });
   const { tables, updateTable } = useTables();
   const [filter, setFilter] = useState<StatusKey | "todos">("todos");
+
+  const toggleMute = () => {
+    setSoundMuted((prev) => {
+      const next = !prev;
+      localStorage.setItem("pedidos-muted", String(next));
+      return next;
+    });
+  };
 
   const filtered = filter === "todos" ? orders : orders.filter((o) => o.status === filter);
 
