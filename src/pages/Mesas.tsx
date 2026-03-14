@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useTables, DbTable } from "@/hooks/use-tables";
 import { useOrders } from "@/hooks/use-orders";
 import { useUserRoles } from "@/hooks/useUserRoles";
+import { useAppSettings } from "@/hooks/use-app-settings";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
