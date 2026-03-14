@@ -31,7 +31,12 @@ export default function Pedidos() {
   const [soundMuted, setSoundMuted] = useState(() => localStorage.getItem("pedidos-muted") === "true");
   const { orders, updateOrderStatus, isLoading } = useOrders({ muted: soundMuted });
   const { tables, updateTable } = useTables();
+  const { ingredients } = useIngredients();
   const [filter, setFilter] = useState<StatusKey | "todos">("todos");
+  const [alertDismissed, setAlertDismissed] = useState(false);
+
+  const criticalIngredients = ingredients.filter((i) => i.stock_quantity <= 0);
+  const lowIngredients = ingredients.filter((i) => i.stock_quantity > 0 && i.stock_quantity <= i.min_stock);
 
   const toggleMute = () => {
     setSoundMuted((prev) => {
