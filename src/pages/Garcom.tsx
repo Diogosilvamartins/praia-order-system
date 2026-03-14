@@ -63,6 +63,40 @@ export default function Garcom() {
   const [closingTableId, setClosingTableId] = useState<string | null>(null);
   const [closeDialogTable, setCloseDialogTable] = useState<typeof tables[0] | null>(null);
 
+  // Waiter calls state
+  type WaiterCall = { id: string; table_name: string; guest_name: string; created_at: string };
+  const [waiterCalls, setWaiterCalls] = useState<WaiterCall[]>([]);
+
+  const loadWaiterCalls = useCallback(async () => {
+    const { data } = await supabase
+      .from("waiter_calls")
+      .select("id, table_name, guest_name, created_at")
+      .eq("status", "pending")
+      .order("created_at", { ascending: true });
+    if (data) setWaiterCalls(data);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    loadWaiterCalls();
+    const channel = supabase
+      .channel("garcom-waiter-calls")
+      .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
+        loadWaiterCalls();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user, loadWaiterCalls]);
+
+  const handleDismissCall = async (callId: string) => {
+    await supabase
+      .from("waiter_calls")
+      .update({ status: "resolved", resolved_at: new Date().toISOString() })
+      .eq("id", callId);
+    setWaiterCalls((prev) => prev.filter((c) => c.id !== callId));
+    toast.success("Chamado atendido ✅");
+  };
+
   // Map order by id for quick lookup
   const ordersByTableOrderId = useMemo(() => {
     const map = new Map<string, typeof orders[0]>();
