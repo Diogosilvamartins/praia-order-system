@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useTables, DbTable } from "@/hooks/use-tables";
@@ -35,6 +36,7 @@ import {
   CheckCircle2,
   XCircle,
   Receipt,
+  QrCode,
 } from "lucide-react";
 
 const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
@@ -59,6 +61,7 @@ export default function Mesas() {
   const [filter, setFilter] = useState<string>("all");
   const [bulkCount, setBulkCount] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [qrTable, setQrTable] = useState<DbTable | null>(null);
 
   // Get active orders mapped by table name
   const activeOrdersByTable = orders
@@ -286,6 +289,15 @@ export default function Mesas() {
                           size="icon"
                           variant="ghost"
                           className="h-7 w-7"
+                          onClick={() => setQrTable(table)}
+                          title="QR Code"
+                        >
+                          <QrCode className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7"
                           onClick={() => {
                             setEditTable(table);
                             setEditName(table.name);
@@ -352,6 +364,36 @@ export default function Mesas() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+      )}
+
+      {/* QR Code Dialog */}
+      {qrTable && (
+        <Dialog open={!!qrTable} onOpenChange={(v) => !v && setQrTable(null)}>
+          <DialogContent className="sm:max-w-xs">
+            <DialogHeader><DialogTitle>QR Code - {qrTable.name}</DialogTitle></DialogHeader>
+            <div className="flex flex-col items-center gap-4 py-4">
+              <QRCodeSVG
+                value={`${window.location.origin}/mesa/${qrTable.id}`}
+                size={200}
+                level="H"
+                includeMargin
+              />
+              <p className="text-xs text-muted-foreground text-center break-all">
+                {window.location.origin}/mesa/{qrTable.id}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  navigator.clipboard.writeText(`${window.location.origin}/mesa/${qrTable.id}`);
+                  toast.success("Link copiado!");
+                }}
+              >
+                Copiar Link
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       )}
     </AppLayout>
   );

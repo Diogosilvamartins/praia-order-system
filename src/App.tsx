@@ -16,6 +16,7 @@ import Usuarios from "./pages/Usuarios";
 import PDV from "./pages/PDV";
 import Mesas from "./pages/Mesas";
 import Garcom from "./pages/Garcom";
+import MesaCliente from "./pages/MesaCliente";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -30,6 +31,7 @@ const App = () => (
           <Routes>
             {/* Public routes */}
             <Route path="/menu" element={<MenuPublico />} />
+            <Route path="/mesa/:tableId" element={<MesaCliente />} />
             <Route path="/rastreio/:orderId" element={<Rastreio />} />
             <Route path="/garcom" element={<ProtectedRoute><Garcom /></ProtectedRoute>} />
             <Route path="/login" element={<Login />} />
