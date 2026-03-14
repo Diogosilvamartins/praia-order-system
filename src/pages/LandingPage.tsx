@@ -55,7 +55,7 @@ export default function LandingPage() {
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link to="/menu">
-                <Button size="lg" variant="coral" className="text-lg px-8 h-14 gap-2">
+                <Button size="lg" className="text-lg px-8 h-14 gap-2 bg-coral text-white hover:bg-coral/90">
                   <UtensilsCrossed className="h-5 w-5" />
                   Ver Cardápio
                 </Button>
