@@ -187,11 +187,15 @@ export default function MenuPublico() {
       const encoded = encodeURIComponent(message);
       const url = `https://wa.me/${whatsappNumber}?text=${encoded}`;
 
-      // Always show the fallback UI with link + copy button
-      setWhatsappMessage(message);
-      setWhatsappLink(url);
-
-      toast.success("Pedido criado! Envie pelo WhatsApp abaixo.");
+      // Navigate to confirmation page
+      const confirmParams = new URLSearchParams({
+        pedido: newOrder.id,
+        numero: String(newOrder.order_number),
+        total: String(totalPrice),
+        whatsapp: url,
+        tipo: orderType,
+      });
+      navigate(`/pedido-confirmado?${confirmParams.toString()}`);
     } catch {
       toast.error("Erro ao enviar pedido");
     } finally {
