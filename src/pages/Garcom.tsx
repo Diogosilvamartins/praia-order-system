@@ -20,6 +20,7 @@ import {
   ShoppingCart,
   Waves,
   LogIn,
+  Receipt,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
