@@ -15,6 +15,7 @@ export default function Configuracoes() {
   const [cnpj, setCnpj] = useState("");
   const [copied, setCopied] = useState(false);
   const [waiterCallMode, setWaiterCallMode] = useState("broadcast");
+  const [stripeWebhookSecret, setStripeWebhookSecret] = useState("");
 
   const garcomUrl = `${window.location.origin}/garcom`;
 
