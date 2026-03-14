@@ -20,6 +20,7 @@ import {
   ShoppingCart,
   Waves,
   LogIn,
+  Receipt,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -48,7 +49,7 @@ export default function Garcom() {
   const { user, signOut } = useAuth();
   const { tables, updateTable } = useTables();
   const { menuItems } = useMenuItems();
-  const { addOrder } = useOrders();
+  const { addOrder, updateOrderStatus } = useOrders();
 
   const [screen, setScreen] = useState<Screen>("tables");
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
@@ -56,6 +57,7 @@ export default function Garcom() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("todos");
   const [sending, setSending] = useState(false);
+  const [closingTableId, setClosingTableId] = useState<string | null>(null);
 
   const selectedTable = tables.find((t) => t.id === selectedTableId);
 
@@ -149,6 +151,31 @@ export default function Garcom() {
       toast.error("Erro ao enviar pedido");
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleCloseTable = async (e: React.MouseEvent, table: typeof tables[0]) => {
+    e.stopPropagation();
+    if (!table.current_order_id) {
+      toast.error("Nenhum pedido vinculado a esta mesa");
+      return;
+    }
+    setClosingTableId(table.id);
+    try {
+      await updateOrderStatus.mutateAsync({
+        orderId: table.current_order_id,
+        status: "entregue",
+      });
+      await updateTable.mutateAsync({
+        id: table.id,
+        status: "free",
+        current_order_id: null,
+      });
+      toast.success(`${table.name} encerrada! ✅`);
+    } catch {
+      toast.error("Erro ao encerrar mesa");
+    } finally {
+      setClosingTableId(null);
     }
   };
 
@@ -283,22 +310,34 @@ export default function Garcom() {
               </h2>
               <div className="grid grid-cols-3 gap-3">
                 {occupiedTables.map((t) => (
-                  <button
+                  <div
                     key={t.id}
-                    onClick={() => openTable(t.id)}
-                    className="flex flex-col items-center justify-center p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 active:scale-95 transition-transform"
+                    className="relative flex flex-col items-center justify-center p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 active:scale-95 transition-transform"
                   >
-                    <Armchair className="h-6 w-6 text-amber-600 mb-1" />
-                    <span className="text-sm font-bold text-amber-800">
-                      {t.name}
-                    </span>
-                    <Badge
-                      variant="secondary"
-                      className="text-[10px] mt-1 bg-amber-200 text-amber-800"
+                    <button
+                      onClick={() => openTable(t.id)}
+                      className="flex flex-col items-center w-full"
                     >
-                      Ocupada
-                    </Badge>
-                  </button>
+                      <Armchair className="h-6 w-6 text-amber-600 mb-1" />
+                      <span className="text-sm font-bold text-amber-800">
+                        {t.name}
+                      </span>
+                      <Badge
+                        variant="secondary"
+                        className="text-[10px] mt-1 bg-amber-200 text-amber-800"
+                      >
+                        Ocupada
+                      </Badge>
+                    </button>
+                    <button
+                      onClick={(e) => handleCloseTable(e, t)}
+                      disabled={closingTableId === t.id}
+                      className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-destructive/10 hover:bg-destructive/20 text-destructive transition-colors disabled:opacity-50"
+                      title="Encerrar conta"
+                    >
+                      <Receipt className="h-4 w-4" />
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>
