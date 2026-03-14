@@ -151,7 +151,23 @@ export default function MesaCliente() {
     loadOrders();
   }, [loadOrders]);
 
-  // Realtime for orders
+  // Check for active waiter call
+  const checkActiveCall = useCallback(async () => {
+    if (!tableId) return;
+    const { data } = await supabase
+      .from("waiter_calls")
+      .select("id")
+      .eq("table_id", tableId)
+      .eq("status", "pending")
+      .maybeSingle();
+    setActiveCall(data?.id ?? null);
+  }, [tableId]);
+
+  useEffect(() => {
+    checkActiveCall();
+  }, [checkActiveCall]);
+
+  // Realtime for orders and waiter calls
   useEffect(() => {
     if (!tableName) return;
     const channel = supabase
@@ -162,11 +178,14 @@ export default function MesaCliente() {
       .on("postgres_changes", { event: "*", schema: "public", table: "order_items" }, () => {
         loadOrders();
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
+        checkActiveCall();
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [tableName, loadOrders]);
+  }, [tableName, loadOrders, checkActiveCall]);
 
   const handleIdentify = async () => {
     if (!guestName.trim()) {
