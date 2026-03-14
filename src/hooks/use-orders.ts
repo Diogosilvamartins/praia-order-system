@@ -90,7 +90,7 @@ export function useOrders(options?: { muted?: boolean }) {
     const hasNew = orders.some(
       (o) => !knownOrderIds.current.has(o.id) && o.status === "novo"
     );
-    if (hasNew) {
+    if (hasNew && !muted) {
       playNotificationSound();
     }
     knownOrderIds.current = currentIds;
