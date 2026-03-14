@@ -503,14 +503,57 @@ export default function MenuPublico() {
                       </a>
                     </div>
                   ) : (
-                    <button
-                      onClick={handleSubmitOrder}
-                      disabled={sending}
-                      className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg disabled:opacity-50"
-                    >
-                      <Send className="h-5 w-5" />
-                      {sending ? "Enviando..." : "Enviar pelo WhatsApp"}
-                    </button>
+                    <div className="space-y-3">
+                      <button
+                        onClick={handleSubmitOrder}
+                        disabled={sending || payingOnline}
+                        className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg disabled:opacity-50"
+                      >
+                        <Send className="h-5 w-5" />
+                        {sending ? "Enviando..." : "Enviar pelo WhatsApp"}
+                      </button>
+                      <button
+                        onClick={async () => {
+                          if (cart.length === 0) return;
+                          setPayingOnline(true);
+                          try {
+                            const { data, error } = await supabase.functions.invoke("create-checkout", {
+                              body: {
+                                items: cart.map((c) => ({
+                                  id: c.id,
+                                  name: c.name,
+                                  price: c.price,
+                                  quantity: c.quantity,
+                                })),
+                                customerName,
+                                customerPhone,
+                                tableName: orderType === "mesa" ? (customerTable || "Não informada") : "Delivery",
+                                orderType,
+                                deliveryAddress,
+                                deliveryNeighborhood,
+                                deliveryReference,
+                              },
+                            });
+                            if (error) throw error;
+                            if (data?.url) {
+                              window.location.href = data.url;
+                            } else {
+                              throw new Error("URL de pagamento não recebida");
+                            }
+                          } catch (err: any) {
+                            console.error("Checkout error:", err);
+                            toast.error("Erro ao iniciar pagamento online");
+                          } finally {
+                            setPayingOnline(false);
+                          }
+                        }}
+                        disabled={sending || payingOnline}
+                        className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-4 rounded-2xl text-lg transition shadow-lg disabled:opacity-50"
+                      >
+                        <CreditCard className="h-5 w-5" />
+                        {payingOnline ? "Redirecionando..." : "💳 Pagar Online (Cartão / Pix)"}
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
