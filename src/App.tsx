@@ -39,6 +39,7 @@ const App = () => (
             <Route path="/menu" element={<MenuPublico />} />
             <Route path="/mesa/:tableId" element={<MesaCliente />} />
             <Route path="/rastreio/:orderId" element={<Rastreio />} />
+            <Route path="/pagamento-sucesso" element={<PagamentoSucesso />} />
             <Route path="/garcom" element={<ProtectedRoute><Garcom /></ProtectedRoute>} />
             <Route path="/login" element={<Login />} />
 
