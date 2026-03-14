@@ -4,7 +4,8 @@ import { AppLayout } from "@/components/AppLayout";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Save, MessageCircle, Truck, Store, FileText } from "lucide-react";
+import { Save, MessageCircle, Truck, Store, QrCode, Copy, Check } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 
 export default function Configuracoes() {
   const { getSetting, updateSetting, isLoading } = useAppSettings();
