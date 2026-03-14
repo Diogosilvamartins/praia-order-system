@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard } from "lucide-react";
+import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { printReceipt } from "./printReceipt";
 
 type CartItem = {
   menuItem: DbMenuItem;
