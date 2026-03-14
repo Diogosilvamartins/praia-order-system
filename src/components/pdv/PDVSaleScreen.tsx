@@ -105,6 +105,12 @@ export function PDVSaleScreen() {
     setCart((prev) => prev.filter((c) => c.menuItem.id !== itemId));
   };
 
+  const updateNotes = (itemId: string, notes: string) => {
+    setCart((prev) =>
+      prev.map((c) => (c.menuItem.id === itemId ? { ...c, notes } : c))
+    );
+  };
+
   const handleFinalize = async () => {
     if (cart.length === 0) {
       toast.error("Carrinho vazio");
