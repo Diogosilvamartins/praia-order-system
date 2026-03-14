@@ -372,6 +372,7 @@ export default function Mesas() {
                             setEditTable(table);
                             setEditName(table.name);
                             setEditCapacity(String(table.capacity));
+                            setEditWaiterId(table.assigned_waiter_id || null);
                           }}
                         >
                           <Pencil className="h-3 w-3" />
