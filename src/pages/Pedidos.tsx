@@ -94,6 +94,46 @@ export default function Pedidos() {
           </Button>
         </div>
 
+        {/* Stock alerts */}
+        <AnimatePresence>
+          {!alertDismissed && (criticalIngredients.length > 0 || lowIngredients.length > 0) && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className={cn(
+                "rounded-xl border p-4 flex items-start gap-3",
+                criticalIngredients.length > 0
+                  ? "bg-destructive/10 border-destructive/30"
+                  : "bg-yellow-500/10 border-yellow-500/30"
+              )}
+            >
+              <AlertTriangle className={cn("h-5 w-5 mt-0.5 shrink-0", criticalIngredients.length > 0 ? "text-destructive" : "text-yellow-500")} />
+              <div className="flex-1 min-w-0">
+                {criticalIngredients.length > 0 && (
+                  <div>
+                    <p className="text-sm font-semibold text-destructive">Estoque esgotado:</p>
+                    <p className="text-sm text-muted-foreground">
+                      {criticalIngredients.map((i) => `${i.name} (${Number(i.stock_quantity).toFixed(1)} ${i.unit})`).join(", ")}
+                    </p>
+                  </div>
+                )}
+                {lowIngredients.length > 0 && (
+                  <div className={criticalIngredients.length > 0 ? "mt-2" : ""}>
+                    <p className="text-sm font-semibold text-yellow-600">Estoque baixo:</p>
+                    <p className="text-sm text-muted-foreground">
+                      {lowIngredients.map((i) => `${i.name} (${Number(i.stock_quantity).toFixed(1)} ${i.unit})`).join(", ")}
+                    </p>
+                  </div>
+                )}
+              </div>
+              <button onClick={() => setAlertDismissed(true)} className="p-1 rounded hover:bg-secondary transition text-muted-foreground">
+                <X className="h-4 w-4" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div className="flex gap-2 flex-wrap">
           {filters.map((f) => (
             <button
