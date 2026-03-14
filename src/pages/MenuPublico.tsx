@@ -166,8 +166,10 @@ export default function MenuPublico() {
         if (customerTable) message += `🪑 *Mesa:* ${customerTable}\n`;
       } else {
         message += `\n🚚 *DELIVERY*\n`;
-        message += `📍 *Endereço:* ${deliveryAddress}\n`;
+        message += `📮 *CEP:* ${deliveryCep}\n`;
+        message += `📍 *Endereço:* ${deliveryAddress}, ${deliveryNumber}\n`;
         message += `🏘️ *Bairro:* ${deliveryNeighborhood}\n`;
+        if (deliveryCity) message += `🏙️ *Cidade:* ${deliveryCity}\n`;
         if (deliveryReference) message += `📌 *Referência:* ${deliveryReference}\n`;
       }
 
