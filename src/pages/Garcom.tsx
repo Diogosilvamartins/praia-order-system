@@ -1,9 +1,10 @@
 import { useState, useMemo } from "react";
 import { useTables } from "@/hooks/use-tables";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
-import { useOrders } from "@/hooks/use-orders";
+import { useOrders, DbOrder } from "@/hooks/use-orders";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import CloseTableDialog from "@/components/garcom/CloseTableDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
