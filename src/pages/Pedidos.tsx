@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
 import { useTables } from "@/hooks/use-tables";
+import { useIngredients } from "@/hooks/use-ingredients";
 import { cn } from "@/lib/utils";
-import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin, Volume2, VolumeX } from "lucide-react";
+import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin, Volume2, VolumeX, AlertTriangle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type StatusKey = "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
