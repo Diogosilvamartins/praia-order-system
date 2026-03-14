@@ -49,7 +49,7 @@ export default function Garcom() {
   const { user, signOut } = useAuth();
   const { tables, updateTable } = useTables();
   const { menuItems } = useMenuItems();
-  const { addOrder } = useOrders();
+  const { addOrder, updateOrderStatus } = useOrders();
 
   const [screen, setScreen] = useState<Screen>("tables");
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
