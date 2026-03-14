@@ -352,14 +352,37 @@ export function PDVSaleScreen() {
               </div>
             )}
 
-            <Button
-              className="w-full gap-2 h-12"
-              onClick={handleFinalize}
-              disabled={processing}
-            >
-              <CreditCard className="h-4 w-4" />
-              {processing ? "Processando..." : "Finalizar Venda"}
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="outline"
+                className="gap-2 h-12"
+                onClick={() => {
+                  if (cart.length === 0) { toast.error("Carrinho vazio"); return; }
+                  if (!tableName.trim()) { toast.error("Informe mesa ou identificação"); return; }
+                  printKitchenOrder({
+                    orderNumber: 0,
+                    tableName: tableName.trim(),
+                    items: cart.map((c) => ({
+                      name: c.menuItem.name,
+                      quantity: c.quantity,
+                      unitPrice: c.menuItem.price,
+                    })),
+                  });
+                  toast.success("Comanda enviada para impressão!");
+                }}
+              >
+                <ChefHat className="h-4 w-4" />
+                Comanda
+              </Button>
+              <Button
+                className="gap-2 h-12"
+                onClick={handleFinalize}
+                disabled={processing}
+              >
+                <CreditCard className="h-4 w-4" />
+                {processing ? "Processando..." : "Finalizar"}
+              </Button>
+            </div>
           </div>
         )}
       </div>
