@@ -298,7 +298,43 @@ export default function MesaCliente() {
     }
   };
 
+  const handleCallWaiter = async () => {
+    if (!tableId || !guest || !tableName || activeCall) return;
+    setCallingWaiter(true);
+    try {
+      const { data, error } = await supabase
+        .from("waiter_calls")
+        .insert({
+          table_id: tableId,
+          table_name: tableName,
+          guest_id: guest.id,
+          guest_name: guest.name,
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      setActiveCall(data.id);
+      toast.success("Garçom chamado! Aguarde... 🙋");
+    } catch {
+      toast.error("Erro ao chamar garçom");
+    } finally {
+      setCallingWaiter(false);
+    }
+  };
 
+  const handleCancelCall = async () => {
+    if (!activeCall) return;
+    try {
+      await supabase
+        .from("waiter_calls")
+        .update({ status: "cancelled", resolved_at: new Date().toISOString() })
+        .eq("id", activeCall);
+      setActiveCall(null);
+      toast.info("Chamado cancelado");
+    } catch {
+      toast.error("Erro ao cancelar chamado");
+    }
+  };
 
   // ─── IDENTIFY SCREEN ───
   if (screen === "identify") {
