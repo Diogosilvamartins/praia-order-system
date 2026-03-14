@@ -4,7 +4,8 @@ import { AppLayout } from "@/components/AppLayout";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Save, MessageCircle, Truck, Store, FileText } from "lucide-react";
+import { Save, MessageCircle, Truck, Store, QrCode, Copy, Check } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 
 export default function Configuracoes() {
   const { getSetting, updateSetting, isLoading } = useAppSettings();
@@ -12,7 +13,16 @@ export default function Configuracoes() {
   const [deliveryFee, setDeliveryFee] = useState("");
   const [storeName, setStoreName] = useState("");
   const [cnpj, setCnpj] = useState("");
+  const [copied, setCopied] = useState(false);
 
+  const garcomUrl = `${window.location.origin}/garcom`;
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(garcomUrl);
+    setCopied(true);
+    toast.success("Link copiado!");
+    setTimeout(() => setCopied(false), 2000);
+  };
   useEffect(() => {
     const savedWhatsapp = getSetting("whatsapp_number");
     if (savedWhatsapp) setWhatsapp(savedWhatsapp);
@@ -85,6 +95,45 @@ export default function Configuracoes() {
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground">Configurações</h1>
           <p className="text-muted-foreground mt-1">Ajustes gerais do sistema ⚙️</p>
+        </div>
+
+        {/* QR Code Garçom */}
+        <div className="glass rounded-xl p-6 max-w-lg space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-lg bg-primary/10">
+              <QrCode className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h2 className="font-semibold text-foreground">Acesso do Garçom</h2>
+              <p className="text-sm text-muted-foreground">QR Code e link para o app do garçom</p>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center gap-4 py-4">
+            <div className="bg-white p-4 rounded-xl shadow-sm">
+              <QRCodeSVG
+                value={garcomUrl}
+                size={200}
+                level="H"
+                includeMargin
+              />
+            </div>
+            <p className="text-sm text-muted-foreground text-center">
+              Escaneie com a câmera do celular para abrir o app
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={garcomUrl}
+              readOnly
+              className={cn(inputClass, "font-mono text-sm")}
+            />
+            <Button variant="outline" size="icon" onClick={handleCopyLink} className="shrink-0">
+              {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+            </Button>
+          </div>
         </div>
 
         {/* Store Info */}
