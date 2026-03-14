@@ -2,7 +2,9 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
+import { useTables } from "@/hooks/use-tables";
 import { DollarSign, ShoppingBag, TrendingUp, Users, QrCode, Copy, ExternalLink } from "lucide-react";
+import { SalesReport } from "@/components/dashboard/SalesReport";
 import { cn } from "@/lib/utils";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
@@ -34,6 +36,7 @@ const item = {
 
 export default function Dashboard() {
   const { orders, activeOrders, todayTotal, isLoading } = useOrders();
+  const { tables } = useTables();
   const [qrOpen, setQrOpen] = useState(false);
   const menuUrl = `${window.location.origin}/menu`;
 
@@ -41,7 +44,7 @@ export default function Dashboard() {
     { label: "Vendas Hoje", value: `R$ ${todayTotal.toFixed(2)}`, icon: DollarSign, accent: "bg-ocean/10 text-ocean" },
     { label: "Pedidos Ativos", value: activeOrders.length, icon: ShoppingBag, accent: "bg-coral/10 text-coral" },
     { label: "Total Pedidos", value: orders.length, icon: TrendingUp, accent: "bg-seafoam/10 text-foreground" },
-    { label: "Mesas/Guarda-Sóis", value: "12", icon: Users, accent: "bg-sun/10 text-foreground" },
+    { label: "Mesas", value: tables.length, icon: Users, accent: "bg-sun/10 text-foreground" },
   ];
 
   return (
@@ -97,6 +100,11 @@ export default function Dashboard() {
               ))}
             </div>
           )}
+        </motion.div>
+
+        {/* Sales Report */}
+        <motion.div variants={item}>
+          <SalesReport />
         </motion.div>
 
         {/* QR Code Card */}
