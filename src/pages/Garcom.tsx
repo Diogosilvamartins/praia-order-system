@@ -59,7 +59,14 @@ export default function Garcom() {
   const [selectedCategory, setSelectedCategory] = useState("todos");
   const [sending, setSending] = useState(false);
   const [closingTableId, setClosingTableId] = useState<string | null>(null);
+  const [closeDialogTable, setCloseDialogTable] = useState<typeof tables[0] | null>(null);
 
+  // Map order by id for quick lookup
+  const ordersByTableOrderId = useMemo(() => {
+    const map = new Map<string, typeof orders[0]>();
+    orders.forEach((o) => map.set(o.id, o));
+    return map;
+  }, [orders]);
   const selectedTable = tables.find((t) => t.id === selectedTableId);
 
   const availableItems = useMemo(
