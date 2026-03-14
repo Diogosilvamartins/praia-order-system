@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin, Package } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 type OrderStatus = "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
 
-const statusSteps: { key: OrderStatus; label: string; icon: typeof Clock }[] = [
-  { key: "novo", label: "Pedido Recebido", icon: Package },
-  { key: "preparando", label: "Preparando", icon: ChefHat },
-  { key: "pronto", label: "Pronto", icon: CheckCircle },
-  { key: "entregue", label: "Entregue", icon: Truck },
+const statusSteps: { key: OrderStatus; label: string; sublabel: string; icon: typeof Clock }[] = [
+  { key: "novo", label: "Pedido Recebido", sublabel: "Seu pedido foi registrado", icon: Package },
+  { key: "preparando", label: "Preparando", sublabel: "Estamos preparando seu pedido", icon: ChefHat },
+  { key: "pronto", label: "Pronto", sublabel: "Pedido pronto para retirada/entrega", icon: CheckCircle },
+  { key: "entregue", label: "Entregue", sublabel: "Pedido entregue com sucesso!", icon: Truck },
 ];
 
 type Order = {
@@ -25,6 +26,7 @@ type Order = {
   delivery_fee: number;
   customer_name: string | null;
   created_at: string;
+  updated_at: string;
   order_items: {
     id: string;
     quantity: number;
@@ -37,6 +39,9 @@ export default function Rastreio() {
   const { orderId } = useParams<{ orderId: string }>();
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
+  const [statusChanged, setStatusChanged] = useState(false);
+  
+  const { toast } = useToast();
 
   const fetchOrder = async () => {
     if (!orderId) return;
@@ -55,16 +60,32 @@ export default function Rastreio() {
   useEffect(() => {
     fetchOrder();
 
-    // Realtime subscription for this order
     const channel = supabase
-      .channel(`order-${orderId}`)
+      .channel(`order-track-${orderId}`)
       .on("postgres_changes", {
         event: "UPDATE",
         schema: "public",
         table: "orders",
         filter: `id=eq.${orderId}`,
       }, (payload) => {
-        setOrder((prev) => prev ? { ...prev, ...payload.new } as Order : prev);
+        const newData = payload.new as any;
+        setOrder((prev) => {
+          if (!prev) return prev;
+          const newStatus = newData.status as OrderStatus;
+          // Show notification on status change
+          if (prev.status !== newStatus) {
+            const step = statusSteps.find(s => s.key === newStatus);
+            if (step) {
+              toast({
+                title: `🔔 ${step.label}`,
+                description: step.sublabel,
+              });
+            }
+            setStatusChanged(true);
+            setTimeout(() => setStatusChanged(false), 2000);
+          }
+          return { ...prev, ...newData } as Order;
+        });
       })
       .subscribe();
 
@@ -93,16 +114,28 @@ export default function Rastreio() {
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 bg-[hsl(var(--ocean-dark))] text-[hsl(var(--primary-foreground))] shadow-lg">
-        <div className="max-w-lg mx-auto px-4 py-4">
-          <h1 className="text-xl font-display font-bold">🏖️ BeachServe</h1>
-          <p className="text-sm opacity-80">Acompanhe seu pedido</p>
+        <div className="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
+          <div>
+            <h1 className="text-xl font-display font-bold">🏖️ BeachServe</h1>
+            <p className="text-sm opacity-80">Acompanhe seu pedido</p>
+          </div>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-sm">
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-400" />
+            </span>
+            <span className="text-xs font-medium">Ao vivo</span>
+          </div>
         </div>
       </header>
 
       <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
+        {/* Order header */}
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          {/* Order header */}
-          <div className="bg-card rounded-2xl border border-border p-5">
+          <div className={cn(
+            "bg-card rounded-2xl border border-border p-5 transition-all duration-500",
+            statusChanged && "ring-2 ring-primary ring-offset-2 ring-offset-background"
+          )}>
             <div className="flex items-center justify-between mb-1">
               <h2 className="text-2xl font-bold text-foreground">Pedido #{order.order_number}</h2>
               {order.order_type === "delivery" && (
@@ -147,7 +180,7 @@ export default function Rastreio() {
                           animate={isCurrent ? { scale: [1, 1.15, 1] } : {}}
                           transition={{ repeat: isCurrent ? Infinity : 0, duration: 2 }}
                           className={cn(
-                            "w-10 h-10 rounded-full flex items-center justify-center transition-all",
+                            "w-10 h-10 rounded-full flex items-center justify-center transition-all duration-500",
                             isCompleted
                               ? "bg-primary text-primary-foreground shadow-md"
                               : "bg-muted text-muted-foreground"
@@ -156,23 +189,62 @@ export default function Rastreio() {
                           <StepIcon className="h-5 w-5" />
                         </motion.div>
                         {idx < statusSteps.length - 1 && (
-                          <div className={cn(
-                            "w-0.5 h-8 transition-all",
-                            idx < currentIdx ? "bg-primary" : "bg-border"
-                          )} />
+                          <motion.div
+                            initial={{ scaleY: 0 }}
+                            animate={{ scaleY: 1 }}
+                            className={cn(
+                              "w-0.5 h-8 transition-all duration-500 origin-top",
+                              idx < currentIdx ? "bg-primary" : "bg-border"
+                            )}
+                          />
                         )}
                       </div>
-                      <div className="pt-2">
-                        <p className={cn(
-                          "font-medium text-sm",
-                          isCompleted ? "text-foreground" : "text-muted-foreground"
-                        )}>
-                          {step.label}
-                        </p>
+                      <div className="pt-1.5">
+                        <AnimatePresence mode="wait">
+                          <motion.div
+                            key={`${step.key}-${isCompleted}`}
+                            initial={statusChanged ? { x: -10, opacity: 0 } : false}
+                            animate={{ x: 0, opacity: 1 }}
+                            transition={{ duration: 0.3 }}
+                          >
+                            <p className={cn(
+                              "font-medium text-sm transition-colors duration-500",
+                              isCompleted ? "text-foreground" : "text-muted-foreground"
+                            )}>
+                              {step.label}
+                            </p>
+                            {isCurrent && (
+                              <motion.p
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: "auto" }}
+                                className="text-xs text-primary mt-0.5"
+                              >
+                                {step.sublabel}
+                              </motion.p>
+                            )}
+                          </motion.div>
+                        </AnimatePresence>
                       </div>
                     </div>
                   );
                 })}
+              </div>
+            )}
+
+            {/* Progress bar */}
+            {order.status !== "cancelado" && (
+              <div className="mt-5">
+                <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                  <motion.div
+                    className="h-full bg-primary rounded-full"
+                    initial={{ width: "0%" }}
+                    animate={{ width: `${((currentIdx + 1) / statusSteps.length) * 100}%` }}
+                    transition={{ duration: 0.8, ease: "easeOut" }}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground text-right mt-1">
+                  {currentIdx + 1} de {statusSteps.length} etapas
+                </p>
               </div>
             )}
           </div>
@@ -217,6 +289,11 @@ export default function Rastreio() {
             </div>
           </div>
         </motion.div>
+
+        {/* Last updated */}
+        <p className="text-center text-xs text-muted-foreground pb-4">
+          Última atualização: {new Date(order.updated_at || order.created_at).toLocaleString("pt-BR")}
+        </p>
       </main>
     </div>
   );
