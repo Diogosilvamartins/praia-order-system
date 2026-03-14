@@ -302,6 +302,13 @@ export default function MesaCliente() {
     if (!tableId || !guest || !tableName || activeCall) return;
     setCallingWaiter(true);
     try {
+      // Get table's assigned waiter
+      const { data: tableData } = await supabase
+        .from("tables")
+        .select("assigned_waiter_id")
+        .eq("id", tableId)
+        .single();
+
       const { data, error } = await supabase
         .from("waiter_calls")
         .insert({
@@ -309,6 +316,7 @@ export default function MesaCliente() {
           table_name: tableName,
           guest_id: guest.id,
           guest_name: guest.name,
+          assigned_waiter_id: tableData?.assigned_waiter_id || null,
         })
         .select("id")
         .single();
