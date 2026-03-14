@@ -36,7 +36,9 @@ export default function Configuracoes() {
     if (savedCnpj) setCnpj(savedCnpj);
     const savedMode = getSetting("waiter_call_mode");
     if (savedMode) setWaiterCallMode(savedMode);
-  }, [getSetting("whatsapp_number"), getSetting("delivery_fee"), getSetting("store_name"), getSetting("store_cnpj"), getSetting("waiter_call_mode")]);
+    const savedWebhook = getSetting("stripe_webhook_secret_masked");
+    if (savedWebhook) setStripeWebhookSecret(""); // Don't show the actual secret
+  }, [getSetting("whatsapp_number"), getSetting("delivery_fee"), getSetting("store_name"), getSetting("store_cnpj"), getSetting("waiter_call_mode"), getSetting("stripe_webhook_secret_masked")]);
 
   const handleSaveWhatsApp = async () => {
     const cleaned = whatsapp.replace(/\D/g, "");
