@@ -259,13 +259,48 @@ export function PDVSaleScreen() {
           <ShoppingCart className="h-4 w-4" /> Carrinho
         </h2>
 
-        {/* Table / ID */}
-        <Input
-          value={tableName}
-          onChange={(e) => setTableName(e.target.value)}
-          placeholder="Mesa ou identificação"
-          className="mb-3"
-        />
+        {/* Table selector */}
+        {freeTables.length > 0 ? (
+          <div className="mb-3 space-y-2">
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {freeTables.map((t) => (
+                <Button
+                  key={t.id}
+                  size="sm"
+                  variant={tableName === t.name ? "default" : "outline"}
+                  onClick={() => setTableName(t.name)}
+                  className="whitespace-nowrap text-xs gap-1.5"
+                >
+                  <Armchair className="h-3 w-3" />
+                  {t.name}
+                </Button>
+              ))}
+              <Button
+                size="sm"
+                variant={!freeTables.find((t) => t.name === tableName) && tableName ? "default" : "outline"}
+                onClick={() => setTableName("")}
+                className="whitespace-nowrap text-xs"
+              >
+                Outro
+              </Button>
+            </div>
+            {!freeTables.find((t) => t.name === tableName) && (
+              <Input
+                value={tableName}
+                onChange={(e) => setTableName(e.target.value)}
+                placeholder="Identificação (ex: Balcão, Viagem)"
+                className="text-sm"
+              />
+            )}
+          </div>
+        ) : (
+          <Input
+            value={tableName}
+            onChange={(e) => setTableName(e.target.value)}
+            placeholder="Mesa ou identificação"
+            className="mb-3"
+          />
+        )}
 
         {/* Cart items */}
         <div className="flex-1 overflow-y-auto space-y-2 mb-3">
