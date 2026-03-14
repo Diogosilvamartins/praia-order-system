@@ -372,12 +372,22 @@ export default function Mesas() {
           <DialogContent className="sm:max-w-xs">
             <DialogHeader><DialogTitle>QR Code - {qrTable.name}</DialogTitle></DialogHeader>
             <div className="flex flex-col items-center gap-4 py-4">
-              <QRCodeSVG
-                value={`${window.location.origin}/mesa/${qrTable.id}`}
-                size={200}
-                level="H"
-                includeMargin
-              />
+              <div className="relative">
+                <QRCodeSVG
+                  value={`${window.location.origin}/mesa/${qrTable.id}`}
+                  size={200}
+                  level="H"
+                  includeMargin
+                  imageSettings={{
+                    src: "data:image/svg+xml," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect width='40' height='40' rx='6' fill='white'/><rect x='1' y='1' width='38' height='38' rx='5' fill='white' stroke='%23333' stroke-width='1.5'/><text x='50%' y='54%' dominant-baseline='central' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='${qrTable.name.length > 6 ? 9 : qrTable.name.length > 4 ? 11 : 14}' fill='%23333'>${qrTable.name}</text></svg>`),
+                    x: undefined,
+                    y: undefined,
+                    height: 40,
+                    width: 40,
+                    excavate: true,
+                  }}
+                />
+              </div>
               <p className="text-xs text-muted-foreground text-center break-all">
                 {window.location.origin}/mesa/{qrTable.id}
               </p>
