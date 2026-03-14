@@ -17,6 +17,11 @@ const paymentLabels: Record<string, string> = {
   debito: "Cartão Débito",
 };
 
+function formatCnpj(v: string) {
+  const d = v.replace(/\D/g, "");
+  return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") || d;
+}
+
 export function printReceipt(data: ReceiptData) {
   const now = new Date();
   const dateStr = now.toLocaleDateString("pt-BR");
