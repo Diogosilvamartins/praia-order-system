@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import ContaScreen from "@/components/mesa/ContaScreen";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
