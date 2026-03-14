@@ -166,6 +166,7 @@ export type Database = {
       }
       order_items: {
         Row: {
+          guest_id: string | null
           id: string
           menu_item_id: string
           notes: string | null
@@ -174,6 +175,7 @@ export type Database = {
           unit_price: number
         }
         Insert: {
+          guest_id?: string | null
           id?: string
           menu_item_id: string
           notes?: string | null
@@ -182,6 +184,7 @@ export type Database = {
           unit_price: number
         }
         Update: {
+          guest_id?: string | null
           id?: string
           menu_item_id?: string
           notes?: string | null
@@ -190,6 +193,13 @@ export type Database = {
           unit_price?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "order_items_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "table_guests"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "order_items_menu_item_id_fkey"
             columns: ["menu_item_id"]
@@ -259,6 +269,41 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      table_guests: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          phone: string
+          session_token: string
+          table_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name?: string
+          phone?: string
+          session_token?: string
+          table_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          phone?: string
+          session_token?: string
+          table_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "table_guests_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tables: {
         Row: {
