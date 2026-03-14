@@ -8,7 +8,6 @@ import {
   Users,
   Split,
   Check,
-  X,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
