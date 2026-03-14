@@ -149,7 +149,45 @@ export default function Mesas() {
             <p className="text-muted-foreground mt-1">Controle visual do salão 🪑</p>
           </div>
           {isAdmin && (
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
+              <Button
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={() => {
+                  const printWindow = window.open("", "_blank", "width=800,height=900");
+                  if (!printWindow) return;
+                  const origin = window.location.origin;
+                  const qrCards = tables.map((t) => {
+                    const url = `${origin}/mesa/${t.id}`;
+                    const fontSize = t.name.length > 6 ? 9 : t.name.length > 4 ? 11 : 14;
+                    const svgData = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect width='40' height='40' rx='6' fill='white'/><rect x='1' y='1' width='38' height='38' rx='5' fill='white' stroke='%23333' stroke-width='1.5'/><text x='50%25' y='54%25' dominant-baseline='central' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='${fontSize}' fill='%23333'>${t.name}</text></svg>`);
+                    return `<div style="break-inside:avoid;display:flex;flex-direction:column;align-items:center;padding:16px;border:1px dashed #ccc;border-radius:8px;">
+                      <h3 style="margin:0 0 8px;font-size:18px;font-weight:bold;">${t.name}</h3>
+                      <div id="qr-${t.id}"></div>
+                      <p style="margin:8px 0 0;font-size:10px;color:#888;">Escaneie para fazer seu pedido</p>
+                    </div>`;
+                  }).join("");
+                  printWindow.document.write(`<html><head>
+                    <title>QR Codes - Todas as Mesas</title>
+                    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"><\/script>
+                    </head><body style="margin:20px;font-family:Arial,sans-serif;">
+                    <h1 style="text-align:center;margin-bottom:20px;">🏖️ BeachServe - QR Codes</h1>
+                    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;">${qrCards}</div>
+                    <script>
+                      ${JSON.stringify(tables.map(t => ({id: t.id, name: t.name})))}.forEach(function(t) {
+                        var el = document.getElementById('qr-' + t.id);
+                        if (el) QRCode.toCanvas(el.appendChild(document.createElement('canvas')), '${origin}/mesa/' + t.id, {width:150,margin:2,errorCorrectionLevel:'H'});
+                      });
+                      setTimeout(function(){ window.print(); }, 800);
+                    <\/script>
+                  </body></html>`);
+                  printWindow.document.close();
+                }}
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Imprimir Todos QR
+              </Button>
               <Dialog open={bulkOpen} onOpenChange={setBulkOpen}>
                 <DialogTrigger asChild>
                   <Button variant="outline" size="sm" className="gap-1">
