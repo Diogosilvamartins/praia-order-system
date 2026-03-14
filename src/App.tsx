@@ -13,6 +13,7 @@ import Configuracoes from "./pages/Configuracoes";
 import Rastreio from "./pages/Rastreio";
 import Login from "./pages/Login";
 import Usuarios from "./pages/Usuarios";
+import PDV from "./pages/PDV";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -36,6 +37,7 @@ const App = () => (
             <Route path="/pedidos" element={<ProtectedRoute><Pedidos /></ProtectedRoute>} />
             <Route path="/configuracoes" element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
             <Route path="/usuarios" element={<ProtectedRoute><Usuarios /></ProtectedRoute>} />
+            <Route path="/pdv" element={<ProtectedRoute><PDV /></ProtectedRoute>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>
