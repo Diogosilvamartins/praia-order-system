@@ -41,6 +41,7 @@ export function PDVSaleScreen() {
   const { menuItems, isLoading } = useMenuItems();
   const { addOrder } = useOrders();
   const { activeSession, addMovement } = useCashSession();
+  const { getSetting } = useAppSettings();
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState("");
