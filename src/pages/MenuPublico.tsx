@@ -46,6 +46,7 @@ export default function MenuPublico() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [whatsappLink, setWhatsappLink] = useState<string | null>(null);
+  const [whatsappMessage, setWhatsappMessage] = useState<string>("");
   const [sending, setSending] = useState(false);
   const [payingOnline, setPayingOnline] = useState(false);
 
