@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
+import { useTables } from "@/hooks/use-tables";
 import { cn } from "@/lib/utils";
 import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
