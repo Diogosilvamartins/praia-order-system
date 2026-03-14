@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin, Package, Wifi } from "lucide-react";
+import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin, Package } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 type OrderStatus = "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
