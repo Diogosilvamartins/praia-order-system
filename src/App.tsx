@@ -49,6 +49,7 @@ const App = () => (
             {/* Protected admin routes */}
             <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
             <Route path="/cardapio" element={<ProtectedRoute><Cardapio /></ProtectedRoute>} />
+            <Route path="/estoque" element={<ProtectedRoute><Estoque /></ProtectedRoute>} />
             <Route path="/pedidos" element={<ProtectedRoute><Pedidos /></ProtectedRoute>} />
             <Route path="/balcao" element={<ProtectedRoute><Balcao /></ProtectedRoute>} />
             <Route path="/cozinha" element={<ProtectedRoute><Cozinha /></ProtectedRoute>} />

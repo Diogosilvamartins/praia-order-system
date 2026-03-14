@@ -8,6 +8,7 @@ const links = [
   { to: "/pdv", label: "PDV", icon: Monitor },
   { to: "/mesas", label: "Mesas", icon: Armchair },
   { to: "/cardapio", label: "Cardápio", icon: UtensilsCrossed },
+  { to: "/estoque", label: "Estoque", icon: Package },
   { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
   { to: "/balcao", label: "Balcão", icon: GlassWater },
   { to: "/cozinha", label: "Cozinha", icon: ChefHat },
