@@ -47,6 +47,7 @@ export default function MenuPublico() {
   const [cartOpen, setCartOpen] = useState(false);
   const [whatsappLink, setWhatsappLink] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [payingOnline, setPayingOnline] = useState(false);
 
   // Order type & customer info
   const [orderType, setOrderType] = useState<OrderType>("mesa");
