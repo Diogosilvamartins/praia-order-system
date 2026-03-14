@@ -5,9 +5,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import LandingPage from "./pages/LandingPage";
 import Index from "./pages/Index";
 import Cardapio from "./pages/Cardapio";
 import Pedidos from "./pages/Pedidos";
+import Balcao from "./pages/Balcao";
+import Cozinha from "./pages/Cozinha";
+import Entregas from "./pages/Entregas";
 import MenuPublico from "./pages/MenuPublico";
 import Configuracoes from "./pages/Configuracoes";
 import Rastreio from "./pages/Rastreio";
@@ -30,6 +34,7 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             {/* Public routes */}
+            <Route path="/loja" element={<LandingPage />} />
             <Route path="/menu" element={<MenuPublico />} />
             <Route path="/mesa/:tableId" element={<MesaCliente />} />
             <Route path="/rastreio/:orderId" element={<Rastreio />} />
@@ -40,6 +45,9 @@ const App = () => (
             <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
             <Route path="/cardapio" element={<ProtectedRoute><Cardapio /></ProtectedRoute>} />
             <Route path="/pedidos" element={<ProtectedRoute><Pedidos /></ProtectedRoute>} />
+            <Route path="/balcao" element={<ProtectedRoute><Balcao /></ProtectedRoute>} />
+            <Route path="/cozinha" element={<ProtectedRoute><Cozinha /></ProtectedRoute>} />
+            <Route path="/entregas" element={<ProtectedRoute><Entregas /></ProtectedRoute>} />
             <Route path="/configuracoes" element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
             <Route path="/usuarios" element={<ProtectedRoute><Usuarios /></ProtectedRoute>} />
             <Route path="/pdv" element={<ProtectedRoute><PDV /></ProtectedRoute>} />

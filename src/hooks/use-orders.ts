@@ -71,7 +71,7 @@ export function useOrders(options?: { muted?: boolean }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("*, order_items(*, menu_items(id, name, description, price, category))")
+        .select("*, order_items(*, menu_items(id, name, description, price, category, preparation_area))")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as DbOrder[];

@@ -1,6 +1,6 @@
 import { NavLink as RouterNavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair } from "lucide-react";
+import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair, GlassWater, ChefHat, Truck } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const links = [
@@ -9,6 +9,9 @@ const links = [
   { to: "/mesas", label: "Mesas", icon: Armchair },
   { to: "/cardapio", label: "Cardápio", icon: UtensilsCrossed },
   { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
+  { to: "/balcao", label: "Balcão", icon: GlassWater },
+  { to: "/cozinha", label: "Cozinha", icon: ChefHat },
+  { to: "/entregas", label: "Entregas", icon: Truck },
   { to: "/usuarios", label: "Usuários", icon: Users },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ];
@@ -26,7 +29,7 @@ export function AppSidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 px-3 space-y-1">
+      <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
         {links.map((link) => (
           <RouterNavLink
             key={link.to}
