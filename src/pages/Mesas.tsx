@@ -392,16 +392,46 @@ export default function Mesas() {
               <p className="text-xs text-muted-foreground text-center break-all">
                 {window.location.origin}/mesa/{qrTable.id}
               </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  navigator.clipboard.writeText(`${window.location.origin}/mesa/${qrTable.id}`);
-                  toast.success("Link copiado!");
-                }}
-              >
-                Copiar Link
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`${window.location.origin}/mesa/${qrTable.id}`);
+                    toast.success("Link copiado!");
+                  }}
+                >
+                  Copiar Link
+                </Button>
+                <Button
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={() => {
+                    const printWindow = window.open("", "_blank", "width=400,height=500");
+                    if (!printWindow) return;
+                    const qrSvg = document.querySelector("#qr-print-area svg");
+                    if (!qrSvg) return;
+                    printWindow.document.write(`
+                      <html>
+                        <head><title>QR Code - ${qrTable.name}</title></head>
+                        <body style="margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;font-family:Arial,sans-serif;">
+                          <h2 style="margin:0 0 8px;font-size:24px;">🏖️ BeachServe</h2>
+                          <h1 style="margin:0 0 16px;font-size:32px;">${qrTable.name}</h1>
+                          ${qrSvg.outerHTML}
+                          <p style="margin:16px 0 4px;font-size:14px;color:#666;">Escaneie para ver o cardápio</p>
+                          <p style="margin:0;font-size:11px;color:#999;">e fazer seu pedido</p>
+                        </body>
+                      </html>
+                    `);
+                    printWindow.document.close();
+                    printWindow.focus();
+                    printWindow.print();
+                  }}
+                >
+                  <Printer className="h-4 w-4" />
+                  Imprimir
+                </Button>
+              </div>
             </div>
           </DialogContent>
         </Dialog>
