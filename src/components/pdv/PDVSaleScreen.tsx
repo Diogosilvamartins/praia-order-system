@@ -157,6 +157,7 @@ export function PDVSaleScreen() {
           name: c.menuItem.name,
           quantity: c.quantity,
           unitPrice: c.menuItem.price,
+          notes: c.notes || undefined,
         })),
       });
 
