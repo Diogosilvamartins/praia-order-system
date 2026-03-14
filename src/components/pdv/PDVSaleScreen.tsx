@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders } from "@/hooks/use-orders";
 import { useCashSession } from "@/hooks/use-cash-session";
+import { useAppSettings } from "@/hooks/use-app-settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +41,7 @@ export function PDVSaleScreen() {
   const { menuItems, isLoading } = useMenuItems();
   const { addOrder } = useOrders();
   const { activeSession, addMovement } = useCashSession();
+  const { getSetting } = useAppSettings();
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [search, setSearch] = useState("");
@@ -151,6 +153,8 @@ export function PDVSaleScreen() {
         paymentMethod,
         amountPaid: paymentMethod === "dinheiro" ? Number(amountPaid) : undefined,
         change: paymentMethod === "dinheiro" ? change : undefined,
+        storeName: getSetting("store_name") || undefined,
+        storeCnpj: getSetting("store_cnpj") || undefined,
       });
 
       if (paymentMethod === "dinheiro" && change > 0) {

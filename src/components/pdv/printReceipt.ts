@@ -7,6 +7,7 @@ type ReceiptData = {
   amountPaid?: number;
   change?: number;
   storeName?: string;
+  storeCnpj?: string;
 };
 
 const paymentLabels: Record<string, string> = {
@@ -15,6 +16,11 @@ const paymentLabels: Record<string, string> = {
   credito: "Cartão Crédito",
   debito: "Cartão Débito",
 };
+
+function formatCnpj(v: string) {
+  const d = v.replace(/\D/g, "");
+  return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") || d;
+}
 
 export function printReceipt(data: ReceiptData) {
   const now = new Date();
@@ -65,7 +71,8 @@ export function printReceipt(data: ReceiptData) {
   </style>
 </head>
 <body>
-  <div class="center bold" style="font-size:16px;margin-bottom:4px;">${storeName}</div>
+  <div class="center bold" style="font-size:16px;margin-bottom:2px;">${storeName}</div>
+  ${data.storeCnpj ? `<div class="center" style="font-size:10px;margin-bottom:2px;">CNPJ: ${formatCnpj(data.storeCnpj)}</div>` : ""}
   <div class="center" style="font-size:10px;margin-bottom:8px;">Cupom não fiscal</div>
   <div class="divider"></div>
 

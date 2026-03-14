@@ -4,19 +4,25 @@ import { AppLayout } from "@/components/AppLayout";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Save, MessageCircle, Truck } from "lucide-react";
+import { Save, MessageCircle, Truck, Store, FileText } from "lucide-react";
 
 export default function Configuracoes() {
   const { getSetting, updateSetting, isLoading } = useAppSettings();
   const [whatsapp, setWhatsapp] = useState("");
   const [deliveryFee, setDeliveryFee] = useState("");
+  const [storeName, setStoreName] = useState("");
+  const [cnpj, setCnpj] = useState("");
 
   useEffect(() => {
     const savedWhatsapp = getSetting("whatsapp_number");
     if (savedWhatsapp) setWhatsapp(savedWhatsapp);
     const savedFee = getSetting("delivery_fee");
     if (savedFee) setDeliveryFee(savedFee);
-  }, [getSetting("whatsapp_number"), getSetting("delivery_fee")]);
+    const savedStore = getSetting("store_name");
+    if (savedStore) setStoreName(savedStore);
+    const savedCnpj = getSetting("store_cnpj");
+    if (savedCnpj) setCnpj(savedCnpj);
+  }, [getSetting("whatsapp_number"), getSetting("delivery_fee"), getSetting("store_name"), getSetting("store_cnpj")]);
 
   const handleSaveWhatsApp = async () => {
     const cleaned = whatsapp.replace(/\D/g, "");
@@ -46,6 +52,27 @@ export default function Configuracoes() {
     }
   };
 
+  const handleSaveStore = async () => {
+    try {
+      await updateSetting.mutateAsync({ key: "store_name", value: storeName.trim() });
+      if (cnpj.trim()) {
+        await updateSetting.mutateAsync({ key: "store_cnpj", value: cnpj.replace(/\D/g, "") });
+      }
+      toast.success("Dados do estabelecimento atualizados!");
+    } catch {
+      toast.error("Erro ao salvar configuração");
+    }
+  };
+
+  const formatCnpj = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 14);
+    return digits
+      .replace(/^(\d{2})(\d)/, "$1.$2")
+      .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+      .replace(/\.(\d{3})(\d)/, ".$1/$2")
+      .replace(/(\d{4})(\d)/, "$1-$2");
+  };
+
   const inputClass = "w-full mt-1 px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition";
 
   return (
@@ -58,6 +85,43 @@ export default function Configuracoes() {
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground">Configurações</h1>
           <p className="text-muted-foreground mt-1">Ajustes gerais do sistema ⚙️</p>
+        </div>
+
+        {/* Store Info */}
+        <div className="glass rounded-xl p-6 max-w-lg space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-lg bg-primary/10">
+              <Store className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h2 className="font-semibold text-foreground">Dados do Estabelecimento</h2>
+              <p className="text-sm text-muted-foreground">Nome e CNPJ exibidos no cupom</p>
+            </div>
+          </div>
+          <div>
+            <label className="text-sm font-medium text-foreground">Nome do Estabelecimento</label>
+            <input
+              type="text"
+              value={storeName}
+              onChange={(e) => setStoreName(e.target.value)}
+              placeholder="Ex: BeachServe"
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="text-sm font-medium text-foreground">CNPJ</label>
+            <input
+              type="text"
+              value={formatCnpj(cnpj)}
+              onChange={(e) => setCnpj(e.target.value.replace(/\D/g, ""))}
+              maxLength={18}
+              placeholder="00.000.000/0000-00"
+              className={cn(inputClass, "font-mono")}
+            />
+          </div>
+          <Button onClick={handleSaveStore} disabled={updateSetting.isPending || isLoading} className="gap-2">
+            <Save className="h-4 w-4" /> Salvar
+          </Button>
         </div>
 
         {/* WhatsApp */}
