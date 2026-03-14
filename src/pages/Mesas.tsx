@@ -289,6 +289,15 @@ export default function Mesas() {
                           size="icon"
                           variant="ghost"
                           className="h-7 w-7"
+                          onClick={() => setQrTable(table)}
+                          title="QR Code"
+                        >
+                          <QrCode className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7"
                           onClick={() => {
                             setEditTable(table);
                             setEditName(table.name);
