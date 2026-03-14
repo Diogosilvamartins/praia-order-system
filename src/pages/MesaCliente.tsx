@@ -19,6 +19,8 @@ import {
   Waves,
   Receipt,
   X,
+  Bell,
+  Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -93,7 +95,9 @@ export default function MesaCliente() {
   const [sending, setSending] = useState(false);
 
   const [tableOrders, setTableOrders] = useState<OrderWithItems[]>([]);
-  
+  const [callingWaiter, setCallingWaiter] = useState(false);
+  const [activeCall, setActiveCall] = useState<string | null>(null);
+
 
   // Load table info
   useEffect(() => {
@@ -147,7 +151,23 @@ export default function MesaCliente() {
     loadOrders();
   }, [loadOrders]);
 
-  // Realtime for orders
+  // Check for active waiter call
+  const checkActiveCall = useCallback(async () => {
+    if (!tableId) return;
+    const { data } = await supabase
+      .from("waiter_calls")
+      .select("id")
+      .eq("table_id", tableId)
+      .eq("status", "pending")
+      .maybeSingle();
+    setActiveCall(data?.id ?? null);
+  }, [tableId]);
+
+  useEffect(() => {
+    checkActiveCall();
+  }, [checkActiveCall]);
+
+  // Realtime for orders and waiter calls
   useEffect(() => {
     if (!tableName) return;
     const channel = supabase
@@ -158,11 +178,14 @@ export default function MesaCliente() {
       .on("postgres_changes", { event: "*", schema: "public", table: "order_items" }, () => {
         loadOrders();
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
+        checkActiveCall();
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [tableName, loadOrders]);
+  }, [tableName, loadOrders, checkActiveCall]);
 
   const handleIdentify = async () => {
     if (!guestName.trim()) {
@@ -275,7 +298,43 @@ export default function MesaCliente() {
     }
   };
 
+  const handleCallWaiter = async () => {
+    if (!tableId || !guest || !tableName || activeCall) return;
+    setCallingWaiter(true);
+    try {
+      const { data, error } = await supabase
+        .from("waiter_calls")
+        .insert({
+          table_id: tableId,
+          table_name: tableName,
+          guest_id: guest.id,
+          guest_name: guest.name,
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      setActiveCall(data.id);
+      toast.success("Garçom chamado! Aguarde... 🙋");
+    } catch {
+      toast.error("Erro ao chamar garçom");
+    } finally {
+      setCallingWaiter(false);
+    }
+  };
 
+  const handleCancelCall = async () => {
+    if (!activeCall) return;
+    try {
+      await supabase
+        .from("waiter_calls")
+        .update({ status: "cancelled", resolved_at: new Date().toISOString() })
+        .eq("id", activeCall);
+      setActiveCall(null);
+      toast.info("Chamado cancelado");
+    } catch {
+      toast.error("Erro ao cancelar chamado");
+    }
+  };
 
   // ─── IDENTIFY SCREEN ───
   if (screen === "identify") {
@@ -372,6 +431,31 @@ export default function MesaCliente() {
             </Button>
           </div>
         </div>
+      </div>
+
+      {/* Call Waiter Banner */}
+      <div className="px-4 pt-3">
+        {activeCall ? (
+          <div className="flex items-center justify-between bg-accent/20 border border-accent rounded-xl px-4 py-3">
+            <div className="flex items-center gap-2">
+              <Bell className="h-4 w-4 text-accent animate-pulse" />
+              <span className="text-sm font-medium text-foreground">Garçom a caminho...</span>
+            </div>
+            <Button size="sm" variant="ghost" className="h-7 text-xs text-muted-foreground" onClick={handleCancelCall}>
+              Cancelar
+            </Button>
+          </div>
+        ) : (
+          <Button
+            variant="outline"
+            className="w-full h-11 gap-2 border-accent text-accent hover:bg-accent/10"
+            onClick={handleCallWaiter}
+            disabled={callingWaiter}
+          >
+            <Bell className="h-4 w-4" />
+            {callingWaiter ? "Chamando..." : "Chamar Garçom 🙋"}
+          </Button>
+        )}
       </div>
 
       {screen === "menu" && (

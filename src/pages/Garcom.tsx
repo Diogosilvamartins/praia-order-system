@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTables } from "@/hooks/use-tables";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders } from "@/hooks/use-orders";
@@ -22,6 +22,8 @@ import {
   Waves,
   LogIn,
   Receipt,
+  Bell,
+  Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +62,40 @@ export default function Garcom() {
   const [sending, setSending] = useState(false);
   const [closingTableId, setClosingTableId] = useState<string | null>(null);
   const [closeDialogTable, setCloseDialogTable] = useState<typeof tables[0] | null>(null);
+
+  // Waiter calls state
+  type WaiterCall = { id: string; table_name: string; guest_name: string; created_at: string };
+  const [waiterCalls, setWaiterCalls] = useState<WaiterCall[]>([]);
+
+  const loadWaiterCalls = useCallback(async () => {
+    const { data } = await supabase
+      .from("waiter_calls")
+      .select("id, table_name, guest_name, created_at")
+      .eq("status", "pending")
+      .order("created_at", { ascending: true });
+    if (data) setWaiterCalls(data);
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    loadWaiterCalls();
+    const channel = supabase
+      .channel("garcom-waiter-calls")
+      .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
+        loadWaiterCalls();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [user, loadWaiterCalls]);
+
+  const handleDismissCall = async (callId: string) => {
+    await supabase
+      .from("waiter_calls")
+      .update({ status: "resolved", resolved_at: new Date().toISOString() })
+      .eq("id", callId);
+    setWaiterCalls((prev) => prev.filter((c) => c.id !== callId));
+    toast.success("Chamado atendido ✅");
+  };
 
   // Map order by id for quick lookup
   const ordersByTableOrderId = useMemo(() => {
@@ -290,6 +326,40 @@ export default function Garcom() {
         </div>
 
         <div className="p-4 space-y-4">
+          {/* Waiter Calls */}
+          {waiterCalls.length > 0 && (
+            <div>
+              <h2 className="text-sm font-semibold text-destructive mb-2 flex items-center gap-1">
+                <Bell className="h-4 w-4 animate-pulse" />
+                Chamados ({waiterCalls.length})
+              </h2>
+              <div className="space-y-2">
+                {waiterCalls.map((call) => (
+                  <div
+                    key={call.id}
+                    className="flex items-center justify-between bg-destructive/10 border border-destructive/30 rounded-xl px-4 py-3"
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-foreground">{call.table_name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {call.guest_name} • {new Date(call.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 gap-1 border-destructive/30 text-foreground"
+                      onClick={() => handleDismissCall(call.id)}
+                    >
+                      <Check className="h-3 w-3" />
+                      Atender
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Free tables */}
           {freeTables.length > 0 && (
             <div>
