@@ -5,7 +5,7 @@ import { useAppSettings } from "@/hooks/use-app-settings";
 import { useOrders } from "@/hooks/use-orders";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2, MapPin, Store, CreditCard } from "lucide-react";
+import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2, MapPin, Store, CreditCard, Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -46,6 +46,7 @@ export default function MenuPublico() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [whatsappLink, setWhatsappLink] = useState<string | null>(null);
+  const [whatsappMessage, setWhatsappMessage] = useState<string>("");
   const [sending, setSending] = useState(false);
   const [payingOnline, setPayingOnline] = useState(false);
 
@@ -121,7 +122,7 @@ export default function MenuPublico() {
         order_type: orderType,
       });
 
-      // Send to WhatsApp
+      // Build WhatsApp message
       const whatsappNumber = getSetting("whatsapp_number") || "5533999799138";
       let message = `🏖️ *Novo Pedido - BeachServe*\n`;
       message += `📦 *Pedido #${newOrder.order_number}*\n\n`;
@@ -152,15 +153,11 @@ export default function MenuPublico() {
       const encoded = encodeURIComponent(message);
       const url = `https://wa.me/${whatsappNumber}?text=${encoded}`;
 
-      const win = window.open(url, "_blank");
-      if (!win || win.closed) {
-        setWhatsappLink(url);
-      }
+      // Always show the fallback UI with link + copy button
+      setWhatsappMessage(message);
+      setWhatsappLink(url);
 
-      toast.success("Pedido enviado com sucesso!");
-
-      // Navigate to tracking
-      navigate(`/rastreio/${newOrder.id}`);
+      toast.success("Pedido criado! Envie pelo WhatsApp abaixo.");
     } catch {
       toast.error("Erro ao enviar pedido");
     } finally {
@@ -490,7 +487,7 @@ export default function MenuPublico() {
                   {whatsappLink ? (
                     <div className="space-y-3">
                       <p className="text-sm text-muted-foreground text-center">
-                        Clique no link abaixo para enviar seu pedido:
+                        ✅ Pedido criado! Envie a mensagem pelo WhatsApp:
                       </p>
                       <a
                         href={whatsappLink}
@@ -498,9 +495,28 @@ export default function MenuPublico() {
                         rel="noopener noreferrer"
                         className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg"
                       >
-                        <Send className="h-5 w-5" />
+                        <ExternalLink className="h-5 w-5" />
                         Abrir WhatsApp
                       </a>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(whatsappMessage);
+                          toast.success("Mensagem copiada! Cole no WhatsApp.");
+                        }}
+                        className="w-full flex items-center justify-center gap-3 bg-secondary hover:bg-muted text-foreground font-medium py-3 rounded-2xl transition border border-border"
+                      >
+                        <Copy className="h-4 w-4" />
+                        Copiar mensagem
+                      </button>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(whatsappLink);
+                          toast.success("Link copiado!");
+                        }}
+                        className="w-full text-sm text-muted-foreground underline hover:text-foreground transition"
+                      >
+                        Copiar link do WhatsApp
+                      </button>
                     </div>
                   ) : (
                     <div className="space-y-3">
