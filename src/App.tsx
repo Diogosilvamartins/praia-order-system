@@ -41,6 +41,7 @@ const App = () => (
             <Route path="/mesa/:tableId" element={<MesaCliente />} />
             <Route path="/rastreio/:orderId" element={<Rastreio />} />
             <Route path="/pagamento-sucesso" element={<PagamentoSucesso />} />
+            <Route path="/pedido-confirmado" element={<PedidoConfirmado />} />
             <Route path="/garcom" element={<ProtectedRoute><Garcom /></ProtectedRoute>} />
             <Route path="/login" element={<Login />} />
 
