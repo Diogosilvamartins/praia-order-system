@@ -4,6 +4,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { useMenuItems, DbMenuItem, MenuCategory } from "@/hooks/use-menu-items";
 import { cn } from "@/lib/utils";
 import { Search, Plus, Pencil, Trash2, X, Check } from "lucide-react";
+import { RecipeEditor } from "@/components/RecipeEditor";
 import { MenuItemImageUpload } from "@/components/MenuItemImageUpload";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -294,7 +295,7 @@ export default function Cardapio() {
 
       {/* Create / Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingItem ? "Editar Item" : "Novo Item"}</DialogTitle>
           </DialogHeader>
@@ -364,6 +365,14 @@ export default function Cardapio() {
               />
               <span className="text-sm text-foreground">Disponível</span>
             </div>
+
+            {/* Recipe editor - only in edit mode */}
+            {editingItem && (
+              <div className="border-t border-border pt-4">
+                <RecipeEditor menuItemId={editingItem.id} currentPrice={parseFloat(form.price) || 0} />
+              </div>
+            )}
+
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
                 Cancelar

@@ -1,6 +1,6 @@
 import { NavLink as RouterNavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair, GlassWater, ChefHat, Truck } from "lucide-react";
+import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair, GlassWater, ChefHat, Truck, Package } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 
 const links = [
@@ -8,6 +8,7 @@ const links = [
   { to: "/pdv", label: "PDV", icon: Monitor },
   { to: "/mesas", label: "Mesas", icon: Armchair },
   { to: "/cardapio", label: "Cardápio", icon: UtensilsCrossed },
+  { to: "/estoque", label: "Estoque", icon: Package },
   { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
   { to: "/balcao", label: "Balcão", icon: GlassWater },
   { to: "/cozinha", label: "Cozinha", icon: ChefHat },
