@@ -55,9 +55,39 @@ export default function MenuPublico() {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerTable, setCustomerTable] = useState("");
+  const [deliveryCep, setDeliveryCep] = useState("");
+  const [loadingCep, setLoadingCep] = useState(false);
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryNeighborhood, setDeliveryNeighborhood] = useState("");
+  const [deliveryCity, setDeliveryCity] = useState("");
+  const [deliveryNumber, setDeliveryNumber] = useState("");
   const [deliveryReference, setDeliveryReference] = useState("");
+
+  const handleCepChange = async (rawValue: string) => {
+    const digits = rawValue.replace(/\D/g, "").slice(0, 8);
+    // Format as 00000-000
+    const formatted = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+    setDeliveryCep(formatted);
+
+    if (digits.length === 8) {
+      setLoadingCep(true);
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        const data = await res.json();
+        if (!data.erro) {
+          setDeliveryAddress(data.logradouro || "");
+          setDeliveryNeighborhood(data.bairro || "");
+          setDeliveryCity(`${data.localidade || ""} - ${data.uf || ""}`);
+        } else {
+          toast.error("CEP não encontrado");
+        }
+      } catch {
+        toast.error("Erro ao buscar CEP");
+      } finally {
+        setLoadingCep(false);
+      }
+    }
+  };
 
   const deliveryFee = parseFloat(getSetting("delivery_fee") || "5.00");
 
@@ -105,7 +135,9 @@ export default function MenuPublico() {
     if (orderType === "delivery") {
       if (!customerName.trim()) { toast.error("Informe seu nome"); return; }
       if (!customerPhone.trim()) { toast.error("Informe seu telefone"); return; }
+      if (!deliveryCep.trim() || deliveryCep.replace(/\D/g, "").length < 8) { toast.error("Informe o CEP"); return; }
       if (!deliveryAddress.trim()) { toast.error("Informe o endereço de entrega"); return; }
+      if (!deliveryNumber.trim()) { toast.error("Informe o número"); return; }
       if (!deliveryNeighborhood.trim()) { toast.error("Informe o bairro"); return; }
     }
 
@@ -134,8 +166,10 @@ export default function MenuPublico() {
         if (customerTable) message += `🪑 *Mesa:* ${customerTable}\n`;
       } else {
         message += `\n🚚 *DELIVERY*\n`;
-        message += `📍 *Endereço:* ${deliveryAddress}\n`;
+        message += `📮 *CEP:* ${deliveryCep}\n`;
+        message += `📍 *Endereço:* ${deliveryAddress}, ${deliveryNumber}\n`;
         message += `🏘️ *Bairro:* ${deliveryNeighborhood}\n`;
+        if (deliveryCity) message += `🏙️ *Cidade:* ${deliveryCity}\n`;
         if (deliveryReference) message += `📌 *Referência:* ${deliveryReference}\n`;
       }
 
@@ -405,22 +439,56 @@ export default function MenuPublico() {
                             maxLength={20}
                             className={inputClass}
                           />
+                          <div className="relative">
+                            <input
+                              type="text"
+                              placeholder="CEP *"
+                              value={deliveryCep}
+                              onChange={(e) => handleCepChange(e.target.value)}
+                              maxLength={9}
+                              className={inputClass}
+                            />
+                            {loadingCep && (
+                              <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                <div className="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full" />
+                              </div>
+                            )}
+                          </div>
                           <input
                             type="text"
-                            placeholder="Endereço completo *"
+                            placeholder="Rua / Endereço *"
                             value={deliveryAddress}
                             onChange={(e) => setDeliveryAddress(e.target.value)}
                             maxLength={200}
                             className={inputClass}
                           />
-                          <input
-                            type="text"
-                            placeholder="Bairro *"
-                            value={deliveryNeighborhood}
-                            onChange={(e) => setDeliveryNeighborhood(e.target.value)}
-                            maxLength={100}
-                            className={inputClass}
-                          />
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              placeholder="Número *"
+                              value={deliveryNumber}
+                              onChange={(e) => setDeliveryNumber(e.target.value.replace(/[^0-9a-zA-Z\s]/g, ""))}
+                              maxLength={10}
+                              className={inputClass}
+                            />
+                            <input
+                              type="text"
+                              placeholder="Bairro *"
+                              value={deliveryNeighborhood}
+                              onChange={(e) => setDeliveryNeighborhood(e.target.value)}
+                              maxLength={100}
+                              className={inputClass}
+                            />
+                          </div>
+                          {deliveryCity && (
+                            <input
+                              type="text"
+                              placeholder="Cidade"
+                              value={deliveryCity}
+                              readOnly
+                              className={`${inputClass} bg-muted cursor-not-allowed`}
+                            />
+                          )}
                           <input
                             type="text"
                             placeholder="Ponto de referência (opcional)"
