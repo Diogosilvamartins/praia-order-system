@@ -138,6 +138,21 @@ export function PDVSaleScreen() {
         });
       }
 
+      // Print receipt
+      printReceipt({
+        orderNumber: newOrder.order_number,
+        tableName: tableName.trim(),
+        items: cart.map((c) => ({
+          name: c.menuItem.name,
+          quantity: c.quantity,
+          unitPrice: c.menuItem.price,
+        })),
+        total: cartTotal,
+        paymentMethod,
+        amountPaid: paymentMethod === "dinheiro" ? Number(amountPaid) : undefined,
+        change: paymentMethod === "dinheiro" ? change : undefined,
+      });
+
       if (paymentMethod === "dinheiro" && change > 0) {
         toast.success(`Venda finalizada! Troco: R$ ${change.toFixed(2)}`);
       } else {
