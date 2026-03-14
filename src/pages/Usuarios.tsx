@@ -29,7 +29,7 @@ type UserWithRoles = {
 const roleLabels: Record<AppRole, { label: string; emoji: string; color: string }> = {
   admin: { label: "Administrador", emoji: "👑", color: "bg-destructive/10 text-destructive" },
   caixa: { label: "Caixa", emoji: "💰", color: "bg-primary/10 text-primary" },
-  garcom: { label: "Garçom", emoji: "🍽️", color: "bg-accent/10 text-accent-foreground" },
+  garcom: { label: "Garçom", emoji: "🍽️", color: "bg-accent/10 text-accent" },
 };
 
 export default function Usuarios() {
