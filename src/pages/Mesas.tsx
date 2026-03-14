@@ -36,6 +36,7 @@ import {
   CheckCircle2,
   XCircle,
   Receipt,
+  QrCode,
 } from "lucide-react";
 
 const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
