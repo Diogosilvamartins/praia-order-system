@@ -31,6 +31,7 @@ const App = () => (
             {/* Public routes */}
             <Route path="/menu" element={<MenuPublico />} />
             <Route path="/rastreio/:orderId" element={<Rastreio />} />
+            <Route path="/garcom" element={<ProtectedRoute><Garcom /></ProtectedRoute>} />
             <Route path="/login" element={<Login />} />
 
             {/* Protected admin routes */}
