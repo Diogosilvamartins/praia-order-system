@@ -53,6 +53,7 @@ export default function Mesas() {
   const { tables, isLoading, createTable, updateTable, deleteTable } = useTables();
   const { orders } = useOrders();
   const { isAdmin } = useUserRoles();
+  const { getSetting } = useAppSettings();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editTable, setEditTable] = useState<DbTable | null>(null);
@@ -61,10 +62,33 @@ export default function Mesas() {
   const [newCapacity, setNewCapacity] = useState("4");
   const [editName, setEditName] = useState("");
   const [editCapacity, setEditCapacity] = useState("");
+  const [editWaiterId, setEditWaiterId] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [bulkCount, setBulkCount] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);
   const [qrTable, setQrTable] = useState<DbTable | null>(null);
+
+  // Load waiters for assignment
+  type WaiterProfile = { id: string; full_name: string };
+  const [waiters, setWaiters] = useState<WaiterProfile[]>([]);
+  const waiterCallMode = getSetting("waiter_call_mode") || "broadcast";
+
+  useEffect(() => {
+    if (waiterCallMode !== "assigned") return;
+    (async () => {
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "garcom");
+      if (!roles || roles.length === 0) { setWaiters([]); return; }
+      const ids = roles.map((r) => r.user_id);
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .in("id", ids);
+      if (profiles) setWaiters(profiles);
+    })();
+  }, [waiterCallMode]);
 
   // Get active orders mapped by table name
   const activeOrdersByTable = orders
