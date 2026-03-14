@@ -94,7 +94,7 @@ export function useOrders(options?: { muted?: boolean }) {
       playNotificationSound();
     }
     knownOrderIds.current = currentIds;
-  }, [orders, isLoading, playNotificationSound]);
+  }, [orders, isLoading, playNotificationSound, muted]);
 
   // Realtime subscription
   useEffect(() => {
