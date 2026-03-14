@@ -365,6 +365,36 @@ export default function Mesas() {
           </AlertDialogContent>
         </AlertDialog>
       )}
+
+      {/* QR Code Dialog */}
+      {qrTable && (
+        <Dialog open={!!qrTable} onOpenChange={(v) => !v && setQrTable(null)}>
+          <DialogContent className="sm:max-w-xs">
+            <DialogHeader><DialogTitle>QR Code - {qrTable.name}</DialogTitle></DialogHeader>
+            <div className="flex flex-col items-center gap-4 py-4">
+              <QRCodeSVG
+                value={`${window.location.origin}/mesa/${qrTable.id}`}
+                size={200}
+                level="H"
+                includeMargin
+              />
+              <p className="text-xs text-muted-foreground text-center break-all">
+                {window.location.origin}/mesa/{qrTable.id}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  navigator.clipboard.writeText(`${window.location.origin}/mesa/${qrTable.id}`);
+                  toast.success("Link copiado!");
+                }}
+              >
+                Copiar Link
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </AppLayout>
   );
 }
