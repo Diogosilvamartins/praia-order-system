@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
-import { useAuth } from "@/hooks/useAuth";
 import { useUserRoles, AppRole } from "@/hooks/useUserRoles";
+import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Shield, UserPlus, Trash2, Users } from "lucide-react";
+import { Shield, UserPlus, Trash2, Users, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   Select,
@@ -16,11 +16,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CreateUserDialog } from "@/components/CreateUserDialog";
+import { EditUserDialog } from "@/components/EditUserDialog";
+import { DeleteUserDialog } from "@/components/DeleteUserDialog";
 
 type UserWithRoles = {
   id: string;
   full_name: string;
-  email: string;
   roles: AppRole[];
 };
 
@@ -31,12 +33,14 @@ const roleLabels: Record<AppRole, { label: string; emoji: string; color: string 
 };
 
 export default function Usuarios() {
+  const { user } = useAuth();
   const { isAdmin, isLoading: rolesLoading } = useUserRoles();
   const queryClient = useQueryClient();
   const [addRoleUserId, setAddRoleUserId] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState<AppRole>("garcom");
+  const [editUser, setEditUser] = useState<{ id: string; name: string } | null>(null);
+  const [deleteUser, setDeleteUser] = useState<{ id: string; name: string } | null>(null);
 
-  // Fetch all profiles with their roles (admin only)
   const { data: users = [], isLoading } = useQuery({
     queryKey: ["admin-users"],
     enabled: isAdmin,
@@ -55,7 +59,6 @@ export default function Usuarios() {
       return profiles.map((p) => ({
         id: p.id,
         full_name: p.full_name || "Sem nome",
-        email: "",
         roles: (allRoles || []).filter((r) => r.user_id === p.id).map((r) => r.role as AppRole),
       })) as UserWithRoles[];
     },
@@ -63,9 +66,7 @@ export default function Usuarios() {
 
   const addRole = useMutation({
     mutationFn: async ({ userId, role }: { userId: string; role: AppRole }) => {
-      const { error } = await supabase
-        .from("user_roles")
-        .insert({ user_id: userId, role });
+      const { error } = await supabase.from("user_roles").insert({ user_id: userId, role });
       if (error) throw error;
     },
     onSuccess: () => {
@@ -78,11 +79,7 @@ export default function Usuarios() {
 
   const removeRole = useMutation({
     mutationFn: async ({ userId, role }: { userId: string; role: AppRole }) => {
-      const { error } = await supabase
-        .from("user_roles")
-        .delete()
-        .eq("user_id", userId)
-        .eq("role", role);
+      const { error } = await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", role);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -115,33 +112,35 @@ export default function Usuarios() {
 
   return (
     <AppLayout>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="space-y-6"
-      >
-        <div>
-          <h1 className="text-3xl font-display font-bold text-foreground">Usuários</h1>
-          <p className="text-muted-foreground mt-1">Gerencie os acessos da equipe 👥</p>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <h1 className="text-3xl font-display font-bold text-foreground">Usuários</h1>
+            <p className="text-muted-foreground mt-1">Gerencie os acessos da equipe 👥</p>
+          </div>
+          <CreateUserDialog />
         </div>
 
         <div className="space-y-3">
           {users.length === 0 ? (
             <p className="text-center text-muted-foreground py-10">Nenhum usuário cadastrado.</p>
           ) : (
-            users.map((user) => (
-              <div key={user.id} className="glass rounded-xl p-5">
+            users.map((u) => (
+              <div key={u.id} className="glass rounded-xl p-5">
                 <div className="flex items-start justify-between flex-wrap gap-3">
-                  <div>
+                  <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-foreground flex items-center gap-2">
-                      <Users className="h-4 w-4 text-muted-foreground" />
-                      {user.full_name}
+                      <Users className="h-4 w-4 text-muted-foreground shrink-0" />
+                      {u.full_name}
+                      {u.id === user?.id && (
+                        <span className="text-xs text-muted-foreground">(você)</span>
+                      )}
                     </h3>
                     <div className="flex gap-2 mt-2 flex-wrap">
-                      {user.roles.length === 0 && (
+                      {u.roles.length === 0 && (
                         <span className="text-xs text-muted-foreground italic">Sem papel definido</span>
                       )}
-                      {user.roles.map((role) => (
+                      {u.roles.map((role) => (
                         <span
                           key={role}
                           className={cn(
@@ -151,7 +150,7 @@ export default function Usuarios() {
                         >
                           {roleLabels[role].emoji} {roleLabels[role].label}
                           <button
-                            onClick={() => removeRole.mutate({ userId: user.id, role })}
+                            onClick={() => removeRole.mutate({ userId: u.id, role })}
                             className="ml-1 hover:text-destructive transition"
                           >
                             <Trash2 className="h-3 w-3" />
@@ -161,55 +160,89 @@ export default function Usuarios() {
                     </div>
                   </div>
 
-                  {addRoleUserId === user.id ? (
-                    <div className="flex items-center gap-2">
-                      <Select value={selectedRole} onValueChange={(v) => setSelectedRole(v as AppRole)}>
-                        <SelectTrigger className="w-40">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(["admin", "caixa", "garcom"] as AppRole[])
-                            .filter((r) => !user.roles.includes(r))
-                            .map((r) => (
-                              <SelectItem key={r} value={r}>
-                                {roleLabels[r].emoji} {roleLabels[r].label}
-                              </SelectItem>
-                            ))}
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        size="sm"
-                        onClick={() => addRole.mutate({ userId: user.id, role: selectedRole })}
-                        disabled={addRole.isPending}
-                      >
-                        Adicionar
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => setAddRoleUserId(null)}>
-                        Cancelar
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setAddRoleUserId(user.id);
-                        const available = (["admin", "caixa", "garcom"] as AppRole[]).filter(
-                          (r) => !user.roles.includes(r)
-                        );
-                        if (available.length > 0) setSelectedRole(available[0]);
-                      }}
-                      className="gap-1"
-                    >
-                      <UserPlus className="h-3.5 w-3.5" /> Papel
-                    </Button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {addRoleUserId === u.id ? (
+                      <>
+                        <Select value={selectedRole} onValueChange={(v) => setSelectedRole(v as AppRole)}>
+                          <SelectTrigger className="w-40">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(["admin", "caixa", "garcom"] as AppRole[])
+                              .filter((r) => !u.roles.includes(r))
+                              .map((r) => (
+                                <SelectItem key={r} value={r}>
+                                  {roleLabels[r].emoji} {roleLabels[r].label}
+                                </SelectItem>
+                              ))}
+                          </SelectContent>
+                        </Select>
+                        <Button size="sm" onClick={() => addRole.mutate({ userId: u.id, role: selectedRole })} disabled={addRole.isPending}>
+                          OK
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => setAddRoleUserId(null)}>
+                          ✕
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => {
+                            setAddRoleUserId(u.id);
+                            const available = (["admin", "caixa", "garcom"] as AppRole[]).filter(
+                              (r) => !u.roles.includes(r)
+                            );
+                            if (available.length > 0) setSelectedRole(available[0]);
+                          }}
+                          className="gap-1"
+                        >
+                          <UserPlus className="h-3.5 w-3.5" /> Papel
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => setEditUser({ id: u.id, name: u.full_name })}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        {u.id !== user?.id && (
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="text-destructive hover:text-destructive"
+                            onClick={() => setDeleteUser({ id: u.id, name: u.full_name })}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
             ))
           )}
         </div>
       </motion.div>
+
+      {editUser && (
+        <EditUserDialog
+          open={!!editUser}
+          onOpenChange={(v) => !v && setEditUser(null)}
+          userId={editUser.id}
+          currentName={editUser.name}
+        />
+      )}
+      {deleteUser && (
+        <DeleteUserDialog
+          open={!!deleteUser}
+          onOpenChange={(v) => !v && setDeleteUser(null)}
+          userId={deleteUser.id}
+          userName={deleteUser.name}
+        />
+      )}
     </AppLayout>
   );
 }
