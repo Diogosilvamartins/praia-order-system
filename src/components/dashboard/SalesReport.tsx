@@ -55,7 +55,7 @@ export function SalesReport() {
 
   // Daily revenue chart
   const dailyData = useMemo(() => {
-    const days = eachDayInInterval({ start: dateRange.from, end: dateRange.to });
+    const days = eachDayOfInterval({ start: dateRange.from, end: dateRange.to });
     return days.map((day) => {
       const dayOrders = filteredOrders.filter(
         (o) =>
