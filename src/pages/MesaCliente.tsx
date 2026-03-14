@@ -93,7 +93,7 @@ export default function MesaCliente() {
   const [sending, setSending] = useState(false);
 
   const [tableOrders, setTableOrders] = useState<OrderWithItems[]>([]);
-  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+  
 
   // Load table info
   useEffect(() => {
