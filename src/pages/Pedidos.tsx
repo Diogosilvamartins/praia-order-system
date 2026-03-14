@@ -28,14 +28,28 @@ const filters: { key: StatusKey | "todos"; label: string }[] = [
 
 export default function Pedidos() {
   const { orders, updateOrderStatus, isLoading } = useOrders();
+  const { tables, updateTable } = useTables();
   const [filter, setFilter] = useState<StatusKey | "todos">("todos");
 
   const filtered = filter === "todos" ? orders : orders.filter((o) => o.status === filter);
 
-  const advanceStatus = (orderId: string, currentStatus: StatusKey) => {
+  const advanceStatus = async (orderId: string, currentStatus: StatusKey) => {
     const idx = statusFlow.indexOf(currentStatus);
     if (idx < statusFlow.length - 1) {
-      updateOrderStatus.mutate({ orderId, status: statusFlow[idx + 1] });
+      const nextStatus = statusFlow[idx + 1];
+      await updateOrderStatus.mutateAsync({ orderId, status: nextStatus });
+
+      // Free the table when order is delivered
+      if (nextStatus === "entregue") {
+        const linkedTable = tables.find((t) => t.current_order_id === orderId);
+        if (linkedTable) {
+          await updateTable.mutateAsync({
+            id: linkedTable.id,
+            status: "free",
+            current_order_id: null,
+          });
+        }
+      }
     }
   };
 
