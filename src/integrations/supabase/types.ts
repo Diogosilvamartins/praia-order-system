@@ -137,6 +137,7 @@ export type Database = {
           id: string
           image: string | null
           name: string
+          preparation_area: string
           price: number
           updated_at: string
         }
@@ -148,6 +149,7 @@ export type Database = {
           id?: string
           image?: string | null
           name: string
+          preparation_area?: string
           price: number
           updated_at?: string
         }
@@ -159,6 +161,7 @@ export type Database = {
           id?: string
           image?: string | null
           name?: string
+          preparation_area?: string
           price?: number
           updated_at?: string
         }
