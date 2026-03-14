@@ -67,6 +67,7 @@ export default function Garcom() {
   const [sending, setSending] = useState(false);
   const [closingTableId, setClosingTableId] = useState<string | null>(null);
   const [closeDialogTable, setCloseDialogTable] = useState<typeof tables[0] | null>(null);
+  const [showOrders, setShowOrders] = useState(false);
 
   // Ready orders tracking
   const knownReadyOrderIds = useRef<Set<string>>(new Set());
