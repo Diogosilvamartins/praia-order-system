@@ -102,6 +102,11 @@ export default function Dashboard() {
           )}
         </motion.div>
 
+        {/* Sales Report */}
+        <motion.div variants={item}>
+          <SalesReport />
+        </motion.div>
+
         {/* QR Code Card */}
         <motion.div variants={item} className="glass rounded-xl p-5">
           <div className="flex items-center justify-between mb-4">
