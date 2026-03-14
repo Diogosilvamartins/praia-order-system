@@ -87,17 +87,48 @@ export default function Garcom() {
     if (data) setWaiterCalls(data);
   }, [user, waiterCallMode]);
 
+  const playCallSound = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const playTone = (freq: number, start: number, dur: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = "sine";
+        gain.gain.setValueAtTime(0.3, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + start + dur);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + dur);
+      };
+      // Urgent double-beep pattern
+      playTone(880, 0, 0.15);
+      playTone(1100, 0.2, 0.15);
+      playTone(880, 0.4, 0.15);
+    } catch {}
+  }, []);
+
+  
+
   useEffect(() => {
     if (!user) return;
     loadWaiterCalls();
     const channel = supabase
       .channel("garcom-waiter-calls")
-      .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "waiter_calls" }, () => {
+        playCallSound();
+        loadWaiterCalls();
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "waiter_calls" }, () => {
+        loadWaiterCalls();
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "waiter_calls" }, () => {
         loadWaiterCalls();
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, loadWaiterCalls]);
+  }, [user, loadWaiterCalls, playCallSound]);
 
   const handleDismissCall = async (callId: string) => {
     await supabase
