@@ -435,22 +435,56 @@ export default function MenuPublico() {
                             maxLength={20}
                             className={inputClass}
                           />
+                          <div className="relative">
+                            <input
+                              type="text"
+                              placeholder="CEP *"
+                              value={deliveryCep}
+                              onChange={(e) => handleCepChange(e.target.value)}
+                              maxLength={9}
+                              className={inputClass}
+                            />
+                            {loadingCep && (
+                              <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                                <div className="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full" />
+                              </div>
+                            )}
+                          </div>
                           <input
                             type="text"
-                            placeholder="Endereço completo *"
+                            placeholder="Rua / Endereço *"
                             value={deliveryAddress}
                             onChange={(e) => setDeliveryAddress(e.target.value)}
                             maxLength={200}
                             className={inputClass}
                           />
-                          <input
-                            type="text"
-                            placeholder="Bairro *"
-                            value={deliveryNeighborhood}
-                            onChange={(e) => setDeliveryNeighborhood(e.target.value)}
-                            maxLength={100}
-                            className={inputClass}
-                          />
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              placeholder="Número *"
+                              value={deliveryNumber}
+                              onChange={(e) => setDeliveryNumber(e.target.value.replace(/[^0-9a-zA-Z\s]/g, ""))}
+                              maxLength={10}
+                              className={inputClass}
+                            />
+                            <input
+                              type="text"
+                              placeholder="Bairro *"
+                              value={deliveryNeighborhood}
+                              onChange={(e) => setDeliveryNeighborhood(e.target.value)}
+                              maxLength={100}
+                              className={inputClass}
+                            />
+                          </div>
+                          {deliveryCity && (
+                            <input
+                              type="text"
+                              placeholder="Cidade"
+                              value={deliveryCity}
+                              readOnly
+                              className={`${inputClass} bg-muted cursor-not-allowed`}
+                            />
+                          )}
                           <input
                             type="text"
                             placeholder="Ponto de referência (opcional)"
