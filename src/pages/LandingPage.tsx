@@ -62,7 +62,7 @@ export default function LandingPage() {
               </Link>
               {whatsapp && (
                 <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">
-                  <Button size="lg" variant="outline" className="text-lg px-8 h-14 gap-2 border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10">
+                  <Button size="lg" variant="outline" className="text-lg px-8 h-14 gap-2 border-green-500 bg-green-500 text-white hover:bg-green-600">
                     <Phone className="h-5 w-5" />
                     WhatsApp
                   </Button>
