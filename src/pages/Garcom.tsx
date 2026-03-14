@@ -54,6 +54,7 @@ export default function Garcom() {
   const { tables, updateTable } = useTables();
   const { menuItems } = useMenuItems();
   const { addOrder, updateOrderStatus, orders } = useOrders({ muted: true });
+  const { getSetting } = useAppSettings();
 
   const [screen, setScreen] = useState<Screen>("tables");
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
