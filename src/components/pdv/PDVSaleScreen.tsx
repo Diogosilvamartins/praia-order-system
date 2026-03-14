@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, ChefHat } from "lucide-react";
+import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, ChefHat, Armchair } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { printReceipt, printKitchenOrder } from "./printReceipt";
 
