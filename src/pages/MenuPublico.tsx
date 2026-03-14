@@ -487,7 +487,7 @@ export default function MenuPublico() {
                   {whatsappLink ? (
                     <div className="space-y-3">
                       <p className="text-sm text-muted-foreground text-center">
-                        Clique no link abaixo para enviar seu pedido:
+                        ✅ Pedido criado! Envie a mensagem pelo WhatsApp:
                       </p>
                       <a
                         href={whatsappLink}
@@ -495,9 +495,28 @@ export default function MenuPublico() {
                         rel="noopener noreferrer"
                         className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg"
                       >
-                        <Send className="h-5 w-5" />
+                        <ExternalLink className="h-5 w-5" />
                         Abrir WhatsApp
                       </a>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(whatsappMessage);
+                          toast.success("Mensagem copiada! Cole no WhatsApp.");
+                        }}
+                        className="w-full flex items-center justify-center gap-3 bg-secondary hover:bg-muted text-foreground font-medium py-3 rounded-2xl transition border border-border"
+                      >
+                        <Copy className="h-4 w-4" />
+                        Copiar mensagem
+                      </button>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(whatsappLink);
+                          toast.success("Link copiado!");
+                        }}
+                        className="w-full text-sm text-muted-foreground underline hover:text-foreground transition"
+                      >
+                        Copiar link do WhatsApp
+                      </button>
                     </div>
                   ) : (
                     <div className="space-y-3">
