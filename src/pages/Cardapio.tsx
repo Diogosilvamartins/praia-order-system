@@ -365,6 +365,14 @@ export default function Cardapio() {
               />
               <span className="text-sm text-foreground">Disponível</span>
             </div>
+
+            {/* Recipe editor - only in edit mode */}
+            {editingItem && (
+              <div className="border-t border-border pt-4">
+                <RecipeEditor menuItemId={editingItem.id} currentPrice={parseFloat(form.price) || 0} />
+              </div>
+            )}
+
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
                 Cancelar
