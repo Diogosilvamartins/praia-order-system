@@ -67,7 +67,7 @@ serve(async (req) => {
     const session = await stripe.checkout.sessions.create({
       line_items: lineItems,
       mode: "payment",
-      payment_method_types: ["card", "pix"],
+      payment_method_types: ["card"],
       success_url: `${origin}/pagamento-sucesso?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/menu`,
       metadata,
