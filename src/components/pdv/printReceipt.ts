@@ -7,6 +7,7 @@ type ReceiptData = {
   amountPaid?: number;
   change?: number;
   storeName?: string;
+  storeCnpj?: string;
 };
 
 const paymentLabels: Record<string, string> = {
