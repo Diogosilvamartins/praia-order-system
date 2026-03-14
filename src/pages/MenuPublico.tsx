@@ -135,7 +135,9 @@ export default function MenuPublico() {
     if (orderType === "delivery") {
       if (!customerName.trim()) { toast.error("Informe seu nome"); return; }
       if (!customerPhone.trim()) { toast.error("Informe seu telefone"); return; }
+      if (!deliveryCep.trim() || deliveryCep.replace(/\D/g, "").length < 8) { toast.error("Informe o CEP"); return; }
       if (!deliveryAddress.trim()) { toast.error("Informe o endereço de entrega"); return; }
+      if (!deliveryNumber.trim()) { toast.error("Informe o número"); return; }
       if (!deliveryNeighborhood.trim()) { toast.error("Informe o bairro"); return; }
     }
 
