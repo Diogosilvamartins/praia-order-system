@@ -275,16 +275,7 @@ export default function MesaCliente() {
     }
   };
 
-  // Compute totals for orders screen
-  const tableTotal = tableOrders
-    .filter((o) => o.status !== "cancelado")
-    .reduce((s, o) => s + Number(o.total), 0);
 
-  const myItems = tableOrders
-    .filter((o) => o.status !== "cancelado")
-    .flatMap((o) => o.order_items.filter((i) => i.guest_id === guest?.id));
-
-  const myTotal = myItems.reduce((s, i) => s + i.unit_price * i.quantity, 0);
 
   // ─── IDENTIFY SCREEN ───
   if (screen === "identify") {
