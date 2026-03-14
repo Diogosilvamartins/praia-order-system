@@ -3,6 +3,7 @@ import { useTables } from "@/hooks/use-tables";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders } from "@/hooks/use-orders";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +18,8 @@ import {
   ArrowLeft,
   LogOut,
   ShoppingCart,
+  Waves,
+  LogIn,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -149,17 +152,71 @@ export default function Garcom() {
     }
   };
 
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!loginEmail.trim() || !loginPassword.trim()) {
+      toast.error("Preencha email e senha");
+      return;
+    }
+    setLoginLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email: loginEmail,
+        password: loginPassword,
+      });
+      if (error) throw error;
+      toast.success("Login realizado! ✅");
+    } catch (err: any) {
+      toast.error(err.message || "Erro no login");
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
   if (!user) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-6">
-        <div className="text-center space-y-4">
-          <h1 className="text-2xl font-bold text-foreground">BeachServe</h1>
-          <p className="text-muted-foreground">
-            Faça login para acessar o sistema
-          </p>
-          <Button onClick={() => (window.location.href = "/login")}>
-            Fazer Login
-          </Button>
+        <div className="w-full max-w-sm space-y-6">
+          <div className="text-center space-y-1">
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <Waves className="h-8 w-8 text-primary" />
+              <h1 className="text-2xl font-bold text-foreground">BeachServe</h1>
+            </div>
+            <p className="text-muted-foreground text-sm">Acesso do Garçom</p>
+          </div>
+
+          <form onSubmit={handleLogin} className="glass rounded-2xl p-6 space-y-4">
+            <div>
+              <label className="text-sm font-medium text-foreground">Email</label>
+              <input
+                type="email"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="seu@email.com"
+                autoComplete="email"
+                className="w-full mt-1 px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition text-base"
+              />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">Senha</label>
+              <input
+                type="password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                placeholder="Sua senha"
+                autoComplete="current-password"
+                className="w-full mt-1 px-4 py-3 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition text-base"
+              />
+            </div>
+            <Button type="submit" disabled={loginLoading} className="w-full h-12 text-base gap-2">
+              <LogIn className="h-4 w-4" />
+              {loginLoading ? "Entrando..." : "Entrar"}
+            </Button>
+          </form>
         </div>
       </div>
     );
