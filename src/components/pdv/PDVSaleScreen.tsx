@@ -140,7 +140,18 @@ export function PDVSaleScreen() {
         });
       }
 
-      // Print receipt
+      // Print kitchen order (comanda)
+      printKitchenOrder({
+        orderNumber: newOrder.order_number,
+        tableName: tableName.trim(),
+        items: cart.map((c) => ({
+          name: c.menuItem.name,
+          quantity: c.quantity,
+          unitPrice: c.menuItem.price,
+        })),
+      });
+
+      // Print client receipt
       printReceipt({
         orderNumber: newOrder.order_number,
         tableName: tableName.trim(),
