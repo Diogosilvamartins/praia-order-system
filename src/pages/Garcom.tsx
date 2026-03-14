@@ -686,7 +686,6 @@ export default function Garcom() {
     const hasReadyOrder = activeTableOrders.some((o) => o.status === "pronto");
 
     // Sub-screen state for orders view
-    const [showOrders, setShowOrders] = useState(false);
 
     if (showOrders) {
       return (
