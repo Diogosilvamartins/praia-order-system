@@ -572,13 +572,13 @@ export default function Garcom() {
           )}
 
           {/* Free Tables */}
-          {unassignedFreeTables.length > 0 && (
+          {freeTables.length > 0 && (
             <div>
               <h2 className="text-sm font-semibold text-muted-foreground mb-2">
-                Mesas Livres ({unassignedFreeTables.length})
+                Mesas Livres ({freeTables.length})
               </h2>
               <div className="grid grid-cols-3 gap-3">
-                {unassignedFreeTables.map((t) => (
+                {freeTables.map((t) => (
                   <button
                     key={t.id}
                     onClick={() => openTableDetail(t.id)}
@@ -593,22 +593,45 @@ export default function Garcom() {
             </div>
           )}
 
-          {/* Other occupied */}
-          {otherOccupied.length > 0 && (
+          {/* Reserved Tables */}
+          {reservedTables.length > 0 && (
             <div>
               <h2 className="text-sm font-semibold text-muted-foreground mb-2">
-                Outras Mesas Ocupadas ({otherOccupied.length})
+                🟡 Reservadas ({reservedTables.length})
               </h2>
               <div className="grid grid-cols-3 gap-3">
-                {otherOccupied.map((t) => (
-                  <div
+                {reservedTables.map((t) => (
+                  <button
                     key={t.id}
-                    className="flex flex-col items-center justify-center p-4 rounded-2xl bg-muted border-2 border-border opacity-60"
+                    onClick={() => openTableDetail(t.id)}
+                    className="flex flex-col items-center justify-center p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 active:scale-95 transition-transform"
                   >
-                    <Armchair className="h-6 w-6 text-muted-foreground mb-1" />
-                    <span className="text-sm font-bold text-muted-foreground">{t.name}</span>
-                    <span className="text-[10px] text-muted-foreground">Outro garçom</span>
-                  </div>
+                    <Armchair className="h-6 w-6 text-amber-600 mb-1" />
+                    <span className="text-sm font-bold text-amber-800">{t.name}</span>
+                    <span className="text-xs text-amber-600">Reservada</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Bill Requested Tables */}
+          {billRequestedTables.length > 0 && (
+            <div>
+              <h2 className="text-sm font-semibold text-muted-foreground mb-2">
+                🔴 Conta Pedida ({billRequestedTables.length})
+              </h2>
+              <div className="grid grid-cols-3 gap-3">
+                {billRequestedTables.map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => openTableDetail(t.id)}
+                    className="flex flex-col items-center justify-center p-4 rounded-2xl bg-destructive/10 border-2 border-destructive/30 active:scale-95 transition-transform"
+                  >
+                    <Receipt className="h-6 w-6 text-destructive mb-1" />
+                    <span className="text-sm font-bold text-foreground">{t.name}</span>
+                    <span className="text-xs text-destructive">Conta pedida</span>
+                  </button>
                 ))}
               </div>
             </div>
