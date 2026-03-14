@@ -4,7 +4,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
 import { useTables } from "@/hooks/use-tables";
 import { cn } from "@/lib/utils";
-import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin } from "lucide-react";
+import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type StatusKey = "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
@@ -27,9 +27,18 @@ const filters: { key: StatusKey | "todos"; label: string }[] = [
 ];
 
 export default function Pedidos() {
-  const { orders, updateOrderStatus, isLoading } = useOrders();
+  const [soundMuted, setSoundMuted] = useState(() => localStorage.getItem("pedidos-muted") === "true");
+  const { orders, updateOrderStatus, isLoading } = useOrders({ muted: soundMuted });
   const { tables, updateTable } = useTables();
   const [filter, setFilter] = useState<StatusKey | "todos">("todos");
+
+  const toggleMute = () => {
+    setSoundMuted((prev) => {
+      const next = !prev;
+      localStorage.setItem("pedidos-muted", String(next));
+      return next;
+    });
+  };
 
   const filtered = filter === "todos" ? orders : orders.filter((o) => o.status === filter);
 
@@ -63,9 +72,20 @@ export default function Pedidos() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-display font-bold text-foreground">Pedidos</h1>
-          <p className="text-muted-foreground mt-1">Acompanhe e gerencie os pedidos 📋</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-display font-bold text-foreground">Pedidos</h1>
+            <p className="text-muted-foreground mt-1">Acompanhe e gerencie os pedidos 📋</p>
+          </div>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={toggleMute}
+            title={soundMuted ? "Ativar som" : "Silenciar"}
+            className={cn(soundMuted && "text-muted-foreground")}
+          >
+            {soundMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+          </Button>
         </div>
 
         <div className="flex gap-2 flex-wrap">

@@ -37,8 +37,9 @@ export type DbOrderItem = {
   };
 };
 
-export function useOrders() {
+export function useOrders(options?: { muted?: boolean }) {
   const queryClient = useQueryClient();
+  const muted = options?.muted ?? false;
   const knownOrderIds = useRef<Set<string>>(new Set());
   const isInitialLoad = useRef(true);
 
@@ -89,11 +90,11 @@ export function useOrders() {
     const hasNew = orders.some(
       (o) => !knownOrderIds.current.has(o.id) && o.status === "novo"
     );
-    if (hasNew) {
+    if (hasNew && !muted) {
       playNotificationSound();
     }
     knownOrderIds.current = currentIds;
-  }, [orders, isLoading, playNotificationSound]);
+  }, [orders, isLoading, playNotificationSound, muted]);
 
   // Realtime subscription
   useEffect(() => {
