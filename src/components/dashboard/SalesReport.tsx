@@ -1,13 +1,14 @@
 import { useState, useMemo } from "react";
 import { format, subDays, startOfDay, endOfDay, eachDayOfInterval, isWithinInterval, startOfWeek, startOfMonth } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, CartesianGrid } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, CartesianGrid, Legend } from "recharts";
 import { useOrders } from "@/hooks/use-orders";
+import { useRecipeCosts } from "@/hooks/use-recipe-costs";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { CalendarIcon, TrendingUp, DollarSign, ShoppingBag, BarChart3 } from "lucide-react";
+import { CalendarIcon, TrendingUp, DollarSign, ShoppingBag, BarChart3, Wallet, TrendingDown } from "lucide-react";
 
 type Period = "today" | "week" | "month" | "custom";
 
@@ -18,10 +19,12 @@ const paymentLabels: Record<string, string> = {
   pix: "Pix",
   credito: "Crédito",
   debito: "Débito",
+  online: "Online",
 };
 
 export function SalesReport() {
   const { orders } = useOrders();
+  const { costByMenuItem } = useRecipeCosts();
   const [period, setPeriod] = useState<Period>("week");
   const [customFrom, setCustomFrom] = useState<Date | undefined>(subDays(new Date(), 7));
   const [customTo, setCustomTo] = useState<Date | undefined>(new Date());
@@ -53,22 +56,33 @@ export function SalesReport() {
     [orders, dateRange]
   );
 
-  // Daily revenue chart
+  // Calculate cost for an order
+  const getOrderCost = (order: typeof orders[0]) => {
+    return (order.order_items || []).reduce((sum, item) => {
+      const unitCost = costByMenuItem[item.menu_item_id] || 0;
+      return sum + unitCost * item.quantity;
+    }, 0);
+  };
+
+  // Daily data with revenue, cost, profit
   const dailyData = useMemo(() => {
     const days = eachDayOfInterval({ start: dateRange.from, end: dateRange.to });
     return days.map((day) => {
       const dayOrders = filteredOrders.filter(
-        (o) =>
-          format(new Date(o.created_at), "yyyy-MM-dd") === format(day, "yyyy-MM-dd")
+        (o) => format(new Date(o.created_at), "yyyy-MM-dd") === format(day, "yyyy-MM-dd")
       );
+      const receita = dayOrders.reduce((sum, o) => sum + Number(o.total), 0);
+      const custo = dayOrders.reduce((sum, o) => sum + getOrderCost(o), 0);
       return {
         date: format(day, "dd/MM", { locale: ptBR }),
         fullDate: format(day, "EEE, dd/MM", { locale: ptBR }),
-        receita: dayOrders.reduce((sum, o) => sum + Number(o.total), 0),
+        receita,
+        custo,
+        lucro: receita - custo,
         pedidos: dayOrders.length,
       };
     });
-  }, [filteredOrders, dateRange]);
+  }, [filteredOrders, dateRange, costByMenuItem]);
 
   // Payment method breakdown
   const paymentData = useMemo(() => {
@@ -85,21 +99,28 @@ export function SalesReport() {
 
   // Category breakdown
   const categoryData = useMemo(() => {
-    const cats: Record<string, number> = {};
+    const cats: Record<string, { receita: number; custo: number }> = {};
     filteredOrders.forEach((o) => {
       o.order_items?.forEach((item) => {
         const cat = item.menu_items?.category || "outros";
-        cats[cat] = (cats[cat] || 0) + Number(item.unit_price) * item.quantity;
+        if (!cats[cat]) cats[cat] = { receita: 0, custo: 0 };
+        const itemReceita = Number(item.unit_price) * item.quantity;
+        const itemCusto = (costByMenuItem[item.menu_item_id] || 0) * item.quantity;
+        cats[cat].receita += itemReceita;
+        cats[cat].custo += itemCusto;
       });
     });
     return Object.entries(cats)
-      .map(([name, value]) => ({ name, value: Number(value.toFixed(2)) }))
-      .sort((a, b) => b.value - a.value);
-  }, [filteredOrders]);
+      .map(([name, v]) => ({ name, receita: Number(v.receita.toFixed(2)), custo: Number(v.custo.toFixed(2)), lucro: Number((v.receita - v.custo).toFixed(2)) }))
+      .sort((a, b) => b.receita - a.receita);
+  }, [filteredOrders, costByMenuItem]);
 
   const totalRevenue = filteredOrders.reduce((sum, o) => sum + Number(o.total), 0);
+  const totalCost = filteredOrders.reduce((sum, o) => sum + getOrderCost(o), 0);
+  const totalProfit = totalRevenue - totalCost;
   const totalOrders = filteredOrders.length;
   const avgTicket = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+  const marginPct = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
 
   return (
     <div className="space-y-5">
@@ -146,60 +167,88 @@ export function SalesReport() {
       </div>
 
       {/* KPI cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         <div className="glass rounded-xl p-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-            <DollarSign className="h-4 w-4" /> Receita Total
+            <DollarSign className="h-4 w-4" /> Receita
           </div>
-          <p className="text-2xl font-bold text-foreground">R$ {totalRevenue.toFixed(2)}</p>
+          <p className="text-xl font-bold text-foreground">R$ {totalRevenue.toFixed(2)}</p>
+        </div>
+        <div className="glass rounded-xl p-4">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+            <TrendingDown className="h-4 w-4" /> Custo (CMV)
+          </div>
+          <p className="text-xl font-bold text-destructive">R$ {totalCost.toFixed(2)}</p>
+        </div>
+        <div className="glass rounded-xl p-4">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+            <Wallet className="h-4 w-4" /> Lucro
+          </div>
+          <p className={cn("text-xl font-bold", totalProfit >= 0 ? "text-green-600" : "text-destructive")}>
+            R$ {totalProfit.toFixed(2)}
+          </p>
+        </div>
+        <div className="glass rounded-xl p-4">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+            <TrendingUp className="h-4 w-4" /> Margem
+          </div>
+          <p className={cn("text-xl font-bold", marginPct >= 0 ? "text-green-600" : "text-destructive")}>
+            {marginPct.toFixed(1)}%
+          </p>
         </div>
         <div className="glass rounded-xl p-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
             <ShoppingBag className="h-4 w-4" /> Pedidos
           </div>
-          <p className="text-2xl font-bold text-foreground">{totalOrders}</p>
+          <p className="text-xl font-bold text-foreground">{totalOrders}</p>
         </div>
         <div className="glass rounded-xl p-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
             <TrendingUp className="h-4 w-4" /> Ticket Médio
           </div>
-          <p className="text-2xl font-bold text-foreground">R$ {avgTicket.toFixed(2)}</p>
+          <p className="text-xl font-bold text-foreground">R$ {avgTicket.toFixed(2)}</p>
         </div>
       </div>
 
       {/* Charts row */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Revenue line/bar chart */}
+        {/* Revenue/Cost/Profit chart */}
         <div className="glass rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Receita por Dia</h3>
+          <h3 className="text-sm font-semibold text-foreground mb-4">Receita × Custo × Lucro por Dia</h3>
           {dailyData.length === 0 ? (
             <p className="text-muted-foreground text-center py-8">Sem dados no período</p>
           ) : dailyData.length <= 7 ? (
-            <ResponsiveContainer width="100%" height={220}>
+            <ResponsiveContainer width="100%" height={250}>
               <BarChart data={dailyData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(35,20%,88%)" />
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(210,10%,45%)" />
                 <YAxis tick={{ fontSize: 11 }} stroke="hsl(210,10%,45%)" />
                 <Tooltip
-                  formatter={(v: number) => [`R$ ${v.toFixed(2)}`, "Receita"]}
+                  formatter={(v: number, name: string) => [`R$ ${v.toFixed(2)}`, name === "receita" ? "Receita" : name === "custo" ? "Custo" : "Lucro"]}
                   labelFormatter={(l, p) => p?.[0]?.payload?.fullDate || l}
                   contentStyle={{ borderRadius: 8, border: "1px solid hsl(35,20%,88%)" }}
                 />
+                <Legend formatter={(v) => v === "receita" ? "Receita" : v === "custo" ? "Custo" : "Lucro"} />
                 <Bar dataKey="receita" fill="hsl(205,65%,36%)" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="custo" fill="hsl(12,75%,58%)" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="lucro" fill="hsl(168,40%,60%)" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <ResponsiveContainer width="100%" height={220}>
+            <ResponsiveContainer width="100%" height={250}>
               <LineChart data={dailyData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(35,20%,88%)" />
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="hsl(210,10%,45%)" />
                 <YAxis tick={{ fontSize: 11 }} stroke="hsl(210,10%,45%)" />
                 <Tooltip
-                  formatter={(v: number) => [`R$ ${v.toFixed(2)}`, "Receita"]}
+                  formatter={(v: number, name: string) => [`R$ ${v.toFixed(2)}`, name === "receita" ? "Receita" : name === "custo" ? "Custo" : "Lucro"]}
                   labelFormatter={(l, p) => p?.[0]?.payload?.fullDate || l}
                   contentStyle={{ borderRadius: 8, border: "1px solid hsl(35,20%,88%)" }}
                 />
+                <Legend formatter={(v) => v === "receita" ? "Receita" : v === "custo" ? "Custo" : "Lucro"} />
                 <Line type="monotone" dataKey="receita" stroke="hsl(205,65%,36%)" strokeWidth={2} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="custo" stroke="hsl(12,75%,58%)" strokeWidth={2} dot={{ r: 3 }} />
+                <Line type="monotone" dataKey="lucro" stroke="hsl(168,40%,60%)" strokeWidth={2} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           )}
@@ -236,17 +285,20 @@ export function SalesReport() {
         </div>
       </div>
 
-      {/* Top categories */}
+      {/* Category breakdown with cost */}
       {categoryData.length > 0 && (
         <div className="glass rounded-xl p-5">
-          <h3 className="text-sm font-semibold text-foreground mb-4">Vendas por Categoria</h3>
-          <ResponsiveContainer width="100%" height={200}>
+          <h3 className="text-sm font-semibold text-foreground mb-4">Receita × Custo por Categoria</h3>
+          <ResponsiveContainer width="100%" height={220}>
             <BarChart data={categoryData} layout="vertical">
               <CartesianGrid strokeDasharray="3 3" stroke="hsl(35,20%,88%)" />
               <XAxis type="number" tick={{ fontSize: 11 }} stroke="hsl(210,10%,45%)" />
               <YAxis dataKey="name" type="category" tick={{ fontSize: 11 }} stroke="hsl(210,10%,45%)" width={90} />
-              <Tooltip formatter={(v: number) => [`R$ ${v.toFixed(2)}`, "Receita"]} contentStyle={{ borderRadius: 8 }} />
-              <Bar dataKey="value" fill="hsl(12,75%,58%)" radius={[0, 6, 6, 0]} />
+              <Tooltip formatter={(v: number, name: string) => [`R$ ${v.toFixed(2)}`, name === "receita" ? "Receita" : name === "custo" ? "Custo" : "Lucro"]} contentStyle={{ borderRadius: 8 }} />
+              <Legend formatter={(v) => v === "receita" ? "Receita" : v === "custo" ? "Custo" : "Lucro"} />
+              <Bar dataKey="receita" fill="hsl(205,65%,36%)" radius={[0, 6, 6, 0]} />
+              <Bar dataKey="custo" fill="hsl(12,75%,58%)" radius={[0, 6, 6, 0]} />
+              <Bar dataKey="lucro" fill="hsl(168,40%,60%)" radius={[0, 6, 6, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
