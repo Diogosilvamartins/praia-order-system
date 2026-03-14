@@ -403,6 +403,54 @@ export type Database = {
         }
         Relationships: []
       }
+      waiter_calls: {
+        Row: {
+          created_at: string
+          guest_id: string | null
+          guest_name: string
+          id: string
+          resolved_at: string | null
+          status: string
+          table_id: string
+          table_name: string
+        }
+        Insert: {
+          created_at?: string
+          guest_id?: string | null
+          guest_name?: string
+          id?: string
+          resolved_at?: string | null
+          status?: string
+          table_id: string
+          table_name: string
+        }
+        Update: {
+          created_at?: string
+          guest_id?: string | null
+          guest_name?: string
+          id?: string
+          resolved_at?: string | null
+          status?: string
+          table_id?: string
+          table_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waiter_calls_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "table_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waiter_calls_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
