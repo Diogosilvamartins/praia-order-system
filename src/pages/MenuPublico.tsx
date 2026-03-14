@@ -55,9 +55,39 @@ export default function MenuPublico() {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerTable, setCustomerTable] = useState("");
+  const [deliveryCep, setDeliveryCep] = useState("");
+  const [loadingCep, setLoadingCep] = useState(false);
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [deliveryNeighborhood, setDeliveryNeighborhood] = useState("");
+  const [deliveryCity, setDeliveryCity] = useState("");
+  const [deliveryNumber, setDeliveryNumber] = useState("");
   const [deliveryReference, setDeliveryReference] = useState("");
+
+  const handleCepChange = async (rawValue: string) => {
+    const digits = rawValue.replace(/\D/g, "").slice(0, 8);
+    // Format as 00000-000
+    const formatted = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+    setDeliveryCep(formatted);
+
+    if (digits.length === 8) {
+      setLoadingCep(true);
+      try {
+        const res = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+        const data = await res.json();
+        if (!data.erro) {
+          setDeliveryAddress(data.logradouro || "");
+          setDeliveryNeighborhood(data.bairro || "");
+          setDeliveryCity(`${data.localidade || ""} - ${data.uf || ""}`);
+        } else {
+          toast.error("CEP não encontrado");
+        }
+      } catch {
+        toast.error("Erro ao buscar CEP");
+      } finally {
+        setLoadingCep(false);
+      }
+    }
+  };
 
   const deliveryFee = parseFloat(getSetting("delivery_fee") || "5.00");
 
