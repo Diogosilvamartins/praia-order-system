@@ -373,7 +373,7 @@ export default function Mesas() {
           <DialogContent className="sm:max-w-xs">
             <DialogHeader><DialogTitle>QR Code - {qrTable.name}</DialogTitle></DialogHeader>
             <div className="flex flex-col items-center gap-4 py-4">
-              <div className="relative">
+              <div id="qr-print-area" className="relative">
                 <QRCodeSVG
                   value={`${window.location.origin}/mesa/${qrTable.id}`}
                   size={200}
