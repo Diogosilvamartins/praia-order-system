@@ -33,7 +33,9 @@ export default function Configuracoes() {
     if (savedStore) setStoreName(savedStore);
     const savedCnpj = getSetting("store_cnpj");
     if (savedCnpj) setCnpj(savedCnpj);
-  }, [getSetting("whatsapp_number"), getSetting("delivery_fee"), getSetting("store_name"), getSetting("store_cnpj")]);
+    const savedMode = getSetting("waiter_call_mode");
+    if (savedMode) setWaiterCallMode(savedMode);
+  }, [getSetting("whatsapp_number"), getSetting("delivery_fee"), getSetting("store_name"), getSetting("store_cnpj"), getSetting("waiter_call_mode")]);
 
   const handleSaveWhatsApp = async () => {
     const cleaned = whatsapp.replace(/\D/g, "");
