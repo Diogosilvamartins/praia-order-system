@@ -5,7 +5,7 @@ import { useAppSettings } from "@/hooks/use-app-settings";
 import { useOrders } from "@/hooks/use-orders";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
-import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2, MapPin, Store, CreditCard } from "lucide-react";
+import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2, MapPin, Store, CreditCard, Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
