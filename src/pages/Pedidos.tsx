@@ -72,9 +72,20 @@ export default function Pedidos() {
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-display font-bold text-foreground">Pedidos</h1>
-          <p className="text-muted-foreground mt-1">Acompanhe e gerencie os pedidos 📋</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-display font-bold text-foreground">Pedidos</h1>
+            <p className="text-muted-foreground mt-1">Acompanhe e gerencie os pedidos 📋</p>
+          </div>
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={toggleMute}
+            title={soundMuted ? "Ativar som" : "Silenciar"}
+            className={cn(soundMuted && "text-muted-foreground")}
+          >
+            {soundMuted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+          </Button>
         </div>
 
         <div className="flex gap-2 flex-wrap">
