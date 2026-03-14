@@ -136,7 +136,12 @@ export default function Mesas() {
   const handleEdit = async () => {
     if (!editTable || !editName.trim()) return;
     try {
-      await updateTable.mutateAsync({ id: editTable.id, name: editName.trim(), capacity: Number(editCapacity) || 4 });
+      await updateTable.mutateAsync({
+        id: editTable.id,
+        name: editName.trim(),
+        capacity: Number(editCapacity) || 4,
+        assigned_waiter_id: editWaiterId || null,
+      });
       toast.success("Mesa atualizada!");
       setEditTable(null);
     } catch { toast.error("Erro ao atualizar"); }
