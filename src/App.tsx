@@ -23,6 +23,7 @@ import Garcom from "./pages/Garcom";
 import MesaCliente from "./pages/MesaCliente";
 import PagamentoSucesso from "./pages/PagamentoSucesso";
 import PedidoConfirmado from "./pages/PedidoConfirmado";
+import Estoque from "./pages/Estoque";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
