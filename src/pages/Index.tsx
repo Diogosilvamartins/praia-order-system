@@ -36,6 +36,7 @@ const item = {
 
 export default function Dashboard() {
   const { orders, activeOrders, todayTotal, isLoading } = useOrders();
+  const { tables } = useTables();
   const [qrOpen, setQrOpen] = useState(false);
   const menuUrl = `${window.location.origin}/menu`;
 
@@ -43,7 +44,7 @@ export default function Dashboard() {
     { label: "Vendas Hoje", value: `R$ ${todayTotal.toFixed(2)}`, icon: DollarSign, accent: "bg-ocean/10 text-ocean" },
     { label: "Pedidos Ativos", value: activeOrders.length, icon: ShoppingBag, accent: "bg-coral/10 text-coral" },
     { label: "Total Pedidos", value: orders.length, icon: TrendingUp, accent: "bg-seafoam/10 text-foreground" },
-    { label: "Mesas/Guarda-Sóis", value: "12", icon: Users, accent: "bg-sun/10 text-foreground" },
+    { label: "Mesas", value: tables.length, icon: Users, accent: "bg-sun/10 text-foreground" },
   ];
 
   return (
