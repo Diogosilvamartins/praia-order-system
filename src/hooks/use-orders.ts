@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useEffect } from "react";
+import { useEffect, useRef, useCallback } from "react";
 
 export type DbOrder = {
   id: string;
@@ -39,6 +39,31 @@ export type DbOrderItem = {
 
 export function useOrders() {
   const queryClient = useQueryClient();
+  const knownOrderIds = useRef<Set<string>>(new Set());
+  const isInitialLoad = useRef(true);
+
+  const playNotificationSound = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const playTone = (freq: number, start: number, duration: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = "sine";
+        gain.gain.setValueAtTime(0.3, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + start + duration);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + duration);
+      };
+      playTone(880, 0, 0.15);
+      playTone(1100, 0.15, 0.15);
+      playTone(1320, 0.3, 0.25);
+    } catch (e) {
+      console.warn("Could not play notification sound", e);
+    }
+  }, []);
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ["orders"],
@@ -51,6 +76,24 @@ export function useOrders() {
       return data as DbOrder[];
     },
   });
+
+  // Track known order IDs and play sound on new ones
+  useEffect(() => {
+    if (isLoading) return;
+    const currentIds = new Set(orders.map((o) => o.id));
+    if (isInitialLoad.current) {
+      knownOrderIds.current = currentIds;
+      isInitialLoad.current = false;
+      return;
+    }
+    const hasNew = orders.some(
+      (o) => !knownOrderIds.current.has(o.id) && o.status === "novo"
+    );
+    if (hasNew) {
+      playNotificationSound();
+    }
+    knownOrderIds.current = currentIds;
+  }, [orders, isLoading, playNotificationSound]);
 
   // Realtime subscription
   useEffect(() => {
