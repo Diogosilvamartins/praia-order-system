@@ -117,12 +117,6 @@ export default function MenuPublico() {
           unit_price: c.price,
         })),
         order_type: orderType,
-        delivery_address: orderType === "delivery" ? deliveryAddress.trim() : undefined,
-        delivery_neighborhood: orderType === "delivery" ? deliveryNeighborhood.trim() : undefined,
-        delivery_reference: orderType === "delivery" ? deliveryReference.trim() : undefined,
-        delivery_fee: orderType === "delivery" ? deliveryFee : 0,
-        customer_name: customerName.trim() || undefined,
-        customer_phone: customerPhone.trim() || undefined,
       });
 
       // Send to WhatsApp
