@@ -2,19 +2,27 @@ import { NavLink as RouterNavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair, GlassWater, ChefHat, Truck, Package } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useUserRoles, AppRole } from "@/hooks/useUserRoles";
 
-const links = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/pdv", label: "PDV", icon: Monitor },
-  { to: "/mesas", label: "Mesas", icon: Armchair },
-  { to: "/cardapio", label: "Cardápio", icon: UtensilsCrossed },
-  { to: "/estoque", label: "Estoque", icon: Package },
-  { to: "/pedidos", label: "Pedidos", icon: ClipboardList },
-  { to: "/balcao", label: "Balcão", icon: GlassWater },
-  { to: "/cozinha", label: "Cozinha", icon: ChefHat },
-  { to: "/entregas", label: "Entregas", icon: Truck },
-  { to: "/usuarios", label: "Usuários", icon: Users },
-  { to: "/configuracoes", label: "Configurações", icon: Settings },
+type SidebarLink = {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  roles?: AppRole[]; // if undefined, admin only
+};
+
+const allLinks: SidebarLink[] = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, roles: ["admin"] },
+  { to: "/pdv", label: "PDV", icon: Monitor, roles: ["admin", "caixa"] },
+  { to: "/mesas", label: "Mesas", icon: Armchair, roles: ["admin", "garcom"] },
+  { to: "/cardapio", label: "Cardápio", icon: UtensilsCrossed, roles: ["admin", "garcom"] },
+  { to: "/estoque", label: "Estoque", icon: Package, roles: ["admin"] },
+  { to: "/pedidos", label: "Pedidos", icon: ClipboardList, roles: ["admin"] },
+  { to: "/balcao", label: "Balcão", icon: GlassWater, roles: ["admin"] },
+  { to: "/cozinha", label: "Cozinha", icon: ChefHat, roles: ["admin"] },
+  { to: "/entregas", label: "Entregas", icon: Truck, roles: ["admin"] },
+  { to: "/usuarios", label: "Usuários", icon: Users, roles: ["admin"] },
+  { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin"] },
 ];
 
 interface AppSidebarProps {
@@ -23,6 +31,12 @@ interface AppSidebarProps {
 
 export function AppSidebar({ onNavigate }: AppSidebarProps) {
   const { signOut, user } = useAuth();
+  const { roles, isAdmin } = useUserRoles();
+
+  const visibleLinks = allLinks.filter((link) => {
+    if (isAdmin) return true;
+    return link.roles?.some((r) => roles.includes(r));
+  });
 
   return (
     <aside className="h-full gradient-ocean flex flex-col">
@@ -35,7 +49,7 @@ export function AppSidebar({ onNavigate }: AppSidebarProps) {
       </div>
 
       <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
-        {links.map((link) => (
+        {visibleLinks.map((link) => (
           <RouterNavLink
             key={link.to}
             to={link.to}
