@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { useTables } from "@/hooks/use-tables";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders } from "@/hooks/use-orders";
+import { useAppSettings } from "@/hooks/use-app-settings";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import CloseTableDialog from "@/components/garcom/CloseTableDialog";
@@ -53,6 +54,7 @@ export default function Garcom() {
   const { tables, updateTable } = useTables();
   const { menuItems } = useMenuItems();
   const { addOrder, updateOrderStatus, orders } = useOrders({ muted: true });
+  const { getSetting } = useAppSettings();
 
   const [screen, setScreen] = useState<Screen>("tables");
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
@@ -64,17 +66,26 @@ export default function Garcom() {
   const [closeDialogTable, setCloseDialogTable] = useState<typeof tables[0] | null>(null);
 
   // Waiter calls state
-  type WaiterCall = { id: string; table_name: string; guest_name: string; created_at: string };
+  type WaiterCall = { id: string; table_name: string; guest_name: string; created_at: string; assigned_waiter_id: string | null };
   const [waiterCalls, setWaiterCalls] = useState<WaiterCall[]>([]);
+  const waiterCallMode = getSetting("waiter_call_mode") || "broadcast";
 
   const loadWaiterCalls = useCallback(async () => {
-    const { data } = await supabase
+    if (!user) return;
+    let query = supabase
       .from("waiter_calls")
-      .select("id, table_name, guest_name, created_at")
+      .select("id, table_name, guest_name, created_at, assigned_waiter_id")
       .eq("status", "pending")
       .order("created_at", { ascending: true });
+
+    // In assigned mode, show only calls for this waiter OR unassigned
+    if (waiterCallMode === "assigned") {
+      query = query.or(`assigned_waiter_id.eq.${user.id},assigned_waiter_id.is.null`);
+    }
+
+    const { data } = await query;
     if (data) setWaiterCalls(data);
-  }, []);
+  }, [user, waiterCallMode]);
 
   useEffect(() => {
     if (!user) return;

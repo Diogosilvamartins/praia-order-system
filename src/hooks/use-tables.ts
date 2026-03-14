@@ -8,6 +8,7 @@ export type DbTable = {
   capacity: number;
   status: string;
   current_order_id: string | null;
+  assigned_waiter_id: string | null;
   position_x: number;
   position_y: number;
   created_at: string;

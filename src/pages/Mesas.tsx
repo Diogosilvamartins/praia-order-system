@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useTables, DbTable } from "@/hooks/use-tables";
 import { useOrders } from "@/hooks/use-orders";
 import { useUserRoles } from "@/hooks/useUserRoles";
+import { useAppSettings } from "@/hooks/use-app-settings";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,6 +53,7 @@ export default function Mesas() {
   const { tables, isLoading, createTable, updateTable, deleteTable } = useTables();
   const { orders } = useOrders();
   const { isAdmin } = useUserRoles();
+  const { getSetting } = useAppSettings();
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editTable, setEditTable] = useState<DbTable | null>(null);
@@ -59,10 +62,33 @@ export default function Mesas() {
   const [newCapacity, setNewCapacity] = useState("4");
   const [editName, setEditName] = useState("");
   const [editCapacity, setEditCapacity] = useState("");
+  const [editWaiterId, setEditWaiterId] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>("all");
   const [bulkCount, setBulkCount] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);
   const [qrTable, setQrTable] = useState<DbTable | null>(null);
+
+  // Load waiters for assignment
+  type WaiterProfile = { id: string; full_name: string };
+  const [waiters, setWaiters] = useState<WaiterProfile[]>([]);
+  const waiterCallMode = getSetting("waiter_call_mode") || "broadcast";
+
+  useEffect(() => {
+    if (waiterCallMode !== "assigned") return;
+    (async () => {
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("user_id")
+        .eq("role", "garcom");
+      if (!roles || roles.length === 0) { setWaiters([]); return; }
+      const ids = roles.map((r) => r.user_id);
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, full_name")
+        .in("id", ids);
+      if (profiles) setWaiters(profiles);
+    })();
+  }, [waiterCallMode]);
 
   // Get active orders mapped by table name
   const activeOrdersByTable = orders
@@ -110,7 +136,12 @@ export default function Mesas() {
   const handleEdit = async () => {
     if (!editTable || !editName.trim()) return;
     try {
-      await updateTable.mutateAsync({ id: editTable.id, name: editName.trim(), capacity: Number(editCapacity) || 4 });
+      await updateTable.mutateAsync({
+        id: editTable.id,
+        name: editName.trim(),
+        capacity: Number(editCapacity) || 4,
+        assigned_waiter_id: editWaiterId || null,
+      });
       toast.success("Mesa atualizada!");
       setEditTable(null);
     } catch { toast.error("Erro ao atualizar"); }
@@ -341,6 +372,7 @@ export default function Mesas() {
                             setEditTable(table);
                             setEditName(table.name);
                             setEditCapacity(String(table.capacity));
+                            setEditWaiterId(table.assigned_waiter_id || null);
                           }}
                         >
                           <Pencil className="h-3 w-3" />
@@ -377,6 +409,22 @@ export default function Mesas() {
                 <Label>Capacidade</Label>
                 <Input type="number" min="1" max="50" value={editCapacity} onChange={(e) => setEditCapacity(e.target.value)} />
               </div>
+              {waiterCallMode === "assigned" && (
+                <div className="space-y-2">
+                  <Label>Garçom Responsável</Label>
+                  <select
+                    value={editWaiterId || ""}
+                    onChange={(e) => setEditWaiterId(e.target.value || null)}
+                    className="w-full px-3 py-2 rounded-xl bg-background border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  >
+                    <option value="">Nenhum (broadcast)</option>
+                    {waiters.map((w) => (
+                      <option key={w.id} value={w.id}>{w.full_name || "Sem nome"}</option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-muted-foreground">Se nenhum for atribuído, o chamado vai para todos.</p>
+                </div>
+              )}
               <Button onClick={handleEdit} disabled={updateTable.isPending} className="w-full">
                 {updateTable.isPending ? "Salvando..." : "Salvar"}
               </Button>

@@ -4,7 +4,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Save, MessageCircle, Truck, Store, QrCode, Copy, Check } from "lucide-react";
+import { Save, MessageCircle, Truck, Store, QrCode, Copy, Check, Bell } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
 export default function Configuracoes() {
@@ -14,6 +14,7 @@ export default function Configuracoes() {
   const [storeName, setStoreName] = useState("");
   const [cnpj, setCnpj] = useState("");
   const [copied, setCopied] = useState(false);
+  const [waiterCallMode, setWaiterCallMode] = useState("broadcast");
 
   const garcomUrl = `${window.location.origin}/garcom`;
 
@@ -32,7 +33,9 @@ export default function Configuracoes() {
     if (savedStore) setStoreName(savedStore);
     const savedCnpj = getSetting("store_cnpj");
     if (savedCnpj) setCnpj(savedCnpj);
-  }, [getSetting("whatsapp_number"), getSetting("delivery_fee"), getSetting("store_name"), getSetting("store_cnpj")]);
+    const savedMode = getSetting("waiter_call_mode");
+    if (savedMode) setWaiterCallMode(savedMode);
+  }, [getSetting("whatsapp_number"), getSetting("delivery_fee"), getSetting("store_name"), getSetting("store_cnpj"), getSetting("waiter_call_mode")]);
 
   const handleSaveWhatsApp = async () => {
     const cleaned = whatsapp.replace(/\D/g, "");
@@ -227,6 +230,63 @@ export default function Configuracoes() {
             />
           </div>
           <Button onClick={handleSaveDeliveryFee} disabled={updateSetting.isPending || isLoading} className="gap-2">
+            <Save className="h-4 w-4" /> Salvar
+          </Button>
+        </div>
+
+        {/* Waiter Call Mode */}
+        <div className="glass rounded-xl p-6 max-w-lg space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-lg bg-primary/10">
+              <Bell className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h2 className="font-semibold text-foreground">Chamado de Garçom</h2>
+              <p className="text-sm text-muted-foreground">Como os chamados são direcionados</p>
+            </div>
+          </div>
+          <div className="space-y-3">
+            <label className="flex items-start gap-3 p-3 rounded-xl border border-border cursor-pointer hover:bg-muted/50 transition">
+              <input
+                type="radio"
+                name="waiterCallMode"
+                value="broadcast"
+                checked={waiterCallMode === "broadcast"}
+                onChange={() => setWaiterCallMode("broadcast")}
+                className="mt-1"
+              />
+              <div>
+                <p className="text-sm font-medium text-foreground">Broadcast (todos)</p>
+                <p className="text-xs text-muted-foreground">O chamado aparece para todos os garçons online. Qualquer um pode atender.</p>
+              </div>
+            </label>
+            <label className="flex items-start gap-3 p-3 rounded-xl border border-border cursor-pointer hover:bg-muted/50 transition">
+              <input
+                type="radio"
+                name="waiterCallMode"
+                value="assigned"
+                checked={waiterCallMode === "assigned"}
+                onChange={() => setWaiterCallMode("assigned")}
+                className="mt-1"
+              />
+              <div>
+                <p className="text-sm font-medium text-foreground">Garçom responsável</p>
+                <p className="text-xs text-muted-foreground">O chamado vai para o garçom atribuído à mesa. Se não houver, vai para todos.</p>
+              </div>
+            </label>
+          </div>
+          <Button
+            onClick={async () => {
+              try {
+                await updateSetting.mutateAsync({ key: "waiter_call_mode", value: waiterCallMode });
+                toast.success("Modo de chamado atualizado!");
+              } catch {
+                toast.error("Erro ao salvar configuração");
+              }
+            }}
+            disabled={updateSetting.isPending || isLoading}
+            className="gap-2"
+          >
             <Save className="h-4 w-4" /> Salvar
           </Button>
         </div>
