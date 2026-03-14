@@ -179,6 +179,16 @@ export function PDVSaleScreen() {
         storeCnpj: getSetting("store_cnpj") || undefined,
       });
 
+      // Update table status to occupied if a registered table was selected
+      const selectedTable = tables.find((t) => t.name === tableName.trim());
+      if (selectedTable) {
+        await updateTable.mutateAsync({
+          id: selectedTable.id,
+          status: "occupied",
+          current_order_id: newOrder.id,
+        });
+      }
+
       if (paymentMethod === "dinheiro" && change > 0) {
         toast.success(`Venda finalizada! Troco: R$ ${change.toFixed(2)}`);
       } else {
