@@ -24,10 +24,11 @@ serve(async (req) => {
       apiVersion: "2025-08-27.basil",
     });
 
-    const supabaseAdmin = createClient(
-      Deno.env.get("SUPABASE_URL") ?? "",
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    );
+    // Supabase admin client available if needed
+    // const supabaseAdmin = createClient(
+    //   Deno.env.get("SUPABASE_URL") ?? "",
+    //   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    // );
 
     // Build line items with price_data (dynamic menu items)
     const lineItems = items.map((item: { name: string; price: number; quantity: number }) => ({
