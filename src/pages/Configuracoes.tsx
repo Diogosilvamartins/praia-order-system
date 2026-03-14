@@ -293,6 +293,93 @@ export default function Configuracoes() {
             <Save className="h-4 w-4" /> Salvar
           </Button>
         </div>
+
+        {/* Stripe */}
+        <div className="glass rounded-xl p-6 max-w-lg space-y-5">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-lg bg-[#635BFF]/10">
+              <CreditCard className="h-5 w-5 text-[#635BFF]" />
+            </div>
+            <div>
+              <h2 className="font-semibold text-foreground">Pagamento Online (Stripe)</h2>
+              <p className="text-sm text-muted-foreground">Configure o webhook para receber confirmações de pagamento</p>
+            </div>
+          </div>
+
+          <div className="bg-secondary/50 rounded-xl p-4 space-y-2">
+            <p className="text-sm font-medium text-foreground">URL do Webhook</p>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                value={`https://ypkastyxedywwktzobwk.supabase.co/functions/v1/stripe-webhook`}
+                readOnly
+                className={cn(inputClass, "font-mono text-xs")}
+              />
+              <Button
+                variant="outline"
+                size="icon"
+                className="shrink-0"
+                onClick={() => {
+                  navigator.clipboard.writeText("https://ypkastyxedywwktzobwk.supabase.co/functions/v1/stripe-webhook");
+                  toast.success("URL copiada!");
+                }}
+              >
+                <Copy className="h-4 w-4" />
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Cole esta URL no <a href="https://dashboard.stripe.com/test/webhooks" target="_blank" rel="noopener noreferrer" className="text-primary underline">painel do Stripe → Webhooks</a>.
+              Eventos: <code className="bg-background px-1 rounded text-xs">checkout.session.completed</code> e <code className="bg-background px-1 rounded text-xs">checkout.session.async_payment_succeeded</code>
+            </p>
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-foreground">Webhook Signing Secret</label>
+            <input
+              type="password"
+              value={stripeWebhookSecret}
+              onChange={(e) => setStripeWebhookSecret(e.target.value)}
+              placeholder="whsec_..."
+              maxLength={200}
+              className={cn(inputClass, "font-mono")}
+            />
+            <p className="text-xs text-muted-foreground mt-1.5">
+              Encontre em Stripe → Webhooks → Signing secret. {getSetting("stripe_webhook_secret_masked") && "✅ Já configurado"}
+            </p>
+          </div>
+
+          <Button
+            onClick={async () => {
+              const secret = stripeWebhookSecret.trim();
+              if (!secret || !secret.startsWith("whsec_")) {
+                toast.error("Secret inválido. Deve começar com 'whsec_'");
+                return;
+              }
+              try {
+                // Save masked version to app_settings for UI indicator
+                await updateSetting.mutateAsync({
+                  key: "stripe_webhook_secret_masked",
+                  value: `${secret.slice(0, 10)}...${secret.slice(-4)}`,
+                });
+
+                // Save actual secret via edge function
+                const { error } = await (await import("@/integrations/supabase/client")).supabase.functions.invoke("save-stripe-secret", {
+                  body: { secret },
+                });
+                if (error) throw error;
+
+                setStripeWebhookSecret("");
+                toast.success("Webhook secret salvo com segurança!");
+              } catch {
+                toast.error("Erro ao salvar webhook secret");
+              }
+            }}
+            disabled={updateSetting.isPending || isLoading || !stripeWebhookSecret.trim()}
+            className="gap-2"
+          >
+            <Save className="h-4 w-4" /> Salvar Secret
+          </Button>
+        </div>
       </motion.div>
     </AppLayout>
   );
