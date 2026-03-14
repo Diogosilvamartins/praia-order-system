@@ -40,7 +40,7 @@ export default function Rastreio() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusChanged, setStatusChanged] = useState(false);
-  const prevStatus = useRef<OrderStatus | null>(null);
+  
   const { toast } = useToast();
 
   const fetchOrder = async () => {
