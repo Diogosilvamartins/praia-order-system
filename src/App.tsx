@@ -13,6 +13,7 @@ import Configuracoes from "./pages/Configuracoes";
 import Rastreio from "./pages/Rastreio";
 import Login from "./pages/Login";
 import Usuarios from "./pages/Usuarios";
+import PDV from "./pages/PDV";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
