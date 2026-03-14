@@ -4,6 +4,7 @@ import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders } from "@/hooks/use-orders";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import CloseTableDialog from "@/components/garcom/CloseTableDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +50,7 @@ export default function Garcom() {
   const { user, signOut } = useAuth();
   const { tables, updateTable } = useTables();
   const { menuItems } = useMenuItems();
-  const { addOrder, updateOrderStatus } = useOrders();
+  const { addOrder, updateOrderStatus, orders } = useOrders({ muted: true });
 
   const [screen, setScreen] = useState<Screen>("tables");
   const [selectedTableId, setSelectedTableId] = useState<string | null>(null);
@@ -58,7 +59,14 @@ export default function Garcom() {
   const [selectedCategory, setSelectedCategory] = useState("todos");
   const [sending, setSending] = useState(false);
   const [closingTableId, setClosingTableId] = useState<string | null>(null);
+  const [closeDialogTable, setCloseDialogTable] = useState<typeof tables[0] | null>(null);
 
+  // Map order by id for quick lookup
+  const ordersByTableOrderId = useMemo(() => {
+    const map = new Map<string, typeof orders[0]>();
+    orders.forEach((o) => map.set(o.id, o));
+    return map;
+  }, [orders]);
   const selectedTable = tables.find((t) => t.id === selectedTableId);
 
   const availableItems = useMemo(
@@ -154,24 +162,30 @@ export default function Garcom() {
     }
   };
 
-  const handleCloseTable = async (e: React.MouseEvent, table: typeof tables[0]) => {
+  const handleOpenCloseDialog = (e: React.MouseEvent, table: typeof tables[0]) => {
     e.stopPropagation();
     if (!table.current_order_id) {
       toast.error("Nenhum pedido vinculado a esta mesa");
       return;
     }
-    setClosingTableId(table.id);
+    setCloseDialogTable(table);
+  };
+
+  const handleConfirmClose = async () => {
+    if (!closeDialogTable || !closeDialogTable.current_order_id) return;
+    setClosingTableId(closeDialogTable.id);
     try {
       await updateOrderStatus.mutateAsync({
-        orderId: table.current_order_id,
+        orderId: closeDialogTable.current_order_id,
         status: "entregue",
       });
       await updateTable.mutateAsync({
-        id: table.id,
+        id: closeDialogTable.id,
         status: "free",
         current_order_id: null,
       });
-      toast.success(`${table.name} encerrada! ✅`);
+      toast.success(`${closeDialogTable.name} encerrada! ✅`);
+      setCloseDialogTable(null);
     } catch {
       toast.error("Erro ao encerrar mesa");
     } finally {
@@ -309,36 +323,45 @@ export default function Garcom() {
                 Mesas Ocupadas ({occupiedTables.length})
               </h2>
               <div className="grid grid-cols-3 gap-3">
-                {occupiedTables.map((t) => (
-                  <div
-                    key={t.id}
-                    className="relative flex flex-col items-center justify-center p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 active:scale-95 transition-transform"
-                  >
-                    <button
-                      onClick={() => openTable(t.id)}
-                      className="flex flex-col items-center w-full"
+                {occupiedTables.map((t) => {
+                  const tableOrder = t.current_order_id ? ordersByTableOrderId.get(t.current_order_id) : undefined;
+                  const orderTotal = tableOrder ? Number(tableOrder.total) : 0;
+                  return (
+                    <div
+                      key={t.id}
+                      className="relative flex flex-col items-center justify-center p-4 rounded-2xl bg-amber-50 border-2 border-amber-200 active:scale-95 transition-transform"
                     >
-                      <Armchair className="h-6 w-6 text-amber-600 mb-1" />
-                      <span className="text-sm font-bold text-amber-800">
-                        {t.name}
-                      </span>
-                      <Badge
-                        variant="secondary"
-                        className="text-[10px] mt-1 bg-amber-200 text-amber-800"
+                      <button
+                        onClick={() => openTable(t.id)}
+                        className="flex flex-col items-center w-full"
                       >
-                        Ocupada
-                      </Badge>
-                    </button>
-                    <button
-                      onClick={(e) => handleCloseTable(e, t)}
-                      disabled={closingTableId === t.id}
-                      className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-destructive/10 hover:bg-destructive/20 text-destructive transition-colors disabled:opacity-50"
-                      title="Encerrar conta"
-                    >
-                      <Receipt className="h-4 w-4" />
-                    </button>
-                  </div>
-                ))}
+                        <Armchair className="h-6 w-6 text-amber-600 mb-1" />
+                        <span className="text-sm font-bold text-amber-800">
+                          {t.name}
+                        </span>
+                        {orderTotal > 0 && (
+                          <span className="text-xs font-semibold text-primary mt-0.5">
+                            R$ {orderTotal.toFixed(2)}
+                          </span>
+                        )}
+                        <Badge
+                          variant="secondary"
+                          className="text-[10px] mt-1 bg-amber-200 text-amber-800"
+                        >
+                          Ocupada
+                        </Badge>
+                      </button>
+                      <button
+                        onClick={(e) => handleOpenCloseDialog(e, t)}
+                        disabled={closingTableId === t.id}
+                        className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-destructive/10 hover:bg-destructive/20 text-destructive transition-colors disabled:opacity-50"
+                        title="Encerrar conta"
+                      >
+                        <Receipt className="h-4 w-4" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -374,6 +397,17 @@ export default function Garcom() {
             </p>
           )}
         </div>
+
+        {/* Close table dialog */}
+        {closeDialogTable && (
+          <CloseTableDialog
+            table={closeDialogTable}
+            order={closeDialogTable.current_order_id ? ordersByTableOrderId.get(closeDialogTable.current_order_id) : undefined}
+            onClose={() => setCloseDialogTable(null)}
+            onConfirm={handleConfirmClose}
+            loading={closingTableId === closeDialogTable.id}
+          />
+        )}
       </div>
     );
   }
