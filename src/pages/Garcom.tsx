@@ -660,17 +660,32 @@ export default function Garcom() {
                 🔴 Conta Pedida ({billRequestedTables.length})
               </h2>
               <div className="grid grid-cols-3 gap-3">
-                {billRequestedTables.map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => openTableDetail(t.id)}
-                    className="flex flex-col items-center justify-center p-4 rounded-2xl bg-destructive/10 border-2 border-destructive/30 active:scale-95 transition-transform"
-                  >
-                    <Receipt className="h-6 w-6 text-destructive mb-1" />
-                    <span className="text-sm font-bold text-foreground">{t.name}</span>
-                    <span className="text-xs text-destructive">Conta pedida</span>
-                  </button>
-                ))}
+                {billRequestedTables.map((t) => {
+                  const hasCall = tablesWithCalls.has(t.name);
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => openTableDetail(t.id)}
+                      className={cn(
+                        "relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 active:scale-95 transition-transform",
+                        hasCall
+                          ? "bg-destructive/10 border-destructive animate-pulse shadow-[0_0_15px_rgba(239,68,68,0.4)]"
+                          : "bg-destructive/10 border-destructive/30"
+                      )}
+                    >
+                      {hasCall && (
+                        <div className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-1 animate-bounce">
+                          <Bell className="h-3 w-3" />
+                        </div>
+                      )}
+                      <Receipt className="h-6 w-6 text-destructive mb-1" />
+                      <span className="text-sm font-bold text-foreground">{t.name}</span>
+                      <span className="text-xs text-destructive">
+                        {hasCall ? "🔔 Chamando!" : "Conta pedida"}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
