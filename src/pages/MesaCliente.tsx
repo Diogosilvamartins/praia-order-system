@@ -20,7 +20,7 @@ import {
   Receipt,
   X,
   Bell,
-  Check,
+  
   LogOut,
   ClipboardList,
   UtensilsCrossed,
