@@ -249,6 +249,16 @@ export default function Garcom() {
     setScreen("table-detail");
   };
 
+  const handleOpenOrdersShortcut = (
+    tableId: string,
+    event?: React.MouseEvent | React.KeyboardEvent
+  ) => {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    openTableOrders(tableId);
+  };
 
   const addToCart = (item: DbMenuItem) => {
     setCart((prev) => {
