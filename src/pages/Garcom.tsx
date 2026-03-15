@@ -753,12 +753,18 @@ export default function Garcom() {
               <div className="grid grid-cols-3 gap-3">
                 {billRequestedTables.map((t) => {
                   const hasCall = tablesWithCalls.has(t.name);
+                  const billTableOrders = orders.filter(
+                    (o) => o.table_name === t.name && o.status !== "cancelado" && o.status !== "entregue"
+                  );
+                  const billItems = billTableOrders.flatMap((o) =>
+                    (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item" }))
+                  );
                   return (
                     <button
                       key={t.id}
                       onClick={() => openTableDetail(t.id)}
                       className={cn(
-                        "relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 active:scale-95 transition-transform",
+                        "relative flex flex-col items-center p-3 rounded-2xl border-2 active:scale-95 transition-transform",
                         hasCall
                           ? "bg-destructive/10 border-destructive animate-pulse shadow-[0_0_15px_rgba(239,68,68,0.4)]"
                           : "bg-destructive/10 border-destructive/30"
@@ -781,11 +787,20 @@ export default function Garcom() {
                           <Bell className="h-4 w-4" />
                         </div>
                       )}
-                      <Receipt className="h-6 w-6 text-destructive mb-1" />
+                      <Receipt className="h-5 w-5 text-destructive mb-1" />
                       <span className="text-sm font-bold text-foreground">{t.name}</span>
                       <span className="text-xs text-destructive">
                         {hasCall ? "🔔 Chamando!" : "Conta pedida"}
                       </span>
+                      {billItems.length > 0 && (
+                        <div className="w-full mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin">
+                          {billItems.map((item) => (
+                            <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                              {item.qty}x {item.name}
+                            </p>
+                          ))}
+                        </div>
+                      )}
                     </button>
                   );
                 })}
