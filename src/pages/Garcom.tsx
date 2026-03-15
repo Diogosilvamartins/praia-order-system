@@ -728,10 +728,10 @@ export default function Garcom() {
                 {freeTables.map((t) => {
                   const hasCall = tablesWithCalls.has(t.name);
                   const freeTableOrders = orders.filter(
-                    (o) => o.table_name === t.name && o.status !== "cancelado" && o.status !== "entregue"
+                    (o) => doesOrderBelongToTable(o, t) && o.status !== "cancelado" && o.status !== "entregue"
                   );
                   const freeItems = freeTableOrders.flatMap((o) =>
-                    (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item" }))
+                    (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item", isReady: o.status === "pronto" }))
                   );
                   return (
                     <button
