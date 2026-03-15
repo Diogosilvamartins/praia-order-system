@@ -150,16 +150,18 @@ export default function Garcom() {
   // Track ready orders and show alerts
   useEffect(() => {
     if (!user) return;
+
     const myTables = tables.filter((t) => t.assigned_waiter_id === user.id);
     const myTableNames = new Set(myTables.map((t) => t.name));
+    const shouldFallbackToAllTables = myTables.length === 0;
 
     const readyOrders = orders.filter(
-      (o) => o.status === "pronto" && myTableNames.has(o.table_name)
+      (o) => o.status === "pronto" && (shouldFallbackToAllTables || myTableNames.has(o.table_name))
     );
 
     const newReady = readyOrders.filter((o) => !knownReadyOrderIds.current.has(o.id));
     if (newReady.length > 0) {
-      playReadySound();
+      void playReadySound();
       newReady.forEach((o) => {
         toast.success(`🍽️ Pedido #${o.order_number} PRONTO! (${o.table_name})`, { duration: 8000 });
       });

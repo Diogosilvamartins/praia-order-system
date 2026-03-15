@@ -35,13 +35,18 @@ export default function Pedidos() {
   const { ingredients } = useIngredients();
   const [filter, setFilter] = useState<StatusKey | "todos">("todos");
   const [alertDismissed, setAlertDismissed] = useState(false);
-  const knownReadyIds = useRef<Set<string>>(new Set());
-  const isFirstLoad = useRef(true);
+  const readyEventKeys = useRef<Set<string>>(new Set());
 
-  // Notify garçom when orders become "pronto"
-  const playReadyBeep = useCallback(() => {
+  const playReadyBeep = useCallback(async () => {
     try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      const ctx = new AudioContextClass();
+      if (ctx.state === "suspended") {
+        await ctx.resume();
+      }
+
       const playTone = (freq: number, start: number, dur: number) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -54,33 +59,56 @@ export default function Pedidos() {
         osc.start(ctx.currentTime + start);
         osc.stop(ctx.currentTime + start + dur);
       };
+
       playTone(523, 0, 0.15);
       playTone(659, 0.15, 0.15);
       playTone(784, 0.3, 0.25);
-    } catch {}
+    } catch (error) {
+      console.warn("Falha ao tocar beep de pedido pronto", error);
+    }
   }, []);
 
   useEffect(() => {
-    if (isLoading) return;
-    const readyOrders = orders.filter((o) => o.status === "pronto");
-    const readyIds = new Set(readyOrders.map((o) => o.id));
+    const channel = supabase
+      .channel("pedidos-ready-alerts")
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "orders" },
+        (payload) => {
+          const previousOrder = payload.old as { status?: string };
+          const updatedOrder = payload.new as {
+            id: string;
+            updated_at?: string;
+            status?: string;
+            order_number?: number;
+            table_name?: string;
+          };
 
-    if (isFirstLoad.current) {
-      knownReadyIds.current = readyIds;
-      isFirstLoad.current = false;
-      return;
-    }
+          if (updatedOrder.status !== "pronto" || previousOrder.status === "pronto") return;
 
-    const newReady = readyOrders.filter((o) => !knownReadyIds.current.has(o.id));
-    if (newReady.length > 0) {
-      playReadyBeep();
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-      newReady.forEach((o) => {
-        sonnerToast.success(`🍽️ Pedido #${o.order_number} PRONTO! (${o.table_name})`, { duration: 8000 });
-      });
-    }
-    knownReadyIds.current = readyIds;
-  }, [orders, isLoading, soundMuted, playReadyBeep]);
+          const eventKey = `${updatedOrder.id}:${updatedOrder.updated_at ?? "no-updated-at"}`;
+          if (readyEventKeys.current.has(eventKey)) return;
+
+          readyEventKeys.current.add(eventKey);
+          if (readyEventKeys.current.size > 80) {
+            const firstKey = readyEventKeys.current.values().next().value;
+            if (firstKey) readyEventKeys.current.delete(firstKey);
+          }
+
+          void playReadyBeep();
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          sonnerToast.success(
+            `🍽️ Pedido #${updatedOrder.order_number ?? "-"} PRONTO! (${updatedOrder.table_name ?? "Mesa"})`,
+            { duration: 8000 }
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [playReadyBeep]);
 
   const criticalIngredients = ingredients.filter((i) => i.stock_quantity <= 0);
   const lowIngredients = ingredients.filter((i) => i.stock_quantity > 0 && i.stock_quantity <= i.min_stock);
