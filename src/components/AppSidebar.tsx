@@ -14,7 +14,7 @@ type SidebarLink = {
 const allLinks: SidebarLink[] = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, roles: ["admin"] },
   { to: "/pdv", label: "PDV", icon: Monitor, roles: ["admin", "caixa"] },
-  { to: "/mesas", label: "Mesas", icon: Armchair, roles: ["admin", "garcom"] },
+  { to: "/mesas", label: "Mesas", icon: Armchair, roles: ["admin"] },
   { to: "/cardapio", label: "Cardápio", icon: UtensilsCrossed, roles: ["admin"] },
   { to: "/estoque", label: "Estoque", icon: Package, roles: ["admin"] },
   { to: "/pedidos", label: "Pedidos", icon: ClipboardList, roles: ["admin", "garcom"] },

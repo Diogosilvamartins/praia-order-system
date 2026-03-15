@@ -11,7 +11,7 @@ const roleRoutes: Record<string, string[]> = {
 
 function getDefaultRoute(roles: string[]): string {
   if (roles.includes("admin")) return "/";
-  if (roles.includes("garcom")) return "/mesas";
+  if (roles.includes("garcom")) return "/garcom";
   if (roles.includes("caixa")) return "/pdv";
   return "/";
 }
