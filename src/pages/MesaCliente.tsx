@@ -604,7 +604,7 @@ export default function MesaCliente() {
                   🍽️ Pedido #{readyAlert.orderNumber} está PRONTO!
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Retire seu pedido no balcão
+                  Aguarde, o garçom trará seu pedido
                 </p>
               </div>
               <button
