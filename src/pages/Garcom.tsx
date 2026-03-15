@@ -239,6 +239,13 @@ export default function Garcom() {
 
   const openTableDetail = (tableId: string) => {
     setSelectedTableId(tableId);
+    setShowOrders(false);
+    setScreen("table-detail");
+  };
+
+  const openTableOrders = (tableId: string) => {
+    setSelectedTableId(tableId);
+    setShowOrders(true);
     setScreen("table-detail");
   };
 
@@ -549,7 +556,7 @@ export default function Garcom() {
                   return (
                     <button
                       key={t.id}
-                      onClick={() => openTableDetail(t.id)}
+                      onClick={() => (allItems.length > 0 ? openTableOrders(t.id) : openTableDetail(t.id))}
                       className={cn(
                         "relative flex flex-col items-center p-3 rounded-2xl border-2 active:scale-95 transition-transform",
                         hasCall
@@ -644,7 +651,7 @@ export default function Garcom() {
                   return (
                     <button
                       key={t.id}
-                      onClick={() => openTableDetail(t.id)}
+                      onClick={() => (freeItems.length > 0 ? openTableOrders(t.id) : openTableDetail(t.id))}
                       className={cn(
                         "relative flex flex-col items-center p-3 rounded-2xl border-2 active:scale-95 transition-transform",
                         hasCall
@@ -716,7 +723,7 @@ export default function Garcom() {
                   return (
                     <button
                       key={t.id}
-                      onClick={() => openTableDetail(t.id)}
+                      onClick={() => (resItems.length > 0 ? openTableOrders(t.id) : openTableDetail(t.id))}
                       className={cn(
                         "relative flex flex-col items-center p-3 rounded-2xl border-2 active:scale-95 transition-transform",
                         hasCall
@@ -786,7 +793,7 @@ export default function Garcom() {
                   return (
                     <button
                       key={t.id}
-                      onClick={() => openTableDetail(t.id)}
+                      onClick={() => (billItems.length > 0 ? openTableOrders(t.id) : openTableDetail(t.id))}
                       className={cn(
                         "relative flex flex-col items-center p-3 rounded-2xl border-2 active:scale-95 transition-transform",
                         hasCall
