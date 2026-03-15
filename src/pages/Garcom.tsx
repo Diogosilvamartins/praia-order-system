@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useTables } from "@/hooks/use-tables";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
-import { useOrders } from "@/hooks/use-orders";
+import { useOrders, DbOrder } from "@/hooks/use-orders";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
