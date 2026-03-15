@@ -430,6 +430,7 @@ export default function Garcom() {
     const billRequestedTables = tables.filter(
       (t) => t.status === "bill_requested" && t.assigned_waiter_id !== user.id
     );
+    const tablesWithCalls = new Set(waiterCalls.map((c) => c.table_name));
 
     return (
       <div className="min-h-screen bg-background">
