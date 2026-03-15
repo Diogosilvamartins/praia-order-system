@@ -190,6 +190,12 @@ export default function Garcom() {
     toast.success("Chamado atendido ✅");
   };
 
+  const dismissCallByTable = async (tableName: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const call = waiterCalls.find((c) => c.table_name === tableName);
+    if (call) await handleDismissCall(call.id);
+  };
+
   const dismissReadyAlert = (orderId: string) => {
     setReadyAlerts((prev) => prev.filter((a) => a.orderId !== orderId));
   };
