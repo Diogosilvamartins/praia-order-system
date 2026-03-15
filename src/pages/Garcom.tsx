@@ -828,10 +828,10 @@ export default function Garcom() {
                 {reservedTables.map((t) => {
                   const hasCall = tablesWithCalls.has(t.name);
                   const resTableOrders = orders.filter(
-                    (o) => o.table_name === t.name && o.status !== "cancelado" && o.status !== "entregue"
+                    (o) => doesOrderBelongToTable(o, t) && o.status !== "cancelado" && o.status !== "entregue"
                   );
                   const resItems = resTableOrders.flatMap((o) =>
-                    (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item" }))
+                    (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item", isReady: o.status === "pronto" }))
                   );
                   return (
                     <button
