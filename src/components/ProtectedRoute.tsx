@@ -6,7 +6,7 @@ import { useUserRoles } from "@/hooks/useUserRoles";
 const roleRoutes: Record<string, string[]> = {
   admin: ["*"], // admin can access everything
   caixa: ["/pdv"],
-  garcom: ["/mesas", "/pedidos", "/garcom"],
+  garcom: ["/garcom"],
 };
 
 function getDefaultRoute(roles: string[]): string {
