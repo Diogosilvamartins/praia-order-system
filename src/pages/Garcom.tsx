@@ -381,11 +381,17 @@ export default function Garcom() {
   };
 
   const handleOpenCloseDialog = (table: typeof tables[0]) => {
-    if (!table.current_order_id) {
+    // Find active orders for this table (by current_order_id or by name)
+    const activeOrder = table.current_order_id
+      ? orders.find((o) => o.id === table.current_order_id)
+      : orders.find((o) => doesOrderBelongToTable(o, table) && o.status !== "cancelado" && o.status !== "entregue");
+    
+    if (!activeOrder) {
       toast.error("Nenhum pedido vinculado a esta mesa");
       return;
     }
-    setCloseDialogTable(table);
+    // Ensure the table object passed has the order id for the dialog
+    setCloseDialogTable({ ...table, current_order_id: activeOrder.id });
   };
 
   const ordersByTableOrderId = useMemo(() => {
@@ -1232,24 +1238,30 @@ export default function Garcom() {
             </button>
 
             {/* Conta */}
-            <button
-              onClick={() => handleOpenCloseDialog(selectedTable)}
-              disabled={!isMyTable || !selectedTable.current_order_id}
-              className={cn(
-                "flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-transform border-2 min-h-24",
-                !isMyTable || !selectedTable.current_order_id
-                  ? "bg-secondary/40 border-border cursor-not-allowed"
-                  : "bg-destructive/10 border-destructive/30 active:scale-95"
-              )}
-            >
-              <div className={cn(
-                "h-10 w-10 rounded-full flex items-center justify-center",
-                !isMyTable || !selectedTable.current_order_id ? "bg-secondary" : "bg-destructive/20"
-              )}>
-                <Receipt className={cn("h-5 w-5", !isMyTable || !selectedTable.current_order_id ? "text-muted-foreground" : "text-destructive")} />
-              </div>
-              <span className={cn("text-[11px] font-semibold text-center leading-tight", !isMyTable || !selectedTable.current_order_id ? "text-muted-foreground" : "text-destructive")}>Conta</span>
-            </button>
+            {(() => {
+              const hasActiveOrder = !!selectedTable.current_order_id || activeTableOrders.length > 0;
+              const contaDisabled = !isMyTable || !hasActiveOrder;
+              return (
+                <button
+                  onClick={() => handleOpenCloseDialog(selectedTable)}
+                  disabled={contaDisabled}
+                  className={cn(
+                    "flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-transform border-2 min-h-24",
+                    contaDisabled
+                      ? "bg-secondary/40 border-border cursor-not-allowed"
+                      : "bg-destructive/10 border-destructive/30 active:scale-95"
+                  )}
+                >
+                  <div className={cn(
+                    "h-10 w-10 rounded-full flex items-center justify-center",
+                    contaDisabled ? "bg-secondary" : "bg-destructive/20"
+                  )}>
+                    <Receipt className={cn("h-5 w-5", contaDisabled ? "text-muted-foreground" : "text-destructive")} />
+                  </div>
+                  <span className={cn("text-[11px] font-semibold text-center leading-tight", contaDisabled ? "text-muted-foreground" : "text-destructive")}>Conta</span>
+                </button>
+              );
+            })()}
           </div>
 
           {/* Novo Pedido & Ver Pedidos */}
