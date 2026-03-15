@@ -786,8 +786,8 @@ export default function Garcom() {
             </div>
           )}
 
-          {/* Action icons grid - always show all 5 */}
-          <div className="grid grid-cols-5 gap-2">
+          {/* Action icons grid */}
+          <div className="grid grid-cols-3 gap-2">
             {/* Ocupar */}
             <button
               onClick={handleAssignTable}
