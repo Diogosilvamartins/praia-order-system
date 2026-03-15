@@ -127,11 +127,14 @@ export default function MesaCliente() {
     if (!tableId) return;
     supabase
       .from("tables")
-      .select("name")
+      .select("name, status")
       .eq("id", tableId)
       .single()
       .then(({ data }) => {
-        if (data) setTableName(data.name);
+        if (data) {
+          setTableName(data.name);
+          setTableStatus(data.status);
+        }
       });
   }, [tableId]);
 
