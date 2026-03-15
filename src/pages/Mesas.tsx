@@ -339,8 +339,14 @@ export default function Mesas() {
             {filteredTables.map((table) => {
               const sc = statusConfig[table.status] || statusConfig.free;
               const StatusIcon = sc.icon;
-              const activeOrder = activeOrdersByTable[table.name];
-              const hasCall = tablesWithCalls.has(table.name);
+              const tableActiveOrders = activeOrdersByTable[table.name] || [];
+              const allItems = tableActiveOrders.flatMap((o) =>
+                (o.order_items || []).map((oi) => ({
+                  id: oi.id,
+                  qty: oi.quantity,
+                  name: oi.menu_items?.name || "Item",
+                }))
+              );
 
               return (
                 <motion.div
