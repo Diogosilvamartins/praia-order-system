@@ -166,7 +166,7 @@ export default function Mesas() {
   );
 
   const activeOrders = orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
-  const billableOrders = orders.filter((o) => o.status !== "cancelado" && !o.payment_method);
+  const billableOrders = orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
 
   const ordersById = useMemo(() => {
     const map = new Map<string, (typeof orders)[number]>();
