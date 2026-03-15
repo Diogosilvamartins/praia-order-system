@@ -833,7 +833,7 @@ export default function MesaCliente() {
       )}
 
       {screen === "pedidos" && (
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 pb-24 space-y-4">
           {tableOrders.length === 0 ? (
             <div className="text-center py-16 text-muted-foreground">
               <ClipboardList className="h-10 w-10 mx-auto mb-3 opacity-30" />
