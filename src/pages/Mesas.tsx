@@ -36,10 +36,13 @@ import {
   UtensilsCrossed,
   Clock,
   CheckCircle2,
-  XCircle,
   Receipt,
   QrCode,
   Printer,
+  UserCheck,
+  LogOut,
+  ClipboardList,
+  ShoppingCart,
 } from "lucide-react";
 
 const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
@@ -329,29 +332,54 @@ export default function Mesas() {
                   </div>
 
                   {/* Quick actions on hover */}
-                  <div className="absolute inset-0 rounded-2xl bg-background/90 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-1.5 p-2">
-                    <p className="text-xs font-semibold text-foreground mb-1">{table.name}</p>
-                    <div className="grid grid-cols-2 gap-1 w-full">
-                      {table.status !== "free" && (
-                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handleStatusChange(table, "free")}>
-                          Liberar
-                        </Button>
-                      )}
-                      {table.status !== "occupied" && (
-                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handleStatusChange(table, "occupied")}>
-                          Ocupar
-                        </Button>
-                      )}
-                      {table.status !== "reserved" && (
-                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handleStatusChange(table, "reserved")}>
-                          Reservar
-                        </Button>
-                      )}
-                      {table.status === "occupied" && (
-                        <Button size="sm" variant="outline" className="text-xs h-7" onClick={() => handleStatusChange(table, "bill_requested")}>
-                          Conta
-                        </Button>
-                      )}
+                  <div className="absolute inset-0 rounded-2xl bg-background/90 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-2">
+                    <p className="text-xs font-semibold text-foreground">{table.name}</p>
+                    <div className="grid grid-cols-5 gap-1 w-full">
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-full"
+                        onClick={() => handleStatusChange(table, "occupied")}
+                        title="Ocupar"
+                      >
+                        <UserCheck className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-full"
+                        onClick={() => handleStatusChange(table, "free")}
+                        title="Liberar"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-full"
+                        onClick={() => handleStatusChange(table, "bill_requested")}
+                        title="Conta"
+                      >
+                        <Receipt className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-full"
+                        onClick={() => toast.info("Cardápio disponível na tela do garçom")}
+                        title="Cardápio"
+                      >
+                        <ClipboardList className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="h-8 w-full"
+                        onClick={() => toast.info("Acompanhar pedidos na tela do garçom")}
+                        title="Pedidos"
+                      >
+                        <ShoppingCart className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
                     {isAdmin && (
                       <div className="flex gap-1 mt-1">

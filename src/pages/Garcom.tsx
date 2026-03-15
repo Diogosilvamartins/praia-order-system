@@ -787,22 +787,22 @@ export default function Garcom() {
           )}
 
           {/* Action icons grid - always show all 5 */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-5 gap-2">
             {/* Ocupar */}
             <button
               onClick={handleAssignTable}
               disabled={isMyTable}
               className={cn(
-                "flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                "flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-transform border-2 min-h-24",
                 isMyTable
-                  ? "bg-muted/50 border-border opacity-40 pointer-events-none"
-                  : "bg-primary/10 border-primary/30"
+                  ? "bg-secondary/40 border-border cursor-not-allowed"
+                  : "bg-primary/10 border-primary/30 active:scale-95"
               )}
             >
-              <div className={cn("h-12 w-12 rounded-full flex items-center justify-center", isMyTable ? "bg-muted" : "bg-primary/20")}>
-                <UserCheck className={cn("h-6 w-6", isMyTable ? "text-muted-foreground" : "text-primary")} />
+              <div className={cn("h-10 w-10 rounded-full flex items-center justify-center", isMyTable ? "bg-secondary" : "bg-primary/20")}>
+                <UserCheck className={cn("h-5 w-5", isMyTable ? "text-muted-foreground" : "text-primary")} />
               </div>
-              <span className={cn("text-xs font-semibold", isMyTable ? "text-muted-foreground" : "text-primary")}>Ocupar</span>
+              <span className={cn("text-[11px] font-semibold text-center leading-tight", isMyTable ? "text-muted-foreground" : "text-primary")}>Ocupar</span>
             </button>
 
             {/* Liberar */}
@@ -810,16 +810,16 @@ export default function Garcom() {
               onClick={handleFreeTable}
               disabled={!isMyTable}
               className={cn(
-                "flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                "flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-transform border-2 min-h-24",
                 !isMyTable
-                  ? "bg-muted/50 border-border opacity-40 pointer-events-none"
-                  : "bg-amber-500/10 border-amber-500/30"
+                  ? "bg-secondary/40 border-border cursor-not-allowed"
+                  : "bg-amber-500/10 border-amber-500/30 active:scale-95"
               )}
             >
-              <div className={cn("h-12 w-12 rounded-full flex items-center justify-center", !isMyTable ? "bg-muted" : "bg-amber-500/20")}>
-                <LogOut className={cn("h-6 w-6", !isMyTable ? "text-muted-foreground" : "text-amber-600")} />
+              <div className={cn("h-10 w-10 rounded-full flex items-center justify-center", !isMyTable ? "bg-secondary" : "bg-amber-500/20")}>
+                <LogOut className={cn("h-5 w-5", !isMyTable ? "text-muted-foreground" : "text-amber-600")} />
               </div>
-              <span className={cn("text-xs font-semibold", !isMyTable ? "text-muted-foreground" : "text-amber-700")}>Liberar</span>
+              <span className={cn("text-[11px] font-semibold text-center leading-tight", !isMyTable ? "text-muted-foreground" : "text-amber-700")}>Liberar</span>
             </button>
 
             {/* Cardápio */}
@@ -827,16 +827,16 @@ export default function Garcom() {
               onClick={openCardapio}
               disabled={!isMyTable}
               className={cn(
-                "flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                "flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-transform border-2 min-h-24",
                 !isMyTable
-                  ? "bg-muted/50 border-border opacity-40 pointer-events-none"
-                  : "bg-primary/10 border-primary/30"
+                  ? "bg-secondary/40 border-border cursor-not-allowed"
+                  : "bg-primary/10 border-primary/30 active:scale-95"
               )}
             >
-              <div className={cn("h-12 w-12 rounded-full flex items-center justify-center", !isMyTable ? "bg-muted" : "bg-primary/20")}>
-                <ClipboardList className={cn("h-6 w-6", !isMyTable ? "text-muted-foreground" : "text-primary")} />
+              <div className={cn("h-10 w-10 rounded-full flex items-center justify-center", !isMyTable ? "bg-secondary" : "bg-primary/20")}>
+                <ClipboardList className={cn("h-5 w-5", !isMyTable ? "text-muted-foreground" : "text-primary")} />
               </div>
-              <span className={cn("text-xs font-semibold", !isMyTable ? "text-muted-foreground" : "text-primary")}>Cardápio</span>
+              <span className={cn("text-[11px] font-semibold text-center leading-tight", !isMyTable ? "text-muted-foreground" : "text-primary")}>Cardápio</span>
             </button>
 
             {/* Pedidos */}
@@ -844,12 +844,12 @@ export default function Garcom() {
               onClick={() => setShowOrders(true)}
               disabled={!isMyTable}
               className={cn(
-                "relative flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                "relative flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-transform border-2 min-h-24",
                 !isMyTable
-                  ? "bg-muted/50 border-border opacity-40 pointer-events-none"
+                  ? "bg-secondary/40 border-border cursor-not-allowed"
                   : hasReadyOrder
-                    ? "bg-emerald-500/10 border-emerald-500/40"
-                    : "bg-secondary/50 border-border"
+                    ? "bg-emerald-500/10 border-emerald-500/40 active:scale-95"
+                    : "bg-secondary/50 border-border active:scale-95"
               )}
             >
               {isMyTable && activeTableOrders.length > 0 && (
@@ -858,12 +858,12 @@ export default function Garcom() {
                 </div>
               )}
               <div className={cn(
-                "h-12 w-12 rounded-full flex items-center justify-center",
-                !isMyTable ? "bg-muted" : hasReadyOrder ? "bg-emerald-500/20" : "bg-secondary"
+                "h-10 w-10 rounded-full flex items-center justify-center",
+                !isMyTable ? "bg-secondary" : hasReadyOrder ? "bg-emerald-500/20" : "bg-secondary"
               )}>
-                <ShoppingCart className={cn("h-6 w-6", !isMyTable ? "text-muted-foreground" : hasReadyOrder ? "text-emerald-600" : "text-foreground")} />
+                <ShoppingCart className={cn("h-5 w-5", !isMyTable ? "text-muted-foreground" : hasReadyOrder ? "text-emerald-600" : "text-foreground")} />
               </div>
-              <span className={cn("text-xs font-semibold", !isMyTable ? "text-muted-foreground" : hasReadyOrder ? "text-emerald-700" : "text-foreground")}>Pedidos</span>
+              <span className={cn("text-[11px] font-semibold text-center leading-tight", !isMyTable ? "text-muted-foreground" : hasReadyOrder ? "text-emerald-700" : "text-foreground")}>Pedidos</span>
             </button>
 
             {/* Conta */}
@@ -871,19 +871,19 @@ export default function Garcom() {
               onClick={() => handleOpenCloseDialog(selectedTable)}
               disabled={!isMyTable || !selectedTable.current_order_id}
               className={cn(
-                "flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                "flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-transform border-2 min-h-24",
                 !isMyTable || !selectedTable.current_order_id
-                  ? "bg-muted/50 border-border opacity-40 pointer-events-none"
-                  : "bg-destructive/10 border-destructive/30"
+                  ? "bg-secondary/40 border-border cursor-not-allowed"
+                  : "bg-destructive/10 border-destructive/30 active:scale-95"
               )}
             >
               <div className={cn(
-                "h-12 w-12 rounded-full flex items-center justify-center",
-                !isMyTable || !selectedTable.current_order_id ? "bg-muted" : "bg-destructive/20"
+                "h-10 w-10 rounded-full flex items-center justify-center",
+                !isMyTable || !selectedTable.current_order_id ? "bg-secondary" : "bg-destructive/20"
               )}>
-                <Receipt className={cn("h-6 w-6", !isMyTable || !selectedTable.current_order_id ? "text-muted-foreground" : "text-destructive")} />
+                <Receipt className={cn("h-5 w-5", !isMyTable || !selectedTable.current_order_id ? "text-muted-foreground" : "text-destructive")} />
               </div>
-              <span className={cn("text-xs font-semibold", !isMyTable || !selectedTable.current_order_id ? "text-muted-foreground" : "text-destructive")}>Conta</span>
+              <span className={cn("text-[11px] font-semibold text-center leading-tight", !isMyTable || !selectedTable.current_order_id ? "text-muted-foreground" : "text-destructive")}>Conta</span>
             </button>
           </div>
 
