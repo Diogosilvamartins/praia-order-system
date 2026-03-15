@@ -320,6 +320,38 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
         </div>
       </div>
 
+      {/* Bill actions */}
+      <div className="bg-card rounded-2xl border border-border p-4 space-y-3">
+        <h3 className="text-sm font-semibold text-foreground">Fechamento da conta</h3>
+        <p className="text-xs text-muted-foreground">
+          Solicite a conta e pague online quando quiser.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <Button
+            variant="outline"
+            className="w-full gap-2"
+            onClick={handleRequestBill}
+            disabled={requestingBill || checkoutLoading || !hasItemsToCharge}
+          >
+            {requestingBill ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
+            {requestingBill ? "Solicitando..." : "Pedir conta"}
+          </Button>
+          <Button
+            className="w-full gap-2"
+            onClick={handleStripeCheckout}
+            disabled={checkoutLoading || requestingBill || !hasItemsToCharge}
+          >
+            {checkoutLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
+            {checkoutLoading ? "Abrindo..." : "Pagar online (Stripe)"}
+          </Button>
+        </div>
+        {!hasItemsToCharge && (
+          <p className="text-xs text-muted-foreground">
+            Ainda não existem itens para cobrar nesta mesa.
+          </p>
+        )}
+      </div>
+
       {/* All table guests summary */}
       {tableGuests.length > 1 && (
         <div className="bg-card rounded-2xl border border-border p-4 space-y-2">
