@@ -154,6 +154,12 @@ export default function Mesas() {
     bill_requested: tables.filter((t) => t.status === "bill_requested").length,
   };
 
+  const goToOrders = (event?: React.MouseEvent | React.KeyboardEvent) => {
+    event?.preventDefault();
+    event?.stopPropagation();
+    navigate("/pedidos");
+  };
+
   const handleCreate = async () => {
     if (!newName.trim()) { toast.error("Informe o nome da mesa"); return; }
     try {
@@ -390,8 +396,10 @@ export default function Mesas() {
                       <div
                         role="button"
                         tabIndex={0}
-                        onClick={(e) => { e.stopPropagation(); navigate("/pedidos"); }}
-                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); navigate("/pedidos"); } }}
+                        onClick={(e) => goToOrders(e)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") goToOrders(e);
+                        }}
                         className="mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
                       >
                         {allItems.map((item) => (
@@ -444,8 +452,9 @@ export default function Mesas() {
                       <ClipboardList className="h-4 w-4" />
                     </button>
                     <button
+                      type="button"
                       className="flex items-center justify-center p-1.5 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
-                      onClick={(e) => { e.stopPropagation(); navigate("/pedidos"); }}
+                      onClick={(e) => goToOrders(e)}
                       title="Pedidos"
                     >
                       <ShoppingCart className="h-4 w-4" />
