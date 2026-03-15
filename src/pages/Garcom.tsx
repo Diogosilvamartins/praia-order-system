@@ -105,6 +105,10 @@ export default function Garcom() {
     });
   }, []);
 
+  const isOrderBillable = useCallback((order: Pick<DbOrder, "status" | "payment_method">) => {
+    return order.status !== "cancelado" && !order.payment_method;
+  }, []);
+
   // Waiter calls state
   type WaiterCall = { id: string; table_name: string; guest_name: string; created_at: string; assigned_waiter_id: string | null };
   const [waiterCalls, setWaiterCalls] = useState<WaiterCall[]>([]);
@@ -381,17 +385,18 @@ export default function Garcom() {
   };
 
   const handleOpenCloseDialog = (table: typeof tables[0]) => {
-    // Find active orders for this table (by current_order_id or by name)
-    const activeOrder = table.current_order_id
-      ? orders.find((o) => o.id === table.current_order_id)
-      : orders.find((o) => doesOrderBelongToTable(o, table) && o.status !== "cancelado" && o.status !== "entregue");
-    
-    if (!activeOrder) {
-      toast.error("Nenhum pedido vinculado a esta mesa");
+    // Find billable orders for this table (by current_order_id or by name)
+    const billableOrder = table.current_order_id
+      ? orders.find((o) => o.id === table.current_order_id && isOrderBillable(o)) ??
+        orders.find((o) => doesOrderBelongToTable(o, table) && isOrderBillable(o))
+      : orders.find((o) => doesOrderBelongToTable(o, table) && isOrderBillable(o));
+
+    if (!billableOrder) {
+      toast.error("Nenhum pedido pendente de pagamento nesta mesa");
       return;
     }
     // Ensure the table object passed has the order id for the dialog
-    setCloseDialogTable({ ...table, current_order_id: activeOrder.id });
+    setCloseDialogTable({ ...table, current_order_id: billableOrder.id });
   };
 
   const ordersByTableOrderId = useMemo(() => {
@@ -1064,6 +1069,7 @@ export default function Garcom() {
     const activeTableOrders = tableOrders.filter(
       (o) => o.status !== "entregue"
     );
+    const billableTableOrders = tableOrders.filter((o) => isOrderBillable(o));
     const tableTotal = tableOrders.reduce((s, o) => s + Number(o.total), 0);
     const hasReadyOrder = activeTableOrders.some((o) => o.status === "pronto");
 
@@ -1239,8 +1245,8 @@ export default function Garcom() {
 
             {/* Conta */}
             {(() => {
-              const hasActiveOrder = !!selectedTable.current_order_id || activeTableOrders.length > 0;
-              const contaDisabled = !hasActiveOrder;
+              const hasBillableOrder = !!selectedTable.current_order_id || billableTableOrders.length > 0;
+              const contaDisabled = !isMyTable || !hasBillableOrder;
               return (
                 <button
                   onClick={() => handleOpenCloseDialog(selectedTable)}
