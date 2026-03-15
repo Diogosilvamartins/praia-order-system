@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
+import CloseTableDialog from "@/components/garcom/CloseTableDialog";
 import { useTables, DbTable } from "@/hooks/use-tables";
 import { useOrders } from "@/hooks/use-orders";
 import { useUserRoles } from "@/hooks/useUserRoles";
@@ -57,7 +58,7 @@ const statusConfig: Record<string, { label: string; color: string; icon: any }> 
 export default function Mesas() {
   const navigate = useNavigate();
   const { tables, isLoading, createTable, updateTable, deleteTable } = useTables();
-  const { orders } = useOrders();
+  const { orders, updateOrderStatus } = useOrders();
   const { isAdmin } = useUserRoles();
   const { getSetting } = useAppSettings();
 
@@ -73,6 +74,8 @@ export default function Mesas() {
   const [bulkCount, setBulkCount] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);
   const [qrTable, setQrTable] = useState<DbTable | null>(null);
+  const [closeDialogTable, setCloseDialogTable] = useState<DbTable | null>(null);
+  const [closingTableId, setClosingTableId] = useState<string | null>(null);
 
   // Load waiters for assignment
   type WaiterProfile = { id: string; full_name: string };
@@ -163,6 +166,51 @@ export default function Mesas() {
   );
 
   const activeOrders = orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
+
+  const ordersById = useMemo(() => {
+    const map = new Map<string, (typeof orders)[number]>();
+    orders.forEach((order) => map.set(order.id, order));
+    return map;
+  }, [orders]);
+
+  const handleOpenCloseDialog = (table: DbTable) => {
+    const activeOrder = table.current_order_id
+      ? activeOrders.find((o) => o.id === table.current_order_id) ??
+        activeOrders.find((o) => doesOrderBelongToTable(o, table))
+      : activeOrders.find((o) => doesOrderBelongToTable(o, table));
+
+    if (!activeOrder) {
+      toast.error("Nenhum pedido ativo para esta mesa");
+      return;
+    }
+
+    setCloseDialogTable({ ...table, current_order_id: activeOrder.id });
+  };
+
+  const handleConfirmClose = async () => {
+    if (!closeDialogTable?.current_order_id) return;
+    setClosingTableId(closeDialogTable.id);
+    try {
+      await updateOrderStatus.mutateAsync({
+        orderId: closeDialogTable.current_order_id,
+        status: "entregue",
+      });
+
+      await updateTable.mutateAsync({
+        id: closeDialogTable.id,
+        status: "free",
+        current_order_id: null,
+        assigned_waiter_id: null,
+      });
+
+      toast.success(`${closeDialogTable.name} encerrada! ✅`);
+      setCloseDialogTable(null);
+    } catch {
+      toast.error("Erro ao encerrar mesa");
+    } finally {
+      setClosingTableId(null);
+    }
+  };
 
   const filteredTables = filter === "all" ? tables : tables.filter((t) => t.status === filter);
 
@@ -469,9 +517,18 @@ export default function Mesas() {
                       <LogOut className="h-4 w-4" />
                     </button>
                     <button
-                      className="flex items-center justify-center p-1.5 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
-                      onClick={(e) => { e.stopPropagation(); handleStatusChange(table, "bill_requested"); }}
-                      title="Conta"
+                      className={cn(
+                        "flex items-center justify-center p-1.5 rounded-lg transition-colors",
+                        tableActiveOrders.length === 0
+                          ? "opacity-40 cursor-not-allowed"
+                          : "hover:bg-primary/10 cursor-pointer"
+                      )}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (tableActiveOrders.length === 0) return;
+                        handleOpenCloseDialog(table);
+                      }}
+                      title="Cobrar"
                     >
                       <Receipt className="h-4 w-4" />
                     </button>
@@ -530,6 +587,20 @@ export default function Mesas() {
           </div>
         )}
       </motion.div>
+
+      {closeDialogTable && (
+        <CloseTableDialog
+          table={closeDialogTable}
+          order={
+            closeDialogTable.current_order_id
+              ? ordersById.get(closeDialogTable.current_order_id)
+              : undefined
+          }
+          onClose={() => setCloseDialogTable(null)}
+          onConfirm={handleConfirmClose}
+          loading={closingTableId === closeDialogTable.id}
+        />
+      )}
 
       {/* Edit Dialog */}
       {editTable && (
