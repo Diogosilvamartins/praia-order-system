@@ -586,7 +586,39 @@ export default function MesaCliente() {
         )}
       </div>
 
-      {screen === "menu" && (
+      {/* Ready Order Alert Banner */}
+      <AnimatePresence>
+        {readyAlert && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="mx-4 mt-3"
+          >
+            <div className="relative flex items-center gap-3 bg-emerald-500/15 border-2 border-emerald-500/40 rounded-2xl px-4 py-4 animate-pulse">
+              <div className="flex items-center justify-center w-12 h-12 rounded-full bg-emerald-500/20 shrink-0">
+                <UtensilsCrossed className="h-6 w-6 text-emerald-600 animate-bounce" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-foreground">
+                  🍽️ Pedido #{readyAlert.orderNumber} está PRONTO!
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Retire seu pedido no balcão
+                </p>
+              </div>
+              <button
+                onClick={() => setReadyAlert(null)}
+                className="p-1.5 rounded-full hover:bg-secondary transition shrink-0"
+              >
+                <X className="h-4 w-4 text-muted-foreground" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+
         <>
           {/* Search */}
           <div className="px-4 pt-3 pb-1">
