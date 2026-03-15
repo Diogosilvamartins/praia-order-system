@@ -536,12 +536,22 @@ export default function Garcom() {
                     (o) => o.table_name === t.name && o.status === "pronto"
                   );
                   const hasCall = tablesWithCalls.has(t.name);
+                  const tableActiveOrders = orders.filter(
+                    (o) => o.table_name === t.name && o.status !== "cancelado" && o.status !== "entregue"
+                  );
+                  const allItems = tableActiveOrders.flatMap((o) =>
+                    (o.order_items || []).map((oi) => ({
+                      id: oi.id,
+                      qty: oi.quantity,
+                      name: oi.menu_items?.name || "Item",
+                    }))
+                  );
                   return (
                     <button
                       key={t.id}
                       onClick={() => openTableDetail(t.id)}
                       className={cn(
-                        "relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 active:scale-95 transition-transform",
+                        "relative flex flex-col items-center p-3 rounded-2xl border-2 active:scale-95 transition-transform",
                         hasCall
                           ? "bg-destructive/10 border-destructive animate-pulse shadow-[0_0_15px_rgba(239,68,68,0.4)]"
                           : hasReadyOrder
@@ -573,7 +583,7 @@ export default function Garcom() {
                           <UtensilsCrossed className="h-3 w-3" />
                         </div>
                       )}
-                      <Armchair className={cn("h-6 w-6 mb-1", hasCall ? "text-destructive" : "text-primary")} />
+                      <Armchair className={cn("h-5 w-5 mb-1", hasCall ? "text-destructive" : "text-primary")} />
                       <span className="text-sm font-bold text-foreground">{t.name}</span>
                       <Badge
                         variant="secondary"
@@ -588,6 +598,15 @@ export default function Garcom() {
                       >
                         {hasCall ? "🔔 Chamando!" : t.status === "occupied" ? "Ocupada" : "Atribuída"}
                       </Badge>
+                      {allItems.length > 0 && (
+                        <div className="w-full mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin">
+                          {allItems.map((item) => (
+                            <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                              {item.qty}x {item.name}
+                            </p>
+                          ))}
+                        </div>
+                      )}
                     </button>
                   );
                 })}
