@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Receipt, Users, X } from "lucide-react";
+import { Receipt, Users, X, CreditCard, Loader2 } from "lucide-react";
 import { DbOrder } from "@/hooks/use-orders";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 type Props = {
   table: { id: string; name: string; current_order_id: string | null };
@@ -14,9 +16,49 @@ type Props = {
 
 export default function CloseTableDialog({ table, order, onClose, onConfirm, loading }: Props) {
   const [splitCount, setSplitCount] = useState(1);
+  const [stripeLoading, setStripeLoading] = useState(false);
 
   const total = order ? Number(order.total) : 0;
   const perPerson = splitCount > 1 ? total / splitCount : total;
+
+  const handleStripeCheckout = async () => {
+    if (!order || order.order_items.length === 0) {
+      toast.error("Nenhum item no pedido");
+      return;
+    }
+
+    setStripeLoading(true);
+    try {
+      const items = order.order_items.map((item) => ({
+        id: item.menu_item_id,
+        name: item.menu_items.name,
+        price: item.unit_price,
+        quantity: item.quantity,
+      }));
+
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: {
+          items,
+          customerName: order.customer_name || "",
+          customerPhone: order.customer_phone || "",
+          tableName: table.name,
+          orderType: "mesa",
+        },
+      });
+
+      if (error) throw error;
+      if (data?.url) {
+        window.open(data.url, "_blank");
+      } else {
+        throw new Error("URL de checkout não retornada");
+      }
+    } catch (err: any) {
+      console.error("Stripe checkout error:", err);
+      toast.error("Erro ao abrir pagamento online");
+    } finally {
+      setStripeLoading(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50" onClick={onClose}>
@@ -104,19 +146,33 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
         </div>
 
         {/* Actions */}
-        <div className="flex gap-3 pt-1">
-          <Button variant="outline" className="flex-1" onClick={onClose}>
-            Cancelar
-          </Button>
+        <div className="flex flex-col gap-3 pt-1">
           <Button
-            variant="destructive"
-            className="flex-1 gap-2"
-            onClick={onConfirm}
-            disabled={loading}
+            className="w-full gap-2"
+            onClick={handleStripeCheckout}
+            disabled={stripeLoading || loading}
           >
-            <Receipt className="h-4 w-4" />
-            {loading ? "Encerrando..." : "Encerrar"}
+            {stripeLoading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <CreditCard className="h-4 w-4" />
+            )}
+            {stripeLoading ? "Abrindo pagamento..." : "Pagar Online (Stripe)"}
           </Button>
+          <div className="flex gap-3">
+            <Button variant="outline" className="flex-1" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              className="flex-1 gap-2"
+              onClick={onConfirm}
+              disabled={loading || stripeLoading}
+            >
+              <Receipt className="h-4 w-4" />
+              {loading ? "Encerrando..." : "Encerrar (Caixa)"}
+            </Button>
+          </div>
         </div>
       </div>
     </div>
