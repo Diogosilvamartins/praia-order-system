@@ -22,6 +22,7 @@ import {
   Bell,
   Check,
   LogOut,
+  ClipboardList,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -74,7 +75,7 @@ type OrderWithItems = {
   order_items: OrderItemWithMenu[];
 };
 
-type Screen = "identify" | "menu" | "orders";
+type Screen = "identify" | "menu" | "pedidos" | "orders";
 
 const SESSION_KEY = "beachserve_guest_token";
 
@@ -426,6 +427,20 @@ export default function MesaCliente() {
             </Button>
             <Button
               size="sm"
+              variant={screen === "pedidos" ? "secondary" : "ghost"}
+              className={cn(
+                "text-xs h-8 gap-1",
+                screen === "pedidos"
+                  ? "bg-primary-foreground text-primary"
+                  : "text-primary-foreground hover:bg-primary-foreground/10"
+              )}
+              onClick={() => { setScreen("pedidos"); loadOrders(); }}
+            >
+              <ClipboardList className="h-3 w-3" />
+              Pedidos
+            </Button>
+            <Button
+              size="sm"
               variant={screen === "orders" ? "secondary" : "ghost"}
               className={cn(
                 "text-xs h-8 gap-1",
@@ -672,6 +687,82 @@ export default function MesaCliente() {
             )}
           </AnimatePresence>
         </>
+      )}
+
+      {screen === "pedidos" && (
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          {tableOrders.length === 0 ? (
+            <div className="text-center py-16 text-muted-foreground">
+              <ClipboardList className="h-10 w-10 mx-auto mb-3 opacity-30" />
+              <p className="text-sm font-medium">Nenhum pedido ainda</p>
+              <p className="text-xs mt-1">Faça seu primeiro pedido no cardápio!</p>
+            </div>
+          ) : (
+            tableOrders.map((order) => {
+              const statusConfig: Record<string, { label: string; emoji: string; color: string; step: number }> = {
+                novo: { label: "Recebido", emoji: "📋", color: "text-blue-600", step: 1 },
+                preparando: { label: "Preparando", emoji: "👨‍🍳", color: "text-amber-600", step: 2 },
+                pronto: { label: "Pronto", emoji: "✅", color: "text-emerald-600", step: 3 },
+                entregue: { label: "Entregue", emoji: "🍽️", color: "text-muted-foreground", step: 4 },
+                cancelado: { label: "Cancelado", emoji: "❌", color: "text-destructive", step: 0 },
+              };
+              const st = statusConfig[order.status] || { label: order.status, emoji: "❓", color: "text-muted-foreground", step: 0 };
+              const steps = ["Recebido", "Preparando", "Pronto", "Entregue"];
+
+              return (
+                <div key={order.id} className="bg-card border border-border rounded-2xl overflow-hidden">
+                  <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                    <div>
+                      <span className="text-sm font-bold text-foreground">Pedido #{order.order_number}</span>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(order.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    </div>
+                    <span className={cn("text-sm font-semibold", st.color)}>
+                      {st.emoji} {st.label}
+                    </span>
+                  </div>
+
+                  {order.status !== "cancelado" && (
+                    <div className="px-4 py-3 border-b border-border">
+                      <div className="flex items-center gap-1">
+                        {steps.map((stepLabel, i) => {
+                          const stepNum = i + 1;
+                          const isActive = st.step >= stepNum;
+                          const isCurrent = st.step === stepNum;
+                          return (
+                            <div key={stepLabel} className="flex-1 flex flex-col items-center gap-1">
+                              <div className={cn("h-1.5 w-full rounded-full transition-colors", isActive ? "bg-primary" : "bg-secondary")} />
+                              <span className={cn(
+                                "text-[10px] leading-tight text-center",
+                                isCurrent ? "text-primary font-bold" : isActive ? "text-muted-foreground" : "text-muted-foreground/50"
+                              )}>
+                                {stepLabel}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="px-4 py-3 space-y-2">
+                    {order.order_items.map((item) => (
+                      <div key={item.id} className="flex items-center justify-between">
+                        <span className="text-sm text-foreground">{item.quantity}x {item.menu_items?.name || "Item"}</span>
+                        <span className="text-sm font-medium text-muted-foreground">R$ {(item.unit_price * item.quantity).toFixed(2)}</span>
+                      </div>
+                    ))}
+                    <div className="flex items-center justify-between pt-2 border-t border-border">
+                      <span className="text-sm font-bold text-foreground">Total</span>
+                      <span className="text-sm font-bold text-primary">R$ {Number(order.total).toFixed(2)}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
       )}
 
       {screen === "orders" && guest && tableId && (
