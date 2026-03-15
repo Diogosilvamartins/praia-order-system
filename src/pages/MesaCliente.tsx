@@ -624,6 +624,25 @@ export default function MesaCliente() {
         )}
       </AnimatePresence>
 
+      {screen !== "orders" && hasBillableOrders && (
+        <div className={cn("fixed left-4 right-4 z-40", billShortcutOffsetClass)}>
+          <Button
+            size="lg"
+            className="w-full h-14 justify-between rounded-2xl shadow-xl"
+            onClick={() => {
+              setScreen("orders");
+              loadOrders();
+            }}
+          >
+            <span className="flex items-center gap-2">
+              <Receipt className="h-5 w-5" />
+              Fechar conta
+            </span>
+            <span className="text-xs font-medium opacity-90">Pagar com cartão</span>
+          </Button>
+        </div>
+      )}
+
       {screen === "menu" && (
         <>
           {/* Search */}
