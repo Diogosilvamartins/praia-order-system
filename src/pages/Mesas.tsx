@@ -135,14 +135,34 @@ export default function Mesas() {
     }
   };
 
-  // Get active orders mapped by table name (all orders, not just one)
-  const activeOrdersByTable = orders
-    .filter((o) => o.status !== "entregue" && o.status !== "cancelado")
-    .reduce((acc, o) => {
-      if (!acc[o.table_name]) acc[o.table_name] = [];
-      acc[o.table_name].push(o);
-      return acc;
-    }, {} as Record<string, typeof orders>);
+  const normalizeTableLabel = useCallback((value: string) => {
+    return (value || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]/g, "");
+  }, []);
+
+  const doesOrderBelongToTable = useCallback(
+    (
+      order: { id: string; table_name: string },
+      table: { id: string; name: string; current_order_id: string | null }
+    ) => {
+      if (order.table_name === table.name) return true;
+      if (table.current_order_id && table.current_order_id === order.id) return true;
+
+      const normalizedOrder = normalizeTableLabel(order.table_name);
+      const normalizedTable = normalizeTableLabel(table.name);
+      if (normalizedOrder.length > 0 && normalizedOrder === normalizedTable) return true;
+
+      const orderDigits = (order.table_name || "").replace(/\D/g, "");
+      const tableDigits = (table.name || "").replace(/\D/g, "");
+      return orderDigits.length > 0 && orderDigits === tableDigits;
+    },
+    [normalizeTableLabel]
+  );
+
+  const activeOrders = orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
 
   const filteredTables = filter === "all" ? tables : tables.filter((t) => t.status === filter);
 
@@ -345,12 +365,15 @@ export default function Mesas() {
             {filteredTables.map((table) => {
               const sc = statusConfig[table.status] || statusConfig.free;
               const StatusIcon = sc.icon;
-              const tableActiveOrders = activeOrdersByTable[table.name] || [];
+              const tableActiveOrders = activeOrders.filter((o) =>
+                doesOrderBelongToTable(o, table)
+              );
               const allItems = tableActiveOrders.flatMap((o) =>
                 (o.order_items || []).map((oi) => ({
                   id: oi.id,
                   qty: oi.quantity,
                   name: oi.menu_items?.name || "Item",
+                  isReady: o.status === "pronto",
                 }))
               );
               const hasCall = tablesWithCalls.has(table.name);
@@ -403,7 +426,15 @@ export default function Mesas() {
                         className="mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
                       >
                         {allItems.map((item) => (
-                          <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                          <p
+                            key={item.id}
+                            className={cn(
+                              "text-[10px] truncate leading-tight",
+                              item.isReady
+                                ? "text-destructive font-semibold animate-pulse"
+                                : "text-muted-foreground"
+                            )}
+                          >
                             {item.qty}x {item.name}
                           </p>
                         ))}
