@@ -896,7 +896,13 @@ export default function Garcom() {
                             className="w-full max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
                           >
                             {resItems.map((item) => (
-                              <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                              <p
+                                key={item.id}
+                                className={cn(
+                                  "text-[10px] truncate leading-tight",
+                                  item.isReady ? "text-destructive font-semibold animate-pulse" : "text-muted-foreground"
+                                )}
+                              >
                                 {item.qty}x {item.name}
                               </p>
                             ))}
