@@ -135,13 +135,14 @@ export default function Mesas() {
     }
   };
 
-  // Get active orders mapped by table name
+  // Get active orders mapped by table name (all orders, not just one)
   const activeOrdersByTable = orders
     .filter((o) => o.status !== "entregue" && o.status !== "cancelado")
     .reduce((acc, o) => {
-      acc[o.table_name] = o;
+      if (!acc[o.table_name]) acc[o.table_name] = [];
+      acc[o.table_name].push(o);
       return acc;
-    }, {} as Record<string, any>);
+    }, {} as Record<string, typeof orders>);
 
   const filteredTables = filter === "all" ? tables : tables.filter((t) => t.status === filter);
 
@@ -338,7 +339,14 @@ export default function Mesas() {
             {filteredTables.map((table) => {
               const sc = statusConfig[table.status] || statusConfig.free;
               const StatusIcon = sc.icon;
-              const activeOrder = activeOrdersByTable[table.name];
+              const tableActiveOrders = activeOrdersByTable[table.name] || [];
+              const allItems = tableActiveOrders.flatMap((o) =>
+                (o.order_items || []).map((oi) => ({
+                  id: oi.id,
+                  qty: oi.quantity,
+                  name: oi.menu_items?.name || "Item",
+                }))
+              );
               const hasCall = tablesWithCalls.has(table.name);
 
               return (
@@ -378,10 +386,13 @@ export default function Mesas() {
                     </div>
                     <p className="text-xs font-medium">{sc.label}</p>
 
-                    {activeOrder && (
-                      <div className="mt-2 p-1.5 rounded-lg bg-background/60 text-xs">
-                        <p className="font-medium">Pedido #{activeOrder.order_number}</p>
-                        <p className="text-muted-foreground">R$ {Number(activeOrder.total).toFixed(2)}</p>
+                    {allItems.length > 0 && (
+                      <div className="mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin">
+                        {allItems.map((item) => (
+                          <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                            {item.qty}x {item.name}
+                          </p>
+                        ))}
                       </div>
                     )}
                   </div>
