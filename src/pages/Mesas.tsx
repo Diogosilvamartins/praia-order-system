@@ -135,13 +135,14 @@ export default function Mesas() {
     }
   };
 
-  // Get active orders mapped by table name
+  // Get active orders mapped by table name (all orders, not just one)
   const activeOrdersByTable = orders
     .filter((o) => o.status !== "entregue" && o.status !== "cancelado")
     .reduce((acc, o) => {
-      acc[o.table_name] = o;
+      if (!acc[o.table_name]) acc[o.table_name] = [];
+      acc[o.table_name].push(o);
       return acc;
-    }, {} as Record<string, any>);
+    }, {} as Record<string, typeof orders>);
 
   const filteredTables = filter === "all" ? tables : tables.filter((t) => t.status === filter);
 
