@@ -154,6 +154,12 @@ export default function Mesas() {
     bill_requested: tables.filter((t) => t.status === "bill_requested").length,
   };
 
+  const goToOrders = (event?: React.MouseEvent | React.KeyboardEvent) => {
+    event?.preventDefault();
+    event?.stopPropagation();
+    navigate("/pedidos");
+  };
+
   const handleCreate = async () => {
     if (!newName.trim()) { toast.error("Informe o nome da mesa"); return; }
     try {
