@@ -33,8 +33,56 @@ export default function Pedidos() {
   const { orders, updateOrderStatus, isLoading } = useOrders({ muted: soundMuted });
   
   const { ingredients } = useIngredients();
+  const { hasRole } = useUserRoles();
+  const isGarcom = hasRole("garcom");
   const [filter, setFilter] = useState<StatusKey | "todos">("todos");
   const [alertDismissed, setAlertDismissed] = useState(false);
+  const knownReadyIds = useRef<Set<string>>(new Set());
+  const isFirstLoad = useRef(true);
+
+  // Notify garçom when orders become "pronto"
+  const playReadyBeep = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const playTone = (freq: number, start: number, dur: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = "sine";
+        gain.gain.setValueAtTime(0.3, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + start + dur);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + dur);
+      };
+      playTone(523, 0, 0.15);
+      playTone(659, 0.15, 0.15);
+      playTone(784, 0.3, 0.25);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (isLoading) return;
+    const readyOrders = orders.filter((o) => o.status === "pronto");
+    const readyIds = new Set(readyOrders.map((o) => o.id));
+
+    if (isFirstLoad.current) {
+      knownReadyIds.current = readyIds;
+      isFirstLoad.current = false;
+      return;
+    }
+
+    const newReady = readyOrders.filter((o) => !knownReadyIds.current.has(o.id));
+    if (newReady.length > 0 && !soundMuted) {
+      playReadyBeep();
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      newReady.forEach((o) => {
+        sonnerToast.success(`🍽️ Pedido #${o.order_number} PRONTO! (${o.table_name})`, { duration: 8000 });
+      });
+    }
+    knownReadyIds.current = readyIds;
+  }, [orders, isLoading, soundMuted, playReadyBeep]);
 
   const criticalIngredients = ingredients.filter((i) => i.stock_quantity <= 0);
   const lowIngredients = ingredients.filter((i) => i.stock_quantity > 0 && i.stock_quantity <= i.min_stock);
