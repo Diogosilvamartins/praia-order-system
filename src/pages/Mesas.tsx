@@ -333,10 +333,10 @@ export default function Mesas() {
                   </div>
 
                   {/* 5 action icons - always visible */}
-                  <div className="grid grid-cols-5 gap-1">
+                  <div className="flex items-center justify-center gap-2">
                     <button
                       className={cn(
-                        "flex flex-col items-center gap-0.5 p-1.5 rounded-lg transition-colors text-[10px] font-medium",
+                        "p-2 rounded-lg transition-colors",
                         table.status === "occupied"
                           ? "opacity-40 cursor-not-allowed"
                           : "hover:bg-primary/10 cursor-pointer"
@@ -345,11 +345,10 @@ export default function Mesas() {
                       title="Ocupar"
                     >
                       <UserCheck className="h-4 w-4" />
-                      Ocupar
                     </button>
                     <button
                       className={cn(
-                        "flex flex-col items-center gap-0.5 p-1.5 rounded-lg transition-colors text-[10px] font-medium",
+                        "p-2 rounded-lg transition-colors",
                         table.status === "free"
                           ? "opacity-40 cursor-not-allowed"
                           : "hover:bg-primary/10 cursor-pointer"
@@ -358,31 +357,27 @@ export default function Mesas() {
                       title="Liberar"
                     >
                       <LogOut className="h-4 w-4" />
-                      Liberar
                     </button>
                     <button
-                      className="flex flex-col items-center gap-0.5 p-1.5 rounded-lg transition-colors text-[10px] font-medium hover:bg-primary/10 cursor-pointer"
+                      className="p-2 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
                       onClick={(e) => { e.stopPropagation(); handleStatusChange(table, "bill_requested"); }}
                       title="Conta"
                     >
                       <Receipt className="h-4 w-4" />
-                      Conta
                     </button>
                     <button
-                      className="flex flex-col items-center gap-0.5 p-1.5 rounded-lg transition-colors text-[10px] font-medium hover:bg-primary/10 cursor-pointer"
-                      onClick={(e) => { e.stopPropagation(); toast.info("Cardápio disponível na tela do garçom (/garcom)"); }}
+                      className="p-2 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
+                      onClick={(e) => { e.stopPropagation(); navigate("/cardapio"); }}
                       title="Cardápio"
                     >
                       <ClipboardList className="h-4 w-4" />
-                      Cardápio
                     </button>
                     <button
-                      className="flex flex-col items-center gap-0.5 p-1.5 rounded-lg transition-colors text-[10px] font-medium hover:bg-primary/10 cursor-pointer"
-                      onClick={(e) => { e.stopPropagation(); toast.info("Acompanhar pedidos na tela do garçom (/garcom)"); }}
+                      className="p-2 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
+                      onClick={(e) => { e.stopPropagation(); navigate("/pedidos"); }}
                       title="Pedidos"
                     >
                       <ShoppingCart className="h-4 w-4" />
-                      Pedidos
                     </button>
                   </div>
 
