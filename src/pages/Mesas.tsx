@@ -121,6 +121,20 @@ export default function Mesas() {
 
   const tablesWithCalls = new Set(waiterCalls.map((c) => c.table_name));
 
+  const dismissCallByTable = async (tableName: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const call = waiterCalls.find((c) => c.table_name === tableName);
+    if (call) {
+      await supabase
+        .from("waiter_calls")
+        .update({ status: "resolved", resolved_at: new Date().toISOString() })
+        .eq("id", call.id);
+      setWaiterCalls((prev) => prev.filter((c) => c.id !== call.id));
+      toast.success("Chamado atendido ✅");
+    }
+  };
+
   // Get active orders mapped by table name
   const activeOrdersByTable = orders
     .filter((o) => o.status !== "entregue" && o.status !== "cancelado")
@@ -342,9 +356,13 @@ export default function Mesas() {
                 >
                   {/* Call indicator */}
                   {hasCall && (
-                    <div className="absolute top-2 left-2 bg-destructive text-destructive-foreground rounded-full p-1 animate-bounce">
-                      <Bell className="h-3 w-3" />
-                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => dismissCallByTable(table.name, e)}
+                      className="absolute top-2 left-2 bg-destructive text-destructive-foreground rounded-full p-2 shadow-lg z-20 animate-bounce cursor-pointer"
+                    >
+                      <Bell className="h-4 w-4" />
+                    </button>
                   )}
                   {/* Status indicator dot */}
                   <div className="absolute top-2 right-2">
