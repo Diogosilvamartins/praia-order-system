@@ -44,6 +44,7 @@ import {
   LogOut,
   ClipboardList,
   ShoppingCart,
+  Bell,
 } from "lucide-react";
 
 const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
