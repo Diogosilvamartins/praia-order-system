@@ -347,6 +347,7 @@ export default function Mesas() {
                   name: oi.menu_items?.name || "Item",
                 }))
               );
+              const hasCall = tablesWithCalls.has(table.name);
 
               return (
                 <motion.div
@@ -385,10 +386,13 @@ export default function Mesas() {
                     </div>
                     <p className="text-xs font-medium">{sc.label}</p>
 
-                    {activeOrder && (
-                      <div className="mt-2 p-1.5 rounded-lg bg-background/60 text-xs">
-                        <p className="font-medium">Pedido #{activeOrder.order_number}</p>
-                        <p className="text-muted-foreground">R$ {Number(activeOrder.total).toFixed(2)}</p>
+                    {allItems.length > 0 && (
+                      <div className="mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin">
+                        {allItems.map((item) => (
+                          <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                            {item.qty}x {item.name}
+                          </p>
+                        ))}
                       </div>
                     )}
                   </div>
