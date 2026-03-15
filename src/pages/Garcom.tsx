@@ -652,10 +652,11 @@ export default function Garcom() {
                     >
                       {hasCall && (
                         <button
-                          onClick={(e) => dismissCallByTable(t.name, e)}
-                          className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-1 animate-bounce hover:scale-110 active:scale-95 z-10"
+                          type="button"
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); dismissCallByTable(t.name, e); }}
+                          className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-2 shadow-lg z-20 animate-bounce"
                         >
-                          <Bell className="h-3 w-3" />
+                          <Bell className="h-4 w-4" />
                         </button>
                       )}
                       <Armchair className={cn("h-6 w-6 mb-1", hasCall ? "text-destructive" : "text-amber-600")} />
