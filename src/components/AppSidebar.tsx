@@ -17,7 +17,7 @@ const allLinks: SidebarLink[] = [
   { to: "/mesas", label: "Mesas", icon: Armchair, roles: ["admin", "garcom"] },
   { to: "/cardapio", label: "Cardápio", icon: UtensilsCrossed, roles: ["admin", "garcom"] },
   { to: "/estoque", label: "Estoque", icon: Package, roles: ["admin"] },
-  { to: "/pedidos", label: "Pedidos", icon: ClipboardList, roles: ["admin"] },
+  { to: "/pedidos", label: "Pedidos", icon: ClipboardList, roles: ["admin", "garcom"] },
   { to: "/balcao", label: "Balcão", icon: GlassWater, roles: ["admin"] },
   { to: "/cozinha", label: "Cozinha", icon: ChefHat, roles: ["admin"] },
   { to: "/entregas", label: "Entregas", icon: Truck, roles: ["admin"] },
