@@ -618,7 +618,7 @@ export default function MesaCliente() {
         )}
       </AnimatePresence>
 
-
+      {screen === "menu" && (
         <>
           {/* Search */}
           <div className="px-4 pt-3 pb-1">
