@@ -325,6 +325,7 @@ export default function Mesas() {
               const sc = statusConfig[table.status] || statusConfig.free;
               const StatusIcon = sc.icon;
               const activeOrder = activeOrdersByTable[table.name];
+              const hasCall = tablesWithCalls.has(table.name);
 
               return (
                 <motion.div
@@ -334,9 +335,17 @@ export default function Mesas() {
                   animate={{ opacity: 1, scale: 1 }}
                   className={cn(
                     "relative rounded-2xl border-2 p-3 transition-all hover:shadow-lg",
-                    sc.color
+                    hasCall
+                      ? "border-destructive bg-destructive/10 animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.4)]"
+                      : sc.color
                   )}
                 >
+                  {/* Call indicator */}
+                  {hasCall && (
+                    <div className="absolute top-2 left-2 bg-destructive text-destructive-foreground rounded-full p-1 animate-bounce">
+                      <Bell className="h-3 w-3" />
+                    </div>
+                  )}
                   {/* Status indicator dot */}
                   <div className="absolute top-2 right-2">
                     <StatusIcon className="h-4 w-4" />
