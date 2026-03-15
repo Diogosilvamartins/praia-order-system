@@ -74,7 +74,7 @@ type OrderWithItems = {
   order_items: OrderItemWithMenu[];
 };
 
-type Screen = "identify" | "menu" | "orders";
+type Screen = "identify" | "menu" | "pedidos" | "orders";
 
 const SESSION_KEY = "beachserve_guest_token";
 
