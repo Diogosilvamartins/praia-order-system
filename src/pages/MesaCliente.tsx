@@ -603,9 +603,6 @@ export default function MesaCliente() {
                 <p className="text-sm font-bold text-foreground">
                   🍽️ Pedido #{readyAlert.orderNumber} está PRONTO!
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Aguarde, o garçom trará seu pedido
-                </p>
               </div>
               <button
                 onClick={() => setReadyAlert(null)}
