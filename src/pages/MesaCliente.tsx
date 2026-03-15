@@ -500,12 +500,12 @@ export default function MesaCliente() {
             <h1 className="text-base font-bold">🏖️ {tableName || "BeachServe"}</h1>
             <p className="text-xs opacity-80">Olá, {guest?.name} 👋</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <Button
               size="sm"
               variant={screen === "menu" ? "secondary" : "ghost"}
               className={cn(
-                "text-xs h-8",
+                "text-xs h-8 shrink-0",
                 screen === "menu"
                   ? "bg-primary-foreground text-primary"
                   : "text-primary-foreground hover:bg-primary-foreground/10"
@@ -518,12 +518,15 @@ export default function MesaCliente() {
               size="sm"
               variant={screen === "pedidos" ? "secondary" : "ghost"}
               className={cn(
-                "text-xs h-8 gap-1",
+                "text-xs h-8 gap-1 shrink-0",
                 screen === "pedidos"
                   ? "bg-primary-foreground text-primary"
                   : "text-primary-foreground hover:bg-primary-foreground/10"
               )}
-              onClick={() => { setScreen("pedidos"); loadOrders(); }}
+              onClick={() => {
+                setScreen("pedidos");
+                loadOrders();
+              }}
             >
               <ClipboardList className="h-3 w-3" />
               Pedidos
@@ -532,12 +535,15 @@ export default function MesaCliente() {
               size="sm"
               variant={screen === "orders" ? "secondary" : "ghost"}
               className={cn(
-                "text-xs h-8 gap-1",
+                "text-xs h-8 gap-1 shrink-0",
                 screen === "orders"
                   ? "bg-primary-foreground text-primary"
                   : "text-primary-foreground hover:bg-primary-foreground/10"
               )}
-              onClick={() => { setScreen("orders"); loadOrders(); }}
+              onClick={() => {
+                setScreen("orders");
+                loadOrders();
+              }}
             >
               <Receipt className="h-3 w-3" />
               Conta
@@ -545,7 +551,7 @@ export default function MesaCliente() {
             <Button
               size="icon"
               variant="ghost"
-              className="text-primary-foreground hover:bg-primary-foreground/10 h-8 w-8"
+              className="text-primary-foreground hover:bg-primary-foreground/10 h-8 w-8 shrink-0"
               onClick={() => {
                 localStorage.removeItem(SESSION_KEY);
                 setGuest(null);
