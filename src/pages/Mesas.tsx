@@ -356,9 +356,13 @@ export default function Mesas() {
                 >
                   {/* Call indicator */}
                   {hasCall && (
-                    <div className="absolute top-2 left-2 bg-destructive text-destructive-foreground rounded-full p-1 animate-bounce">
-                      <Bell className="h-3 w-3" />
-                    </div>
+                    <button
+                      type="button"
+                      onClick={(e) => dismissCallByTable(table.name, e)}
+                      className="absolute top-2 left-2 bg-destructive text-destructive-foreground rounded-full p-2 shadow-lg z-20 animate-bounce cursor-pointer"
+                    >
+                      <Bell className="h-4 w-4" />
+                    </button>
                   )}
                   {/* Status indicator dot */}
                   <div className="absolute top-2 right-2">
