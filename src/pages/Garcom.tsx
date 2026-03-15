@@ -639,11 +639,11 @@ export default function Garcom() {
               <div className="grid grid-cols-3 gap-3">
                 {myTables.map((t) => {
                   const hasReadyOrder = orders.some(
-                    (o) => o.table_name === t.name && o.status === "pronto"
+                    (o) => doesOrderBelongToTable(o, t) && o.status === "pronto"
                   );
                   const hasCall = tablesWithCalls.has(t.name);
                   const tableActiveOrders = orders.filter(
-                    (o) => o.table_name === t.name && o.status !== "cancelado" && o.status !== "entregue"
+                    (o) => doesOrderBelongToTable(o, t) && o.status !== "cancelado" && o.status !== "entregue"
                   );
                   const allItems = tableActiveOrders.flatMap((o) =>
                     (o.order_items || []).map((oi) => ({
