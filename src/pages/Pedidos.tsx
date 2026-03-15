@@ -71,7 +71,7 @@ export default function Pedidos() {
     }
 
     const newReady = readyOrders.filter((o) => !knownReadyIds.current.has(o.id));
-    if (newReady.length > 0 && !soundMuted) {
+    if (newReady.length > 0) {
       playReadyBeep();
       if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
       newReady.forEach((o) => {
