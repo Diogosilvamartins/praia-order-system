@@ -115,9 +115,16 @@ export default function Garcom() {
     } catch {}
   }, []);
 
-  const playReadySound = useCallback(() => {
+  const playReadySound = useCallback(async () => {
     try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      const ctx = new AudioContextClass();
+      if (ctx.state === "suspended") {
+        await ctx.resume();
+      }
+
       const playTone = (freq: number, start: number, dur: number) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -130,26 +137,31 @@ export default function Garcom() {
         osc.start(ctx.currentTime + start);
         osc.stop(ctx.currentTime + start + dur);
       };
+
       // Success chime: ascending
       playTone(523, 0, 0.15);
       playTone(659, 0.15, 0.15);
       playTone(784, 0.3, 0.25);
-    } catch {}
+    } catch (error) {
+      console.warn("Falha ao tocar beep de pedido pronto do garçom", error);
+    }
   }, []);
 
   // Track ready orders and show alerts
   useEffect(() => {
     if (!user) return;
+
     const myTables = tables.filter((t) => t.assigned_waiter_id === user.id);
     const myTableNames = new Set(myTables.map((t) => t.name));
+    const shouldFallbackToAllTables = myTables.length === 0;
 
     const readyOrders = orders.filter(
-      (o) => o.status === "pronto" && myTableNames.has(o.table_name)
+      (o) => o.status === "pronto" && (shouldFallbackToAllTables || myTableNames.has(o.table_name))
     );
 
     const newReady = readyOrders.filter((o) => !knownReadyOrderIds.current.has(o.id));
     if (newReady.length > 0) {
-      playReadySound();
+      void playReadySound();
       newReady.forEach((o) => {
         toast.success(`🍽️ Pedido #${o.order_number} PRONTO! (${o.table_name})`, { duration: 8000 });
       });
