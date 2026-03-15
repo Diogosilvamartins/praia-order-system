@@ -74,6 +74,8 @@ export default function Mesas() {
   const [bulkCount, setBulkCount] = useState("");
   const [bulkOpen, setBulkOpen] = useState(false);
   const [qrTable, setQrTable] = useState<DbTable | null>(null);
+  const [closeDialogTable, setCloseDialogTable] = useState<DbTable | null>(null);
+  const [closingTableId, setClosingTableId] = useState<string | null>(null);
 
   // Load waiters for assignment
   type WaiterProfile = { id: string; full_name: string };
