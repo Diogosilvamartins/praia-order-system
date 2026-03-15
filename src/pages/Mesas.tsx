@@ -121,6 +121,20 @@ export default function Mesas() {
 
   const tablesWithCalls = new Set(waiterCalls.map((c) => c.table_name));
 
+  const dismissCallByTable = async (tableName: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const call = waiterCalls.find((c) => c.table_name === tableName);
+    if (call) {
+      await supabase
+        .from("waiter_calls")
+        .update({ status: "resolved", resolved_at: new Date().toISOString() })
+        .eq("id", call.id);
+      setWaiterCalls((prev) => prev.filter((c) => c.id !== call.id));
+      toast.success("Chamado atendido ✅");
+    }
+  };
+
   // Get active orders mapped by table name
   const activeOrdersByTable = orders
     .filter((o) => o.status !== "entregue" && o.status !== "cancelado")
