@@ -491,7 +491,9 @@ export default function Garcom() {
 
   // ─── TABLES SCREEN ───
   if (screen === "tables") {
-    const myTables = tables.filter((t) => t.assigned_waiter_id === user.id);
+    const myTables = tables.filter(
+      (t) => t.assigned_waiter_id === user.id || (t.status === "occupied" && !t.assigned_waiter_id)
+    );
     const freeTables = tables.filter(
       (t) => t.status === "free" && t.assigned_waiter_id !== user.id
     );
@@ -726,10 +728,10 @@ export default function Garcom() {
                 {freeTables.map((t) => {
                   const hasCall = tablesWithCalls.has(t.name);
                   const freeTableOrders = orders.filter(
-                    (o) => o.table_name === t.name && o.status !== "cancelado" && o.status !== "entregue"
+                    (o) => doesOrderBelongToTable(o, t) && o.status !== "cancelado" && o.status !== "entregue"
                   );
                   const freeItems = freeTableOrders.flatMap((o) =>
-                    (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item" }))
+                    (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item", isReady: o.status === "pronto" }))
                   );
                   return (
                     <button
@@ -796,7 +798,13 @@ export default function Garcom() {
                             className="w-full max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
                           >
                             {freeItems.map((item) => (
-                              <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                              <p
+                                key={item.id}
+                                className={cn(
+                                  "text-[10px] truncate leading-tight",
+                                  item.isReady ? "text-destructive font-semibold animate-pulse" : "text-muted-foreground"
+                                )}
+                              >
                                 {item.qty}x {item.name}
                               </p>
                             ))}
@@ -820,10 +828,10 @@ export default function Garcom() {
                 {reservedTables.map((t) => {
                   const hasCall = tablesWithCalls.has(t.name);
                   const resTableOrders = orders.filter(
-                    (o) => o.table_name === t.name && o.status !== "cancelado" && o.status !== "entregue"
+                    (o) => doesOrderBelongToTable(o, t) && o.status !== "cancelado" && o.status !== "entregue"
                   );
                   const resItems = resTableOrders.flatMap((o) =>
-                    (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item" }))
+                    (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item", isReady: o.status === "pronto" }))
                   );
                   return (
                     <button
@@ -888,7 +896,13 @@ export default function Garcom() {
                             className="w-full max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
                           >
                             {resItems.map((item) => (
-                              <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                              <p
+                                key={item.id}
+                                className={cn(
+                                  "text-[10px] truncate leading-tight",
+                                  item.isReady ? "text-destructive font-semibold animate-pulse" : "text-muted-foreground"
+                                )}
+                              >
                                 {item.qty}x {item.name}
                               </p>
                             ))}
@@ -912,10 +926,10 @@ export default function Garcom() {
                 {billRequestedTables.map((t) => {
                   const hasCall = tablesWithCalls.has(t.name);
                   const billTableOrders = orders.filter(
-                    (o) => o.table_name === t.name && o.status !== "cancelado" && o.status !== "entregue"
+                    (o) => doesOrderBelongToTable(o, t) && o.status !== "cancelado" && o.status !== "entregue"
                   );
                   const billItems = billTableOrders.flatMap((o) =>
-                    (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item" }))
+                    (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item", isReady: o.status === "pronto" }))
                   );
                   return (
                     <button
@@ -980,7 +994,13 @@ export default function Garcom() {
                             className="w-full max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
                           >
                             {billItems.map((item) => (
-                              <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                              <p
+                                key={item.id}
+                                className={cn(
+                                  "text-[10px] truncate leading-tight",
+                                  item.isReady ? "text-destructive font-semibold animate-pulse" : "text-muted-foreground"
+                                )}
+                              >
                                 {item.qty}x {item.name}
                               </p>
                             ))}
