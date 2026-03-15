@@ -609,6 +609,7 @@ export default function Garcom() {
                       id: oi.id,
                       qty: oi.quantity,
                       name: oi.menu_items?.name || "Item",
+                      isReady: o.status === "pronto",
                     }))
                   );
                   return (
