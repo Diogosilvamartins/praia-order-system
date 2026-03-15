@@ -236,12 +236,6 @@ export default function Garcom() {
     setScreen("table-detail");
   };
 
-  const openCardapio = () => {
-    setCart([]);
-    setSearch("");
-    setSelectedCategory("todos");
-    setScreen("order");
-  };
 
   const addToCart = (item: DbMenuItem) => {
     setCart((prev) => {
