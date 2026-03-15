@@ -36,10 +36,13 @@ import {
   UtensilsCrossed,
   Clock,
   CheckCircle2,
-  XCircle,
   Receipt,
   QrCode,
   Printer,
+  UserCheck,
+  LogOut,
+  ClipboardList,
+  ShoppingCart,
 } from "lucide-react";
 
 const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
