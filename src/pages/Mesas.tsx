@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
@@ -44,6 +44,7 @@ import {
   LogOut,
   ClipboardList,
   ShoppingCart,
+  Bell,
 } from "lucide-react";
 
 const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
@@ -94,6 +95,31 @@ export default function Mesas() {
       if (profiles) setWaiters(profiles);
     })();
   }, [waiterCallMode]);
+
+  // Waiter calls for blinking
+  type WaiterCallInfo = { id: string; table_name: string };
+  const [waiterCalls, setWaiterCalls] = useState<WaiterCallInfo[]>([]);
+
+  const loadWaiterCalls = useCallback(async () => {
+    const { data } = await supabase
+      .from("waiter_calls")
+      .select("id, table_name")
+      .eq("status", "pending");
+    if (data) setWaiterCalls(data);
+  }, []);
+
+  useEffect(() => {
+    loadWaiterCalls();
+    const channel = supabase
+      .channel("mesas-waiter-calls")
+      .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
+        loadWaiterCalls();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [loadWaiterCalls]);
+
+  const tablesWithCalls = new Set(waiterCalls.map((c) => c.table_name));
 
   // Get active orders mapped by table name
   const activeOrdersByTable = orders
@@ -299,6 +325,7 @@ export default function Mesas() {
               const sc = statusConfig[table.status] || statusConfig.free;
               const StatusIcon = sc.icon;
               const activeOrder = activeOrdersByTable[table.name];
+              const hasCall = tablesWithCalls.has(table.name);
 
               return (
                 <motion.div
@@ -308,9 +335,17 @@ export default function Mesas() {
                   animate={{ opacity: 1, scale: 1 }}
                   className={cn(
                     "relative rounded-2xl border-2 p-3 transition-all hover:shadow-lg",
-                    sc.color
+                    hasCall
+                      ? "border-destructive bg-destructive/10 animate-pulse shadow-[0_0_20px_rgba(239,68,68,0.4)]"
+                      : sc.color
                   )}
                 >
+                  {/* Call indicator */}
+                  {hasCall && (
+                    <div className="absolute top-2 left-2 bg-destructive text-destructive-foreground rounded-full p-1 animate-bounce">
+                      <Bell className="h-3 w-3" />
+                    </div>
+                  )}
                   {/* Status indicator dot */}
                   <div className="absolute top-2 right-2">
                     <StatusIcon className="h-4 w-4" />
