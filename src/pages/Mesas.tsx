@@ -167,6 +167,51 @@ export default function Mesas() {
 
   const activeOrders = orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
 
+  const ordersById = useMemo(() => {
+    const map = new Map<string, (typeof orders)[number]>();
+    orders.forEach((order) => map.set(order.id, order));
+    return map;
+  }, [orders]);
+
+  const handleOpenCloseDialog = (table: DbTable) => {
+    const activeOrder = table.current_order_id
+      ? activeOrders.find((o) => o.id === table.current_order_id) ??
+        activeOrders.find((o) => doesOrderBelongToTable(o, table))
+      : activeOrders.find((o) => doesOrderBelongToTable(o, table));
+
+    if (!activeOrder) {
+      toast.error("Nenhum pedido ativo para esta mesa");
+      return;
+    }
+
+    setCloseDialogTable({ ...table, current_order_id: activeOrder.id });
+  };
+
+  const handleConfirmClose = async () => {
+    if (!closeDialogTable?.current_order_id) return;
+    setClosingTableId(closeDialogTable.id);
+    try {
+      await updateOrderStatus.mutateAsync({
+        orderId: closeDialogTable.current_order_id,
+        status: "entregue",
+      });
+
+      await updateTable.mutateAsync({
+        id: closeDialogTable.id,
+        status: "free",
+        current_order_id: null,
+        assigned_waiter_id: null,
+      });
+
+      toast.success(`${closeDialogTable.name} encerrada! ✅`);
+      setCloseDialogTable(null);
+    } catch {
+      toast.error("Erro ao encerrar mesa");
+    } finally {
+      setClosingTableId(null);
+    }
+  };
+
   const filteredTables = filter === "all" ? tables : tables.filter((t) => t.status === filter);
 
   const counts = {
