@@ -452,8 +452,9 @@ export default function Mesas() {
                       <ClipboardList className="h-4 w-4" />
                     </button>
                     <button
+                      type="button"
                       className="flex items-center justify-center p-1.5 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
-                      onClick={(e) => { e.stopPropagation(); navigate("/pedidos"); }}
+                      onClick={(e) => goToOrders(e)}
                       title="Pedidos"
                     >
                       <ShoppingCart className="h-4 w-4" />
