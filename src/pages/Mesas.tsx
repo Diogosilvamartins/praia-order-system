@@ -305,7 +305,7 @@ export default function Mesas() {
                   initial={{ opacity: 0, scale: 0.9 }}
                   animate={{ opacity: 1, scale: 1 }}
                   className={cn(
-                    "relative rounded-2xl border-2 p-4 transition-all cursor-pointer hover:shadow-lg group",
+                    "relative rounded-2xl border-2 p-3 transition-all hover:shadow-lg",
                     sc.color
                   )}
                 >
@@ -315,7 +315,7 @@ export default function Mesas() {
                   </div>
 
                   {/* Table info */}
-                  <div className="text-center space-y-1">
+                  <div className="text-center space-y-1 mb-3">
                     <h3 className="font-bold text-lg">{table.name}</h3>
                     <div className="flex items-center justify-center gap-1 text-xs opacity-70">
                       <Users className="h-3 w-3" />
@@ -331,91 +331,96 @@ export default function Mesas() {
                     )}
                   </div>
 
-                  {/* Quick actions on hover */}
-                  <div className="absolute inset-0 rounded-2xl bg-background/90 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 p-2">
-                    <p className="text-xs font-semibold text-foreground">{table.name}</p>
-                    <div className="grid grid-cols-5 gap-1 w-full">
+                  {/* 5 action icons - always visible */}
+                  <div className="grid grid-cols-5 gap-1">
+                    <button
+                      className={cn(
+                        "flex flex-col items-center gap-0.5 p-1.5 rounded-lg transition-colors text-[10px] font-medium",
+                        table.status === "occupied"
+                          ? "opacity-40 cursor-not-allowed"
+                          : "hover:bg-primary/10 cursor-pointer"
+                      )}
+                      onClick={(e) => { e.stopPropagation(); if (table.status !== "occupied") handleStatusChange(table, "occupied"); }}
+                      title="Ocupar"
+                    >
+                      <UserCheck className="h-4 w-4" />
+                      Ocupar
+                    </button>
+                    <button
+                      className={cn(
+                        "flex flex-col items-center gap-0.5 p-1.5 rounded-lg transition-colors text-[10px] font-medium",
+                        table.status === "free"
+                          ? "opacity-40 cursor-not-allowed"
+                          : "hover:bg-primary/10 cursor-pointer"
+                      )}
+                      onClick={(e) => { e.stopPropagation(); if (table.status !== "free") handleStatusChange(table, "free"); }}
+                      title="Liberar"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      Liberar
+                    </button>
+                    <button
+                      className="flex flex-col items-center gap-0.5 p-1.5 rounded-lg transition-colors text-[10px] font-medium hover:bg-primary/10 cursor-pointer"
+                      onClick={(e) => { e.stopPropagation(); handleStatusChange(table, "bill_requested"); }}
+                      title="Conta"
+                    >
+                      <Receipt className="h-4 w-4" />
+                      Conta
+                    </button>
+                    <button
+                      className="flex flex-col items-center gap-0.5 p-1.5 rounded-lg transition-colors text-[10px] font-medium hover:bg-primary/10 cursor-pointer"
+                      onClick={(e) => { e.stopPropagation(); toast.info("Cardápio disponível na tela do garçom (/garcom)"); }}
+                      title="Cardápio"
+                    >
+                      <ClipboardList className="h-4 w-4" />
+                      Cardápio
+                    </button>
+                    <button
+                      className="flex flex-col items-center gap-0.5 p-1.5 rounded-lg transition-colors text-[10px] font-medium hover:bg-primary/10 cursor-pointer"
+                      onClick={(e) => { e.stopPropagation(); toast.info("Acompanhar pedidos na tela do garçom (/garcom)"); }}
+                      title="Pedidos"
+                    >
+                      <ShoppingCart className="h-4 w-4" />
+                      Pedidos
+                    </button>
+                  </div>
+
+                  {/* Admin actions */}
+                  {isAdmin && (
+                    <div className="flex justify-center gap-1 mt-2 pt-2 border-t border-border/50">
                       <Button
                         size="icon"
-                        variant="outline"
-                        className="h-8 w-full"
-                        onClick={() => handleStatusChange(table, "occupied")}
-                        title="Ocupar"
+                        variant="ghost"
+                        className="h-7 w-7"
+                        onClick={(e) => { e.stopPropagation(); setQrTable(table); }}
+                        title="QR Code"
                       >
-                        <UserCheck className="h-3.5 w-3.5" />
+                        <QrCode className="h-3 w-3" />
                       </Button>
                       <Button
                         size="icon"
-                        variant="outline"
-                        className="h-8 w-full"
-                        onClick={() => handleStatusChange(table, "free")}
-                        title="Liberar"
+                        variant="ghost"
+                        className="h-7 w-7"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditTable(table);
+                          setEditName(table.name);
+                          setEditCapacity(String(table.capacity));
+                          setEditWaiterId(table.assigned_waiter_id || null);
+                        }}
                       >
-                        <LogOut className="h-3.5 w-3.5" />
+                        <Pencil className="h-3 w-3" />
                       </Button>
                       <Button
                         size="icon"
-                        variant="outline"
-                        className="h-8 w-full"
-                        onClick={() => handleStatusChange(table, "bill_requested")}
-                        title="Conta"
+                        variant="ghost"
+                        className="h-7 w-7 text-destructive"
+                        onClick={(e) => { e.stopPropagation(); setDeleteTarget(table); }}
                       >
-                        <Receipt className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="outline"
-                        className="h-8 w-full"
-                        onClick={() => toast.info("Cardápio disponível na tela do garçom")}
-                        title="Cardápio"
-                      >
-                        <ClipboardList className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="outline"
-                        className="h-8 w-full"
-                        onClick={() => toast.info("Acompanhar pedidos na tela do garçom")}
-                        title="Pedidos"
-                      >
-                        <ShoppingCart className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
-                    {isAdmin && (
-                      <div className="flex gap-1 mt-1">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-7 w-7"
-                          onClick={() => setQrTable(table)}
-                          title="QR Code"
-                        >
-                          <QrCode className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-7 w-7"
-                          onClick={() => {
-                            setEditTable(table);
-                            setEditName(table.name);
-                            setEditCapacity(String(table.capacity));
-                            setEditWaiterId(table.assigned_waiter_id || null);
-                          }}
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-7 w-7 text-destructive"
-                          onClick={() => setDeleteTarget(table)}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </Button>
-                      </div>
-                    )}
-                  </div>
+                  )}
                 </motion.div>
               );
             })}
