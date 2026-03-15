@@ -427,6 +427,20 @@ export default function MesaCliente() {
             </Button>
             <Button
               size="sm"
+              variant={screen === "pedidos" ? "secondary" : "ghost"}
+              className={cn(
+                "text-xs h-8 gap-1",
+                screen === "pedidos"
+                  ? "bg-primary-foreground text-primary"
+                  : "text-primary-foreground hover:bg-primary-foreground/10"
+              )}
+              onClick={() => { setScreen("pedidos"); loadOrders(); }}
+            >
+              <ClipboardList className="h-3 w-3" />
+              Pedidos
+            </Button>
+            <Button
+              size="sm"
               variant={screen === "orders" ? "secondary" : "ghost"}
               className={cn(
                 "text-xs h-8 gap-1",
