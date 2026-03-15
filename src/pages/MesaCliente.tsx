@@ -1,11 +1,11 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import ContaScreen from "@/components/mesa/ContaScreen";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+
 import { toast } from "sonner";
 import {
   Search,
@@ -20,9 +20,10 @@ import {
   Receipt,
   X,
   Bell,
-  Check,
+  
   LogOut,
   ClipboardList,
+  UtensilsCrossed,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -101,6 +102,11 @@ export default function MesaCliente() {
   const [activeCall, setActiveCall] = useState<string | null>(null);
   const [tableStatus, setTableStatus] = useState<string>("");
 
+  // Ready order notification state
+  const knownReadyOrderIds = useRef<Set<string>>(new Set());
+  const isInitialOrderLoad = useRef(true);
+  const [readyAlert, setReadyAlert] = useState<{ orderNumber: number; orderId: string } | null>(null);
+
   // Auto-logout 10 min after bill_requested or table freed
   useEffect(() => {
     if (!tableStatus || (tableStatus !== "bill_requested" && tableStatus !== "free")) return;
@@ -122,7 +128,60 @@ export default function MesaCliente() {
   }, [tableStatus, guest]);
 
 
-  // Load table info
+  // ─── READY ORDER NOTIFICATION ───
+  const playReadyBeep = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const playTone = (freq: number, start: number, dur: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = freq;
+        osc.type = "sine";
+        gain.gain.setValueAtTime(0.4, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + start + dur);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + dur);
+      };
+      // Cheerful ascending chime
+      playTone(659, 0, 0.2);
+      playTone(784, 0.2, 0.2);
+      playTone(988, 0.4, 0.3);
+      playTone(1319, 0.7, 0.4);
+    } catch (e) {
+      console.warn("Could not play ready beep", e);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!guest) return;
+    const readyOrders = tableOrders.filter((o) => o.status === "pronto");
+    
+    if (isInitialOrderLoad.current) {
+      knownReadyOrderIds.current = new Set(readyOrders.map((o) => o.id));
+      isInitialOrderLoad.current = false;
+      return;
+    }
+
+    const newReadyOrders = readyOrders.filter((o) => !knownReadyOrderIds.current.has(o.id));
+    
+    if (newReadyOrders.length > 0) {
+      playReadyBeep();
+      const latest = newReadyOrders[0];
+      setReadyAlert({ orderNumber: latest.order_number, orderId: latest.id });
+      toast.success(`🍽️ Pedido #${latest.order_number} está PRONTO! Retire no balcão.`, { duration: 10000 });
+      
+      // Try vibration API for mobile
+      if (navigator.vibrate) {
+        navigator.vibrate([200, 100, 200, 100, 400]);
+      }
+    }
+
+    knownReadyOrderIds.current = new Set(readyOrders.map((o) => o.id));
+  }, [tableOrders, guest, playReadyBeep]);
+
+
   useEffect(() => {
     if (!tableId) return;
     supabase
@@ -526,6 +585,38 @@ export default function MesaCliente() {
           </Button>
         )}
       </div>
+
+      {/* Ready Order Alert Banner */}
+      <AnimatePresence>
+        {readyAlert && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="mx-4 mt-3"
+          >
+            <div className="relative flex items-center gap-3 bg-emerald-500/15 border-2 border-emerald-500/40 rounded-2xl px-4 py-4 animate-pulse">
+              <div className="flex items-center justify-center w-12 h-12 rounded-full bg-emerald-500/20 shrink-0">
+                <UtensilsCrossed className="h-6 w-6 text-emerald-600 animate-bounce" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-foreground">
+                  🍽️ Pedido #{readyAlert.orderNumber} está PRONTO!
+                </p>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Retire seu pedido no balcão
+                </p>
+              </div>
+              <button
+                onClick={() => setReadyAlert(null)}
+                className="p-1.5 rounded-full hover:bg-secondary transition shrink-0"
+              >
+                <X className="h-4 w-4 text-muted-foreground" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {screen === "menu" && (
         <>
