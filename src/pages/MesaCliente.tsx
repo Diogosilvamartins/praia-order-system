@@ -99,6 +99,27 @@ export default function MesaCliente() {
   const [tableOrders, setTableOrders] = useState<OrderWithItems[]>([]);
   const [callingWaiter, setCallingWaiter] = useState(false);
   const [activeCall, setActiveCall] = useState<string | null>(null);
+  const [tableStatus, setTableStatus] = useState<string>("");
+
+  // Auto-logout 10 min after bill_requested or table freed
+  useEffect(() => {
+    if (!tableStatus || (tableStatus !== "bill_requested" && tableStatus !== "free")) return;
+    if (!guest) return;
+
+    const timer = setTimeout(() => {
+      localStorage.removeItem(SESSION_KEY);
+      setGuest(null);
+      setCart([]);
+      setCartOpen(false);
+      setTableOrders([]);
+      setScreen("identify");
+      setGuestName("");
+      setGuestPhone("");
+      toast.info("Sessão encerrada automaticamente. Obrigado pela visita! 🏖️");
+    }, 10 * 60 * 1000); // 10 minutes
+
+    return () => clearTimeout(timer);
+  }, [tableStatus, guest]);
 
 
   // Load table info
