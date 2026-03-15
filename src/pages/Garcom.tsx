@@ -396,7 +396,7 @@ export default function Garcom() {
       return;
     }
     // Ensure the table object passed has the order id for the dialog
-    setCloseDialogTable({ ...table, current_order_id: activeOrder.id });
+    setCloseDialogTable({ ...table, current_order_id: billableOrder.id });
   };
 
   const ordersByTableOrderId = useMemo(() => {
