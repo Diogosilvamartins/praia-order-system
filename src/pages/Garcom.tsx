@@ -1069,6 +1069,7 @@ export default function Garcom() {
     const activeTableOrders = tableOrders.filter(
       (o) => o.status !== "entregue"
     );
+    const billableTableOrders = tableOrders.filter((o) => isOrderBillable(o));
     const tableTotal = tableOrders.reduce((s, o) => s + Number(o.total), 0);
     const hasReadyOrder = activeTableOrders.some((o) => o.status === "pronto");
 
