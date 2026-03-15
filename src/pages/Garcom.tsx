@@ -105,6 +105,10 @@ export default function Garcom() {
     });
   }, []);
 
+  const isOrderBillable = useCallback((order: Pick<DbOrder, "status" | "payment_method">) => {
+    return order.status !== "cancelado" && !order.payment_method;
+  }, []);
+
   // Waiter calls state
   type WaiterCall = { id: string; table_name: string; guest_name: string; created_at: string; assigned_waiter_id: string | null };
   const [waiterCalls, setWaiterCalls] = useState<WaiterCall[]>([]);

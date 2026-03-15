@@ -166,6 +166,7 @@ export default function Mesas() {
   );
 
   const activeOrders = orders.filter((o) => o.status !== "entregue" && o.status !== "cancelado");
+  const billableOrders = orders.filter((o) => o.status !== "cancelado" && !o.payment_method);
 
   const ordersById = useMemo(() => {
     const map = new Map<string, (typeof orders)[number]>();
@@ -174,17 +175,17 @@ export default function Mesas() {
   }, [orders]);
 
   const handleOpenCloseDialog = (table: DbTable) => {
-    const activeOrder = table.current_order_id
-      ? activeOrders.find((o) => o.id === table.current_order_id) ??
-        activeOrders.find((o) => doesOrderBelongToTable(o, table))
-      : activeOrders.find((o) => doesOrderBelongToTable(o, table));
+    const billableOrder = table.current_order_id
+      ? billableOrders.find((o) => o.id === table.current_order_id) ??
+        billableOrders.find((o) => doesOrderBelongToTable(o, table))
+      : billableOrders.find((o) => doesOrderBelongToTable(o, table));
 
-    if (!activeOrder) {
-      toast.error("Nenhum pedido ativo para esta mesa");
+    if (!billableOrder) {
+      toast.error("Nenhum pedido pendente de pagamento para esta mesa");
       return;
     }
 
-    setCloseDialogTable({ ...table, current_order_id: activeOrder.id });
+    setCloseDialogTable({ ...table, current_order_id: billableOrder.id });
   };
 
   const handleConfirmClose = async () => {
