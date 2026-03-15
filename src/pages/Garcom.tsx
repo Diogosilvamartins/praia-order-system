@@ -1027,7 +1027,7 @@ export default function Garcom() {
           )}
 
           {/* Action icons grid */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             {/* Ocupar */}
             <button
               onClick={handleAssignTable}
@@ -1060,6 +1060,26 @@ export default function Garcom() {
                 <LogOut className={cn("h-5 w-5", !isMyTable ? "text-muted-foreground" : "text-amber-600")} />
               </div>
               <span className={cn("text-[11px] font-semibold text-center leading-tight", !isMyTable ? "text-muted-foreground" : "text-amber-700")}>Liberar</span>
+            </button>
+
+            {/* Pedidos */}
+            <button
+              onClick={() => setShowOrders(true)}
+              disabled={activeTableOrders.length === 0}
+              className={cn(
+                "flex flex-col items-center gap-1.5 p-2 rounded-2xl transition-transform border-2 min-h-24",
+                activeTableOrders.length === 0
+                  ? "bg-secondary/40 border-border cursor-not-allowed"
+                  : "bg-primary/10 border-primary/30 active:scale-95"
+              )}
+            >
+              <div className={cn(
+                "h-10 w-10 rounded-full flex items-center justify-center",
+                activeTableOrders.length === 0 ? "bg-secondary" : "bg-primary/20"
+              )}>
+                <ShoppingCart className={cn("h-5 w-5", activeTableOrders.length === 0 ? "text-muted-foreground" : "text-primary")} />
+              </div>
+              <span className={cn("text-[11px] font-semibold text-center leading-tight", activeTableOrders.length === 0 ? "text-muted-foreground" : "text-primary")}>Pedidos</span>
             </button>
 
             {/* Conta */}
