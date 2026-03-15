@@ -69,9 +69,9 @@ export default function Garcom() {
   const [closeDialogTable, setCloseDialogTable] = useState<typeof tables[0] | null>(null);
   const [showOrders, setShowOrders] = useState(false);
 
-  // Ready orders tracking
+  // Ready orders tracking — single mechanism via orders state
   const knownReadyOrderIds = useRef<Set<string>>(new Set());
-  const readyEventKeys = useRef<Set<string>>(new Set());
+  const isInitialReadyLoad = useRef(true);
   const [readyAlerts, setReadyAlerts] = useState<{ orderId: string; tableName: string; orderNumber: number }[]>([]);
 
   const normalizeTableLabel = useCallback((value: string) => {
