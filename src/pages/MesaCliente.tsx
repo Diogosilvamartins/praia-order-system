@@ -328,6 +328,9 @@ export default function MesaCliente() {
 
   const cartTotal = cart.reduce((s, c) => s + c.price * c.quantity, 0);
   const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
+  const hasBillableOrders = tableOrders.some((order) => order.status !== "cancelado");
+  const billShortcutOffsetClass =
+    screen === "menu" && cartCount > 0 && !cartOpen ? "bottom-24" : "bottom-4";
 
   const addToCart = (item: { id: string; name: string; price: number; image?: string | null }) => {
     setCart((prev) => {
@@ -497,12 +500,12 @@ export default function MesaCliente() {
             <h1 className="text-base font-bold">🏖️ {tableName || "BeachServe"}</h1>
             <p className="text-xs opacity-80">Olá, {guest?.name} 👋</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
             <Button
               size="sm"
               variant={screen === "menu" ? "secondary" : "ghost"}
               className={cn(
-                "text-xs h-8",
+                "text-xs h-8 shrink-0",
                 screen === "menu"
                   ? "bg-primary-foreground text-primary"
                   : "text-primary-foreground hover:bg-primary-foreground/10"
@@ -515,12 +518,15 @@ export default function MesaCliente() {
               size="sm"
               variant={screen === "pedidos" ? "secondary" : "ghost"}
               className={cn(
-                "text-xs h-8 gap-1",
+                "text-xs h-8 gap-1 shrink-0",
                 screen === "pedidos"
                   ? "bg-primary-foreground text-primary"
                   : "text-primary-foreground hover:bg-primary-foreground/10"
               )}
-              onClick={() => { setScreen("pedidos"); loadOrders(); }}
+              onClick={() => {
+                setScreen("pedidos");
+                loadOrders();
+              }}
             >
               <ClipboardList className="h-3 w-3" />
               Pedidos
@@ -529,12 +535,15 @@ export default function MesaCliente() {
               size="sm"
               variant={screen === "orders" ? "secondary" : "ghost"}
               className={cn(
-                "text-xs h-8 gap-1",
+                "text-xs h-8 gap-1 shrink-0",
                 screen === "orders"
                   ? "bg-primary-foreground text-primary"
                   : "text-primary-foreground hover:bg-primary-foreground/10"
               )}
-              onClick={() => { setScreen("orders"); loadOrders(); }}
+              onClick={() => {
+                setScreen("orders");
+                loadOrders();
+              }}
             >
               <Receipt className="h-3 w-3" />
               Conta
@@ -542,7 +551,7 @@ export default function MesaCliente() {
             <Button
               size="icon"
               variant="ghost"
-              className="text-primary-foreground hover:bg-primary-foreground/10 h-8 w-8"
+              className="text-primary-foreground hover:bg-primary-foreground/10 h-8 w-8 shrink-0"
               onClick={() => {
                 localStorage.removeItem(SESSION_KEY);
                 setGuest(null);
@@ -614,6 +623,25 @@ export default function MesaCliente() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {screen !== "orders" && hasBillableOrders && (
+        <div className={cn("fixed left-4 right-4 z-40", billShortcutOffsetClass)}>
+          <Button
+            size="lg"
+            className="w-full h-14 justify-between rounded-2xl shadow-xl"
+            onClick={() => {
+              setScreen("orders");
+              loadOrders();
+            }}
+          >
+            <span className="flex items-center gap-2">
+              <Receipt className="h-5 w-5" />
+              Fechar conta
+            </span>
+            <span className="text-xs font-medium opacity-90">Pagar com cartão</span>
+          </Button>
+        </div>
+      )}
 
       {screen === "menu" && (
         <>
@@ -805,7 +833,7 @@ export default function MesaCliente() {
       )}
 
       {screen === "pedidos" && (
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 pb-24 space-y-4">
           {tableOrders.length === 0 ? (
             <div className="text-center py-16 text-muted-foreground">
               <ClipboardList className="h-10 w-10 mx-auto mb-3 opacity-30" />
