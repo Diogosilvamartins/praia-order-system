@@ -115,9 +115,16 @@ export default function Garcom() {
     } catch {}
   }, []);
 
-  const playReadySound = useCallback(() => {
+  const playReadySound = useCallback(async () => {
     try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      const ctx = new AudioContextClass();
+      if (ctx.state === "suspended") {
+        await ctx.resume();
+      }
+
       const playTone = (freq: number, start: number, dur: number) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -130,11 +137,14 @@ export default function Garcom() {
         osc.start(ctx.currentTime + start);
         osc.stop(ctx.currentTime + start + dur);
       };
+
       // Success chime: ascending
       playTone(523, 0, 0.15);
       playTone(659, 0.15, 0.15);
       playTone(784, 0.3, 0.25);
-    } catch {}
+    } catch (error) {
+      console.warn("Falha ao tocar beep de pedido pronto do garçom", error);
+    }
   }, []);
 
   // Track ready orders and show alerts
