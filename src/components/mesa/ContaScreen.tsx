@@ -62,6 +62,8 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
   const [splitItemId, setSplitItemId] = useState<string | null>(null);
   const [savingSplit, setSavingSplit] = useState(false);
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+  const [requestingBill, setRequestingBill] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
 
   // Load guests for this table
   const loadGuests = useCallback(async () => {
