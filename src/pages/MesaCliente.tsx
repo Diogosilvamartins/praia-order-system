@@ -170,7 +170,7 @@ export default function MesaCliente() {
       playReadyBeep();
       const latest = newReadyOrders[0];
       setReadyAlert({ orderNumber: latest.order_number, orderId: latest.id });
-      toast.success(`🍽️ Pedido #${latest.order_number} está PRONTO! Retire no balcão.`, { duration: 10000 });
+      toast.success(`🍽️ Pedido #${latest.order_number} está PRONTO!`, { duration: 10000 });
       
       // Try vibration API for mobile
       if (navigator.vibrate) {
@@ -604,7 +604,7 @@ export default function MesaCliente() {
                   🍽️ Pedido #{readyAlert.orderNumber} está PRONTO!
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Retire seu pedido no balcão
+                  Aguarde, o garçom trará seu pedido
                 </p>
               </div>
               <button

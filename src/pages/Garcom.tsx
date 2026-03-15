@@ -69,9 +69,9 @@ export default function Garcom() {
   const [closeDialogTable, setCloseDialogTable] = useState<typeof tables[0] | null>(null);
   const [showOrders, setShowOrders] = useState(false);
 
-  // Ready orders tracking
+  // Ready orders tracking — single mechanism via orders state
   const knownReadyOrderIds = useRef<Set<string>>(new Set());
-  const readyEventKeys = useRef<Set<string>>(new Set());
+  const isInitialReadyLoad = useRef(true);
   const [readyAlerts, setReadyAlerts] = useState<{ orderId: string; tableName: string; orderNumber: number }[]>([]);
 
   const normalizeTableLabel = useCallback((value: string) => {
@@ -179,77 +179,36 @@ export default function Garcom() {
     }
   }, []);
 
-  // Track ready orders and show alerts
+  // Track ready orders and show alerts — single bulletproof mechanism
   useEffect(() => {
     if (!user) return;
 
-    const myTables = tables.filter((t) => t.assigned_waiter_id === user.id);
-    const shouldFallbackToAllTables = myTables.length === 0;
+    // On initial load, just seed the known IDs without alerting
+    if (isInitialReadyLoad.current) {
+      knownReadyOrderIds.current = new Set(
+        orders.filter((o) => o.status === "pronto").map((o) => o.id)
+      );
+      isInitialReadyLoad.current = false;
+      return;
+    }
 
-    const readyOrders = orders.filter((order) => {
-      if (order.status !== "pronto") return false;
-      if (shouldFallbackToAllTables) return true;
-      return myTables.some((table) => doesOrderBelongToTable(order, table));
-    });
+    const readyOrders = orders.filter((o) => o.status === "pronto");
+    const newReady = readyOrders.filter((o) => !knownReadyOrderIds.current.has(o.id));
 
-    const newReady = readyOrders.filter((order) => !knownReadyOrderIds.current.has(order.id));
     if (newReady.length > 0) {
-      void playReadySound();
+      // Play sound immediately — don't await
+      playReadySound();
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+
       newReady.forEach((order) => {
-        toast.success(`🍽️ Pedido #${order.order_number} PRONTO! (${order.table_name})`, { duration: 8000 });
+        toast.success(`🍽️ Pedido #${order.order_number} PRONTO! (${order.table_name})`, { duration: 10000 });
         pushReadyAlert(order);
       });
     }
 
-    knownReadyOrderIds.current = new Set(readyOrders.map((order) => order.id));
-  }, [orders, tables, user, doesOrderBelongToTable, playReadySound, pushReadyAlert]);
-
-  useEffect(() => {
-    if (!user) return;
-
-    const readyChannel = supabase
-      .channel(`garcom-ready-orders-${user.id}`)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders" }, (payload) => {
-        const previousOrder = payload.old as Partial<DbOrder>;
-        const updatedOrder = payload.new as Partial<DbOrder>;
-
-        if (!updatedOrder.id || !updatedOrder.table_name) return;
-        if (updatedOrder.status !== "pronto" || previousOrder.status === "pronto") return;
-
-        const myTables = tables.filter((table) => table.assigned_waiter_id === user.id);
-        const shouldFallbackToAllTables = myTables.length === 0;
-        const belongsToThisWaiter = shouldFallbackToAllTables
-          || myTables.some((table) => doesOrderBelongToTable(updatedOrder as DbOrder, table));
-
-        if (!belongsToThisWaiter) return;
-
-        const eventKey = `${updatedOrder.id}:${updatedOrder.updated_at ?? "no-updated-at"}`;
-        if (readyEventKeys.current.has(eventKey)) return;
-
-        readyEventKeys.current.add(eventKey);
-        if (readyEventKeys.current.size > 120) {
-          const firstKey = readyEventKeys.current.values().next().value;
-          if (firstKey) readyEventKeys.current.delete(firstKey);
-        }
-
-        knownReadyOrderIds.current.add(updatedOrder.id);
-        void playReadySound();
-        toast.success(`🍽️ Pedido #${updatedOrder.order_number ?? "-"} PRONTO! (${updatedOrder.table_name})`, {
-          duration: 8000,
-        });
-
-        pushReadyAlert({
-          id: updatedOrder.id,
-          table_name: updatedOrder.table_name,
-          order_number: Number(updatedOrder.order_number ?? 0),
-        });
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(readyChannel);
-    };
-  }, [user, tables, doesOrderBelongToTable, playReadySound, pushReadyAlert]);
+    // Always update the known set
+    knownReadyOrderIds.current = new Set(readyOrders.map((o) => o.id));
+  }, [orders, user, playReadySound, pushReadyAlert]);
 
   useEffect(() => {
     if (!user) return;
