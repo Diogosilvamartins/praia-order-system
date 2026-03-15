@@ -1,8 +1,6 @@
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
-import { useTables } from "@/hooks/use-tables";
-import { cn } from "@/lib/utils";
 import { CheckCircle, Truck, Clock, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
