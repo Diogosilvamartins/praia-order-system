@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useTables } from "@/hooks/use-tables";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
-import { useOrders } from "@/hooks/use-orders";
+import { useOrders, DbOrder } from "@/hooks/use-orders";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -71,7 +71,39 @@ export default function Garcom() {
 
   // Ready orders tracking
   const knownReadyOrderIds = useRef<Set<string>>(new Set());
+  const readyEventKeys = useRef<Set<string>>(new Set());
   const [readyAlerts, setReadyAlerts] = useState<{ orderId: string; tableName: string; orderNumber: number }[]>([]);
+
+  const normalizeTableLabel = useCallback((value: string) => {
+    return value
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]/g, "");
+  }, []);
+
+  const doesOrderBelongToTable = useCallback(
+    (order: Pick<DbOrder, "id" | "table_name">, table: { name: string; current_order_id: string | null }) => {
+      if (order.table_name === table.name) return true;
+      if (table.current_order_id && table.current_order_id === order.id) return true;
+
+      const normalizedOrder = normalizeTableLabel(order.table_name ?? "");
+      const normalizedTable = normalizeTableLabel(table.name ?? "");
+      if (normalizedOrder.length > 0 && normalizedOrder === normalizedTable) return true;
+
+      const orderDigits = (order.table_name ?? "").replace(/\D/g, "");
+      const tableDigits = (table.name ?? "").replace(/\D/g, "");
+      return orderDigits.length > 0 && orderDigits === tableDigits;
+    },
+    [normalizeTableLabel]
+  );
+
+  const pushReadyAlert = useCallback((order: Pick<DbOrder, "id" | "table_name" | "order_number">) => {
+    setReadyAlerts((prev) => {
+      if (prev.some((alert) => alert.orderId === order.id)) return prev;
+      return [...prev, { orderId: order.id, tableName: order.table_name, orderNumber: order.order_number }];
+    });
+  }, []);
 
   // Waiter calls state
   type WaiterCall = { id: string; table_name: string; guest_name: string; created_at: string; assigned_waiter_id: string | null };
@@ -152,27 +184,72 @@ export default function Garcom() {
     if (!user) return;
 
     const myTables = tables.filter((t) => t.assigned_waiter_id === user.id);
-    const myTableNames = new Set(myTables.map((t) => t.name));
     const shouldFallbackToAllTables = myTables.length === 0;
 
-    const readyOrders = orders.filter(
-      (o) => o.status === "pronto" && (shouldFallbackToAllTables || myTableNames.has(o.table_name))
-    );
+    const readyOrders = orders.filter((order) => {
+      if (order.status !== "pronto") return false;
+      if (shouldFallbackToAllTables) return true;
+      return myTables.some((table) => doesOrderBelongToTable(order, table));
+    });
 
-    const newReady = readyOrders.filter((o) => !knownReadyOrderIds.current.has(o.id));
+    const newReady = readyOrders.filter((order) => !knownReadyOrderIds.current.has(order.id));
     if (newReady.length > 0) {
       void playReadySound();
-      newReady.forEach((o) => {
-        toast.success(`🍽️ Pedido #${o.order_number} PRONTO! (${o.table_name})`, { duration: 8000 });
+      newReady.forEach((order) => {
+        toast.success(`🍽️ Pedido #${order.order_number} PRONTO! (${order.table_name})`, { duration: 8000 });
+        pushReadyAlert(order);
       });
-      setReadyAlerts((prev) => [
-        ...prev,
-        ...newReady.map((o) => ({ orderId: o.id, tableName: o.table_name, orderNumber: o.order_number })),
-      ]);
     }
 
-    knownReadyOrderIds.current = new Set(readyOrders.map((o) => o.id));
-  }, [orders, tables, user, playReadySound]);
+    knownReadyOrderIds.current = new Set(readyOrders.map((order) => order.id));
+  }, [orders, tables, user, doesOrderBelongToTable, playReadySound, pushReadyAlert]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const readyChannel = supabase
+      .channel(`garcom-ready-orders-${user.id}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders" }, (payload) => {
+        const previousOrder = payload.old as Partial<DbOrder>;
+        const updatedOrder = payload.new as Partial<DbOrder>;
+
+        if (!updatedOrder.id || !updatedOrder.table_name) return;
+        if (updatedOrder.status !== "pronto" || previousOrder.status === "pronto") return;
+
+        const myTables = tables.filter((table) => table.assigned_waiter_id === user.id);
+        const shouldFallbackToAllTables = myTables.length === 0;
+        const belongsToThisWaiter = shouldFallbackToAllTables
+          || myTables.some((table) => doesOrderBelongToTable(updatedOrder as DbOrder, table));
+
+        if (!belongsToThisWaiter) return;
+
+        const eventKey = `${updatedOrder.id}:${updatedOrder.updated_at ?? "no-updated-at"}`;
+        if (readyEventKeys.current.has(eventKey)) return;
+
+        readyEventKeys.current.add(eventKey);
+        if (readyEventKeys.current.size > 120) {
+          const firstKey = readyEventKeys.current.values().next().value;
+          if (firstKey) readyEventKeys.current.delete(firstKey);
+        }
+
+        knownReadyOrderIds.current.add(updatedOrder.id);
+        void playReadySound();
+        toast.success(`🍽️ Pedido #${updatedOrder.order_number ?? "-"} PRONTO! (${updatedOrder.table_name})`, {
+          duration: 8000,
+        });
+
+        pushReadyAlert({
+          id: updatedOrder.id,
+          table_name: updatedOrder.table_name,
+          order_number: Number(updatedOrder.order_number ?? 0),
+        });
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(readyChannel);
+    };
+  }, [user, tables, doesOrderBelongToTable, playReadySound, pushReadyAlert]);
 
   useEffect(() => {
     if (!user) return;
@@ -562,11 +639,11 @@ export default function Garcom() {
               <div className="grid grid-cols-3 gap-3">
                 {myTables.map((t) => {
                   const hasReadyOrder = orders.some(
-                    (o) => o.table_name === t.name && o.status === "pronto"
+                    (o) => doesOrderBelongToTable(o, t) && o.status === "pronto"
                   );
                   const hasCall = tablesWithCalls.has(t.name);
                   const tableActiveOrders = orders.filter(
-                    (o) => o.table_name === t.name && o.status !== "cancelado" && o.status !== "entregue"
+                    (o) => doesOrderBelongToTable(o, t) && o.status !== "cancelado" && o.status !== "entregue"
                   );
                   const allItems = tableActiveOrders.flatMap((o) =>
                     (o.order_items || []).map((oi) => ({
