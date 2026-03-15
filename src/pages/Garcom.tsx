@@ -385,13 +385,14 @@ export default function Garcom() {
   };
 
   const handleOpenCloseDialog = (table: typeof tables[0]) => {
-    // Find active orders for this table (by current_order_id or by name)
-    const activeOrder = table.current_order_id
-      ? orders.find((o) => o.id === table.current_order_id)
-      : orders.find((o) => doesOrderBelongToTable(o, table) && o.status !== "cancelado" && o.status !== "entregue");
-    
-    if (!activeOrder) {
-      toast.error("Nenhum pedido vinculado a esta mesa");
+    // Find billable orders for this table (by current_order_id or by name)
+    const billableOrder = table.current_order_id
+      ? orders.find((o) => o.id === table.current_order_id && isOrderBillable(o)) ??
+        orders.find((o) => doesOrderBelongToTable(o, table) && isOrderBillable(o))
+      : orders.find((o) => doesOrderBelongToTable(o, table) && isOrderBillable(o));
+
+    if (!billableOrder) {
+      toast.error("Nenhum pedido pendente de pagamento nesta mesa");
       return;
     }
     // Ensure the table object passed has the order id for the dialog
