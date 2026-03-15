@@ -193,9 +193,9 @@ export default function MesaCliente() {
     checkActiveCall();
   }, [checkActiveCall]);
 
-  // Realtime for orders and waiter calls
+  // Realtime for orders, waiter calls and table status
   useEffect(() => {
-    if (!tableName) return;
+    if (!tableName || !tableId) return;
     const channel = supabase
       .channel("mesa-cliente-orders")
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
@@ -206,6 +206,9 @@ export default function MesaCliente() {
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
         checkActiveCall();
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tables", filter: `id=eq.${tableId}` }, (payload: any) => {
+        if (payload.new?.status) setTableStatus(payload.new.status);
       })
       .subscribe();
     return () => {
