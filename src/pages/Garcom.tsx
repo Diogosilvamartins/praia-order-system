@@ -616,13 +616,21 @@ export default function Garcom() {
                       )}
                     >
                       {hasCall && (
-                        <button
-                          type="button"
-                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); dismissCallByTable(t.name, e); }}
-                          className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-2 shadow-lg z-20 animate-bounce"
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); dismissCallByTable(t.name, e as any); }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              dismissCallByTable(t.name, e as any);
+                            }
+                          }}
+                          className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-2 shadow-lg z-20 animate-bounce cursor-pointer"
                         >
                           <Bell className="h-4 w-4" />
-                        </button>
+                        </div>
                       )}
                       <Armchair className={cn("h-6 w-6 mb-1", hasCall ? "text-destructive" : "text-emerald-600")} />
                       <span className={cn("text-sm font-bold", hasCall ? "text-foreground" : "text-emerald-800")}>{t.name}</span>
