@@ -99,6 +99,27 @@ export default function MesaCliente() {
   const [tableOrders, setTableOrders] = useState<OrderWithItems[]>([]);
   const [callingWaiter, setCallingWaiter] = useState(false);
   const [activeCall, setActiveCall] = useState<string | null>(null);
+  const [tableStatus, setTableStatus] = useState<string>("");
+
+  // Auto-logout 10 min after bill_requested or table freed
+  useEffect(() => {
+    if (!tableStatus || (tableStatus !== "bill_requested" && tableStatus !== "free")) return;
+    if (!guest) return;
+
+    const timer = setTimeout(() => {
+      localStorage.removeItem(SESSION_KEY);
+      setGuest(null);
+      setCart([]);
+      setCartOpen(false);
+      setTableOrders([]);
+      setScreen("identify");
+      setGuestName("");
+      setGuestPhone("");
+      toast.info("Sessão encerrada automaticamente. Obrigado pela visita! 🏖️");
+    }, 10 * 60 * 1000); // 10 minutes
+
+    return () => clearTimeout(timer);
+  }, [tableStatus, guest]);
 
 
   // Load table info
@@ -106,11 +127,14 @@ export default function MesaCliente() {
     if (!tableId) return;
     supabase
       .from("tables")
-      .select("name")
+      .select("name, status")
       .eq("id", tableId)
       .single()
       .then(({ data }) => {
-        if (data) setTableName(data.name);
+        if (data) {
+          setTableName(data.name);
+          setTableStatus(data.status);
+        }
       });
   }, [tableId]);
 
@@ -169,9 +193,9 @@ export default function MesaCliente() {
     checkActiveCall();
   }, [checkActiveCall]);
 
-  // Realtime for orders and waiter calls
+  // Realtime for orders, waiter calls and table status
   useEffect(() => {
-    if (!tableName) return;
+    if (!tableName || !tableId) return;
     const channel = supabase
       .channel("mesa-cliente-orders")
       .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
@@ -182,6 +206,9 @@ export default function MesaCliente() {
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
         checkActiveCall();
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tables", filter: `id=eq.${tableId}` }, (payload: any) => {
+        if (payload.new?.status) setTableStatus(payload.new.status);
       })
       .subscribe();
     return () => {
