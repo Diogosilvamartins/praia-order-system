@@ -365,12 +365,15 @@ export default function Mesas() {
             {filteredTables.map((table) => {
               const sc = statusConfig[table.status] || statusConfig.free;
               const StatusIcon = sc.icon;
-              const tableActiveOrders = activeOrdersByTable[table.name] || [];
+              const tableActiveOrders = activeOrders.filter((o) =>
+                doesOrderBelongToTable(o, table)
+              );
               const allItems = tableActiveOrders.flatMap((o) =>
                 (o.order_items || []).map((oi) => ({
                   id: oi.id,
                   qty: oi.quantity,
                   name: oi.menu_items?.name || "Item",
+                  isReady: o.status === "pronto",
                 }))
               );
               const hasCall = tablesWithCalls.has(table.name);
