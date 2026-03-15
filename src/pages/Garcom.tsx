@@ -651,7 +651,7 @@ export default function Garcom() {
                   return (
                     <button
                       key={t.id}
-                      onClick={() => openTableDetail(t.id)}
+                      onClick={() => (freeItems.length > 0 ? openTableOrders(t.id) : openTableDetail(t.id))}
                       className={cn(
                         "relative flex flex-col items-center p-3 rounded-2xl border-2 active:scale-95 transition-transform",
                         hasCall
