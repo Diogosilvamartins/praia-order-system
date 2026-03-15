@@ -96,6 +96,31 @@ export default function Mesas() {
     })();
   }, [waiterCallMode]);
 
+  // Waiter calls for blinking
+  type WaiterCallInfo = { id: string; table_name: string };
+  const [waiterCalls, setWaiterCalls] = useState<WaiterCallInfo[]>([]);
+
+  const loadWaiterCalls = useCallback(async () => {
+    const { data } = await supabase
+      .from("waiter_calls")
+      .select("id, table_name")
+      .eq("status", "pending");
+    if (data) setWaiterCalls(data);
+  }, []);
+
+  useEffect(() => {
+    loadWaiterCalls();
+    const channel = supabase
+      .channel("mesas-waiter-calls")
+      .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
+        loadWaiterCalls();
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [loadWaiterCalls]);
+
+  const tablesWithCalls = new Set(waiterCalls.map((c) => c.table_name));
+
   // Get active orders mapped by table name
   const activeOrdersByTable = orders
     .filter((o) => o.status !== "entregue" && o.status !== "cancelado")
