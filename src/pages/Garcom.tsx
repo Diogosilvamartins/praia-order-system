@@ -249,6 +249,16 @@ export default function Garcom() {
     setScreen("table-detail");
   };
 
+  const handleOpenOrdersShortcut = (
+    tableId: string,
+    event?: React.MouseEvent | React.KeyboardEvent
+  ) => {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    openTableOrders(tableId);
+  };
 
   const addToCart = (item: DbMenuItem) => {
     setCart((prev) => {
@@ -606,24 +616,40 @@ export default function Garcom() {
                         {hasCall ? "🔔 Chamando!" : t.status === "occupied" ? "Ocupada" : "Atribuída"}
                       </Badge>
                       {allItems.length > 0 && (
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={(e) => {
-                            e.preventDefault();
-                            e.stopPropagation();
-                            setSelectedTableId(t.id);
-                            setShowOrders(true);
-                            setScreen("table-detail");
-                          }}
-                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setSelectedTableId(t.id); setShowOrders(true); setScreen("table-detail"); } }}
-                          className="w-full mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
-                        >
-                          {allItems.map((item) => (
-                            <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
-                              {item.qty}x {item.name}
-                            </p>
-                          ))}
+                        <div className="w-full mt-2 space-y-1.5">
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Abrir pedidos da ${t.name}`}
+                            onClick={(e) => handleOpenOrdersShortcut(t.id, e)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                handleOpenOrdersShortcut(t.id, e);
+                              }
+                            }}
+                            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-primary/10 border border-primary/20 py-1 cursor-pointer hover:bg-primary/20 transition-colors"
+                          >
+                            <ShoppingCart className="h-3.5 w-3.5 text-primary" />
+                            <span className="text-[10px] font-semibold text-primary">Pedidos</span>
+                          </div>
+
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => handleOpenOrdersShortcut(t.id, e)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                handleOpenOrdersShortcut(t.id, e);
+                              }
+                            }}
+                            className="w-full max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
+                          >
+                            {allItems.map((item) => (
+                              <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                                {item.qty}x {item.name}
+                              </p>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </button>
@@ -684,18 +710,40 @@ export default function Garcom() {
                         <span className="text-xs text-emerald-600">{t.capacity} lug.</span>
                       )}
                       {freeItems.length > 0 && (
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSelectedTableId(t.id); setShowOrders(true); setScreen("table-detail"); }}
-                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setSelectedTableId(t.id); setShowOrders(true); setScreen("table-detail"); } }}
-                          className="w-full mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
-                        >
-                          {freeItems.map((item) => (
-                            <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
-                              {item.qty}x {item.name}
-                            </p>
-                          ))}
+                        <div className="w-full mt-2 space-y-1.5">
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Abrir pedidos da ${t.name}`}
+                            onClick={(e) => handleOpenOrdersShortcut(t.id, e)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                handleOpenOrdersShortcut(t.id, e);
+                              }
+                            }}
+                            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-primary/10 border border-primary/20 py-1 cursor-pointer hover:bg-primary/20 transition-colors"
+                          >
+                            <ShoppingCart className="h-3.5 w-3.5 text-primary" />
+                            <span className="text-[10px] font-semibold text-primary">Pedidos</span>
+                          </div>
+
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => handleOpenOrdersShortcut(t.id, e)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                handleOpenOrdersShortcut(t.id, e);
+                              }
+                            }}
+                            className="w-full max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
+                          >
+                            {freeItems.map((item) => (
+                              <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                                {item.qty}x {item.name}
+                              </p>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </button>
@@ -754,18 +802,40 @@ export default function Garcom() {
                         {hasCall ? "🔔 Chamando!" : "Reservada"}
                       </span>
                       {resItems.length > 0 && (
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSelectedTableId(t.id); setShowOrders(true); setScreen("table-detail"); }}
-                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setSelectedTableId(t.id); setShowOrders(true); setScreen("table-detail"); } }}
-                          className="w-full mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
-                        >
-                          {resItems.map((item) => (
-                            <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
-                              {item.qty}x {item.name}
-                            </p>
-                          ))}
+                        <div className="w-full mt-2 space-y-1.5">
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Abrir pedidos da ${t.name}`}
+                            onClick={(e) => handleOpenOrdersShortcut(t.id, e)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                handleOpenOrdersShortcut(t.id, e);
+                              }
+                            }}
+                            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-primary/10 border border-primary/20 py-1 cursor-pointer hover:bg-primary/20 transition-colors"
+                          >
+                            <ShoppingCart className="h-3.5 w-3.5 text-primary" />
+                            <span className="text-[10px] font-semibold text-primary">Pedidos</span>
+                          </div>
+
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => handleOpenOrdersShortcut(t.id, e)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                handleOpenOrdersShortcut(t.id, e);
+                              }
+                            }}
+                            className="w-full max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
+                          >
+                            {resItems.map((item) => (
+                              <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                                {item.qty}x {item.name}
+                              </p>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </button>
@@ -824,18 +894,40 @@ export default function Garcom() {
                         {hasCall ? "🔔 Chamando!" : "Conta pedida"}
                       </span>
                       {billItems.length > 0 && (
-                        <div
-                          role="button"
-                          tabIndex={0}
-                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setSelectedTableId(t.id); setShowOrders(true); setScreen("table-detail"); }}
-                          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setSelectedTableId(t.id); setShowOrders(true); setScreen("table-detail"); } }}
-                          className="w-full mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
-                        >
-                          {billItems.map((item) => (
-                            <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
-                              {item.qty}x {item.name}
-                            </p>
-                          ))}
+                        <div className="w-full mt-2 space-y-1.5">
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            aria-label={`Abrir pedidos da ${t.name}`}
+                            onClick={(e) => handleOpenOrdersShortcut(t.id, e)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                handleOpenOrdersShortcut(t.id, e);
+                              }
+                            }}
+                            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-primary/10 border border-primary/20 py-1 cursor-pointer hover:bg-primary/20 transition-colors"
+                          >
+                            <ShoppingCart className="h-3.5 w-3.5 text-primary" />
+                            <span className="text-[10px] font-semibold text-primary">Pedidos</span>
+                          </div>
+
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => handleOpenOrdersShortcut(t.id, e)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" || e.key === " ") {
+                                handleOpenOrdersShortcut(t.id, e);
+                              }
+                            }}
+                            className="w-full max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
+                          >
+                            {billItems.map((item) => (
+                              <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
+                                {item.qty}x {item.name}
+                              </p>
+                            ))}
+                          </div>
                         </div>
                       )}
                     </button>
