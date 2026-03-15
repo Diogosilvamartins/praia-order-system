@@ -518,15 +518,9 @@ export default function Mesas() {
                       <LogOut className="h-4 w-4" />
                     </button>
                     <button
-                      className={cn(
-                        "flex items-center justify-center p-1.5 rounded-lg transition-colors",
-                        tableActiveOrders.length === 0
-                          ? "opacity-40 cursor-not-allowed"
-                          : "hover:bg-primary/10 cursor-pointer"
-                      )}
+                      className="flex items-center justify-center p-1.5 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (tableActiveOrders.length === 0) return;
                         handleOpenCloseDialog(table);
                       }}
                       title="Cobrar"
