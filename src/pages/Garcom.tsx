@@ -184,27 +184,25 @@ export default function Garcom() {
     if (!user) return;
 
     const myTables = tables.filter((t) => t.assigned_waiter_id === user.id);
-    const myTableNames = new Set(myTables.map((t) => t.name));
     const shouldFallbackToAllTables = myTables.length === 0;
 
-    const readyOrders = orders.filter(
-      (o) => o.status === "pronto" && (shouldFallbackToAllTables || myTableNames.has(o.table_name))
-    );
+    const readyOrders = orders.filter((order) => {
+      if (order.status !== "pronto") return false;
+      if (shouldFallbackToAllTables) return true;
+      return myTables.some((table) => doesOrderBelongToTable(order, table));
+    });
 
-    const newReady = readyOrders.filter((o) => !knownReadyOrderIds.current.has(o.id));
+    const newReady = readyOrders.filter((order) => !knownReadyOrderIds.current.has(order.id));
     if (newReady.length > 0) {
       void playReadySound();
-      newReady.forEach((o) => {
-        toast.success(`🍽️ Pedido #${o.order_number} PRONTO! (${o.table_name})`, { duration: 8000 });
+      newReady.forEach((order) => {
+        toast.success(`🍽️ Pedido #${order.order_number} PRONTO! (${order.table_name})`, { duration: 8000 });
+        pushReadyAlert(order);
       });
-      setReadyAlerts((prev) => [
-        ...prev,
-        ...newReady.map((o) => ({ orderId: o.id, tableName: o.table_name, orderNumber: o.order_number })),
-      ]);
     }
 
-    knownReadyOrderIds.current = new Set(readyOrders.map((o) => o.id));
-  }, [orders, tables, user, playReadySound]);
+    knownReadyOrderIds.current = new Set(readyOrders.map((order) => order.id));
+  }, [orders, tables, user, doesOrderBelongToTable, playReadySound, pushReadyAlert]);
 
   useEffect(() => {
     if (!user) return;
