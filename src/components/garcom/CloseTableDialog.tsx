@@ -48,7 +48,7 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
 
       if (error) throw error;
       if (data?.url) {
-        window.open(data.url, "_blank");
+        window.location.assign(data.url);
       } else {
         throw new Error("URL de checkout não retornada");
       }
