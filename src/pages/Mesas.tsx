@@ -387,7 +387,13 @@ export default function Mesas() {
                     <p className="text-xs font-medium">{sc.label}</p>
 
                     {allItems.length > 0 && (
-                      <div className="mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin">
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => { e.stopPropagation(); navigate("/pedidos"); }}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.stopPropagation(); navigate("/pedidos"); } }}
+                        className="mt-2 max-h-16 overflow-y-auto text-left scrollbar-thin bg-background/50 rounded-lg p-1 cursor-pointer hover:bg-background/80 transition-colors"
+                      >
                         {allItems.map((item) => (
                           <p key={item.id} className="text-[10px] text-muted-foreground truncate leading-tight">
                             {item.qty}x {item.name}
