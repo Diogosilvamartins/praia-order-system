@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
   User,
@@ -10,6 +11,9 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  CreditCard,
+  Receipt,
+  Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
