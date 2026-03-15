@@ -786,94 +786,105 @@ export default function Garcom() {
             </div>
           )}
 
-          {/* Action icons grid */}
+          {/* Action icons grid - always show all 5 */}
           <div className="grid grid-cols-3 gap-4">
             {/* Ocupar */}
-            {!isMyTable && (
-              <button
-                onClick={handleAssignTable}
-                className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-primary/10 border-2 border-primary/30 active:scale-95 transition-transform"
-              >
-                <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center">
-                  <UserCheck className="h-6 w-6 text-primary" />
-                </div>
-                <span className="text-xs font-semibold text-primary">Ocupar</span>
-              </button>
-            )}
+            <button
+              onClick={handleAssignTable}
+              disabled={isMyTable}
+              className={cn(
+                "flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                isMyTable
+                  ? "bg-muted/50 border-border opacity-40 pointer-events-none"
+                  : "bg-primary/10 border-primary/30"
+              )}
+            >
+              <div className={cn("h-12 w-12 rounded-full flex items-center justify-center", isMyTable ? "bg-muted" : "bg-primary/20")}>
+                <UserCheck className={cn("h-6 w-6", isMyTable ? "text-muted-foreground" : "text-primary")} />
+              </div>
+              <span className={cn("text-xs font-semibold", isMyTable ? "text-muted-foreground" : "text-primary")}>Ocupar</span>
+            </button>
 
             {/* Liberar */}
-            {isMyTable && (
-              <button
-                onClick={handleFreeTable}
-                className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-amber-500/10 border-2 border-amber-500/30 active:scale-95 transition-transform"
-              >
-                <div className="h-12 w-12 rounded-full bg-amber-500/20 flex items-center justify-center">
-                  <LogOut className="h-6 w-6 text-amber-600" />
-                </div>
-                <span className="text-xs font-semibold text-amber-700">Liberar</span>
-              </button>
-            )}
+            <button
+              onClick={handleFreeTable}
+              disabled={!isMyTable}
+              className={cn(
+                "flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                !isMyTable
+                  ? "bg-muted/50 border-border opacity-40 pointer-events-none"
+                  : "bg-amber-500/10 border-amber-500/30"
+              )}
+            >
+              <div className={cn("h-12 w-12 rounded-full flex items-center justify-center", !isMyTable ? "bg-muted" : "bg-amber-500/20")}>
+                <LogOut className={cn("h-6 w-6", !isMyTable ? "text-muted-foreground" : "text-amber-600")} />
+              </div>
+              <span className={cn("text-xs font-semibold", !isMyTable ? "text-muted-foreground" : "text-amber-700")}>Liberar</span>
+            </button>
 
             {/* Cardápio */}
-            {isMyTable && (
-              <button
-                onClick={openCardapio}
-                className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-primary/10 border-2 border-primary/30 active:scale-95 transition-transform"
-              >
-                <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center">
-                  <ClipboardList className="h-6 w-6 text-primary" />
-                </div>
-                <span className="text-xs font-semibold text-primary">Cardápio</span>
-              </button>
-            )}
+            <button
+              onClick={openCardapio}
+              disabled={!isMyTable}
+              className={cn(
+                "flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                !isMyTable
+                  ? "bg-muted/50 border-border opacity-40 pointer-events-none"
+                  : "bg-primary/10 border-primary/30"
+              )}
+            >
+              <div className={cn("h-12 w-12 rounded-full flex items-center justify-center", !isMyTable ? "bg-muted" : "bg-primary/20")}>
+                <ClipboardList className={cn("h-6 w-6", !isMyTable ? "text-muted-foreground" : "text-primary")} />
+              </div>
+              <span className={cn("text-xs font-semibold", !isMyTable ? "text-muted-foreground" : "text-primary")}>Cardápio</span>
+            </button>
 
             {/* Pedidos */}
-            {isMyTable && (
-              <button
-                onClick={() => setShowOrders(true)}
-                className={cn(
-                  "relative flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
-                  hasReadyOrder
+            <button
+              onClick={() => setShowOrders(true)}
+              disabled={!isMyTable}
+              className={cn(
+                "relative flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                !isMyTable
+                  ? "bg-muted/50 border-border opacity-40 pointer-events-none"
+                  : hasReadyOrder
                     ? "bg-emerald-500/10 border-emerald-500/40"
                     : "bg-secondary/50 border-border"
-                )}
-              >
-                {activeTableOrders.length > 0 && (
-                  <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full h-5 w-5 flex items-center justify-center text-[10px] font-bold">
-                    {activeTableOrders.length}
-                  </div>
-                )}
-                <div className={cn(
-                  "h-12 w-12 rounded-full flex items-center justify-center",
-                  hasReadyOrder ? "bg-emerald-500/20" : "bg-secondary"
-                )}>
-                  <ShoppingCart className={cn("h-6 w-6", hasReadyOrder ? "text-emerald-600" : "text-foreground")} />
+              )}
+            >
+              {isMyTable && activeTableOrders.length > 0 && (
+                <div className="absolute -top-1 -right-1 bg-primary text-primary-foreground rounded-full h-5 w-5 flex items-center justify-center text-[10px] font-bold">
+                  {activeTableOrders.length}
                 </div>
-                <span className={cn("text-xs font-semibold", hasReadyOrder ? "text-emerald-700" : "text-foreground")}>Pedidos</span>
-              </button>
-            )}
+              )}
+              <div className={cn(
+                "h-12 w-12 rounded-full flex items-center justify-center",
+                !isMyTable ? "bg-muted" : hasReadyOrder ? "bg-emerald-500/20" : "bg-secondary"
+              )}>
+                <ShoppingCart className={cn("h-6 w-6", !isMyTable ? "text-muted-foreground" : hasReadyOrder ? "text-emerald-600" : "text-foreground")} />
+              </div>
+              <span className={cn("text-xs font-semibold", !isMyTable ? "text-muted-foreground" : hasReadyOrder ? "text-emerald-700" : "text-foreground")}>Pedidos</span>
+            </button>
 
             {/* Conta */}
-            {isMyTable && (
-              <button
-                onClick={() => handleOpenCloseDialog(selectedTable)}
-                disabled={!selectedTable.current_order_id}
-                className={cn(
-                  "flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
-                  selectedTable.current_order_id
-                    ? "bg-destructive/10 border-destructive/30"
-                    : "bg-muted/50 border-border opacity-50"
-                )}
-              >
-                <div className={cn(
-                  "h-12 w-12 rounded-full flex items-center justify-center",
-                  selectedTable.current_order_id ? "bg-destructive/20" : "bg-muted"
-                )}>
-                  <Receipt className={cn("h-6 w-6", selectedTable.current_order_id ? "text-destructive" : "text-muted-foreground")} />
-                </div>
-                <span className={cn("text-xs font-semibold", selectedTable.current_order_id ? "text-destructive" : "text-muted-foreground")}>Conta</span>
-              </button>
-            )}
+            <button
+              onClick={() => handleOpenCloseDialog(selectedTable)}
+              disabled={!isMyTable || !selectedTable.current_order_id}
+              className={cn(
+                "flex flex-col items-center gap-2 p-4 rounded-2xl active:scale-95 transition-transform border-2",
+                !isMyTable || !selectedTable.current_order_id
+                  ? "bg-muted/50 border-border opacity-40 pointer-events-none"
+                  : "bg-destructive/10 border-destructive/30"
+              )}
+            >
+              <div className={cn(
+                "h-12 w-12 rounded-full flex items-center justify-center",
+                !isMyTable || !selectedTable.current_order_id ? "bg-muted" : "bg-destructive/20"
+              )}>
+                <Receipt className={cn("h-6 w-6", !isMyTable || !selectedTable.current_order_id ? "text-muted-foreground" : "text-destructive")} />
+              </div>
+              <span className={cn("text-xs font-semibold", !isMyTable || !selectedTable.current_order_id ? "text-muted-foreground" : "text-destructive")}>Conta</span>
+            </button>
           </div>
 
           {/* Quick info */}
