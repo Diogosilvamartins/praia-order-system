@@ -1245,8 +1245,8 @@ export default function Garcom() {
 
             {/* Conta */}
             {(() => {
-              const hasActiveOrder = !!selectedTable.current_order_id || activeTableOrders.length > 0;
-              const contaDisabled = !hasActiveOrder;
+              const hasBillableOrder = !!selectedTable.current_order_id || billableTableOrders.length > 0;
+              const contaDisabled = !isMyTable || !hasBillableOrder;
               return (
                 <button
                   onClick={() => handleOpenCloseDialog(selectedTable)}
