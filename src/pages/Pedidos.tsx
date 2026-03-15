@@ -53,18 +53,6 @@ export default function Pedidos() {
     if (idx < statusFlow.length - 1) {
       const nextStatus = statusFlow[idx + 1];
       await updateOrderStatus.mutateAsync({ orderId, status: nextStatus });
-
-      // Free the table when order is delivered
-      if (nextStatus === "entregue") {
-        const linkedTable = tables.find((t) => t.current_order_id === orderId);
-        if (linkedTable) {
-          await updateTable.mutateAsync({
-            id: linkedTable.id,
-            status: "free",
-            current_order_id: null,
-          });
-        }
-      }
     }
   };
 

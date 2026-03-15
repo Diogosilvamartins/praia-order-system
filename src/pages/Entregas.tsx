@@ -25,15 +25,6 @@ export default function Entregas() {
 
   const handleDeliver = async (orderId: string) => {
     await updateOrderStatus.mutateAsync({ orderId, status: "entregue" });
-    // Free linked table
-    const linkedTable = tables.find((t) => t.current_order_id === orderId);
-    if (linkedTable) {
-      await updateTable.mutateAsync({
-        id: linkedTable.id,
-        status: "free",
-        current_order_id: null,
-      });
-    }
   };
 
   return (
