@@ -21,6 +21,7 @@ import {
   X,
   Bell,
   Check,
+  LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -436,6 +437,24 @@ export default function MesaCliente() {
             >
               <Receipt className="h-3 w-3" />
               Conta
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="text-primary-foreground hover:bg-primary-foreground/10 h-8 w-8"
+              onClick={() => {
+                localStorage.removeItem(SESSION_KEY);
+                setGuest(null);
+                setCart([]);
+                setCartOpen(false);
+                setTableOrders([]);
+                setScreen("identify");
+                setGuestName("");
+                setGuestPhone("");
+                toast.info("Você saiu da mesa. Escaneie o QR Code para voltar.");
+              }}
+            >
+              <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
