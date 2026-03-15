@@ -32,8 +32,6 @@ export default function Pedidos() {
   const { orders, updateOrderStatus, isLoading } = useOrders({ muted: soundMuted });
   
   const { ingredients } = useIngredients();
-  const { hasRole } = useUserRoles();
-  const isGarcom = hasRole("garcom");
   const [filter, setFilter] = useState<StatusKey | "todos">("todos");
   const [alertDismissed, setAlertDismissed] = useState(false);
   const knownReadyIds = useRef<Set<string>>(new Set());
