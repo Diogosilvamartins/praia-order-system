@@ -877,31 +877,64 @@ export default function Garcom() {
             {activeTableOrders.length > 0 ? (
               <>
                 {activeTableOrders.map((order) => {
-                  const statusLabels: Record<string, { label: string; color: string }> = {
-                    novo: { label: "🆕 Novo", color: "bg-blue-100 text-blue-800" },
-                    preparando: { label: "👨‍🍳 Preparando", color: "bg-amber-100 text-amber-800" },
-                    pronto: { label: "✅ Pronto", color: "bg-emerald-100 text-emerald-800" },
+                  const statusConfig: Record<string, { label: string; emoji: string; color: string; step: number }> = {
+                    novo: { label: "Recebido", emoji: "📋", color: "text-blue-600", step: 1 },
+                    preparando: { label: "Preparando", emoji: "👨‍🍳", color: "text-amber-600", step: 2 },
+                    pronto: { label: "Pronto", emoji: "✅", color: "text-emerald-600", step: 3 },
+                    entregue: { label: "Entregue", emoji: "🍽️", color: "text-muted-foreground", step: 4 },
+                    cancelado: { label: "Cancelado", emoji: "❌", color: "text-destructive", step: 0 },
                   };
-                  const st = statusLabels[order.status] || { label: order.status, color: "bg-muted text-muted-foreground" };
+                  const st = statusConfig[order.status] || { label: order.status, emoji: "❓", color: "text-muted-foreground", step: 0 };
+                  const steps = ["Recebido", "Preparando", "Pronto", "Entregue"];
+
                   return (
-                    <div key={order.id} className="bg-card border border-border rounded-xl p-4 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-foreground">Pedido #{order.order_number}</span>
-                        <Badge className={cn("text-xs", st.color)}>{st.label}</Badge>
+                    <div key={order.id} className="bg-card border border-border rounded-2xl overflow-hidden">
+                      <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                        <div>
+                          <span className="text-sm font-bold text-foreground">Pedido #{order.order_number}</span>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(order.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
+                          </p>
+                        </div>
+                        <span className={cn("text-sm font-semibold", st.color)}>
+                          {st.emoji} {st.label}
+                        </span>
                       </div>
-                      <div className="space-y-1">
+
+                      {order.status !== "cancelado" && (
+                        <div className="px-4 py-3 border-b border-border">
+                          <div className="flex items-center gap-1">
+                            {steps.map((stepLabel, i) => {
+                              const stepNum = i + 1;
+                              const isActive = st.step >= stepNum;
+                              const isCurrent = st.step === stepNum;
+                              return (
+                                <div key={stepLabel} className="flex-1 flex flex-col items-center gap-1">
+                                  <div className={cn("h-1.5 w-full rounded-full transition-colors", isActive ? "bg-primary" : "bg-secondary")} />
+                                  <span className={cn(
+                                    "text-[10px] leading-tight text-center",
+                                    isCurrent ? "text-primary font-bold" : isActive ? "text-muted-foreground" : "text-muted-foreground/50"
+                                  )}>
+                                    {stepLabel}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="px-4 py-3 space-y-2">
                         {order.order_items.map((item) => (
-                          <div key={item.id} className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">{item.quantity}x {item.menu_items?.name || "Item"}</span>
-                            <span className="text-foreground font-medium">R$ {(item.unit_price * item.quantity).toFixed(2)}</span>
+                          <div key={item.id} className="flex items-center justify-between">
+                            <span className="text-sm text-foreground">{item.quantity}x {item.menu_items?.name || "Item"}</span>
+                            <span className="text-sm font-medium text-muted-foreground">R$ {(item.unit_price * item.quantity).toFixed(2)}</span>
                           </div>
                         ))}
-                      </div>
-                      <div className="flex justify-between pt-1 border-t border-border">
-                        <span className="text-xs text-muted-foreground">
-                          {new Date(order.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                        </span>
-                        <span className="text-sm font-bold text-foreground">R$ {Number(order.total).toFixed(2)}</span>
+                        <div className="flex items-center justify-between pt-2 border-t border-border">
+                          <span className="text-sm font-bold text-foreground">Total</span>
+                          <span className="text-sm font-bold text-primary">R$ {Number(order.total).toFixed(2)}</span>
+                        </div>
                       </div>
                     </div>
                   );
