@@ -381,11 +381,17 @@ export default function Garcom() {
   };
 
   const handleOpenCloseDialog = (table: typeof tables[0]) => {
-    if (!table.current_order_id) {
+    // Find active orders for this table (by current_order_id or by name)
+    const activeOrder = table.current_order_id
+      ? orders.find((o) => o.id === table.current_order_id)
+      : orders.find((o) => doesOrderBelongToTable(o, table) && o.status !== "cancelado" && o.status !== "entregue");
+    
+    if (!activeOrder) {
       toast.error("Nenhum pedido vinculado a esta mesa");
       return;
     }
-    setCloseDialogTable(table);
+    // Ensure the table object passed has the order id for the dialog
+    setCloseDialogTable({ ...table, current_order_id: activeOrder.id });
   };
 
   const ordersByTableOrderId = useMemo(() => {
