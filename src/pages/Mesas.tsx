@@ -588,6 +588,20 @@ export default function Mesas() {
         )}
       </motion.div>
 
+      {closeDialogTable && (
+        <CloseTableDialog
+          table={closeDialogTable}
+          order={
+            closeDialogTable.current_order_id
+              ? ordersById.get(closeDialogTable.current_order_id)
+              : undefined
+          }
+          onClose={() => setCloseDialogTable(null)}
+          onConfirm={handleConfirmClose}
+          loading={closingTableId === closeDialogTable.id}
+        />
+      )}
+
       {/* Edit Dialog */}
       {editTable && (
         <Dialog open={!!editTable} onOpenChange={(v) => !v && setEditTable(null)}>
