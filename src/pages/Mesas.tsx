@@ -397,11 +397,11 @@ export default function Mesas() {
                     )}
                   </div>
 
-                  {/* 5 action icons - always visible */}
-                  <div className="flex items-center justify-center gap-2">
+                  {/* 5 action icons - grid layout */}
+                  <div className="grid grid-cols-5 gap-0">
                     <button
                       className={cn(
-                        "p-2 rounded-lg transition-colors",
+                        "flex items-center justify-center p-1.5 rounded-lg transition-colors",
                         table.status === "occupied"
                           ? "opacity-40 cursor-not-allowed"
                           : "hover:bg-primary/10 cursor-pointer"
@@ -413,7 +413,7 @@ export default function Mesas() {
                     </button>
                     <button
                       className={cn(
-                        "p-2 rounded-lg transition-colors",
+                        "flex items-center justify-center p-1.5 rounded-lg transition-colors",
                         table.status === "free"
                           ? "opacity-40 cursor-not-allowed"
                           : "hover:bg-primary/10 cursor-pointer"
@@ -424,21 +424,21 @@ export default function Mesas() {
                       <LogOut className="h-4 w-4" />
                     </button>
                     <button
-                      className="p-2 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
+                      className="flex items-center justify-center p-1.5 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
                       onClick={(e) => { e.stopPropagation(); handleStatusChange(table, "bill_requested"); }}
                       title="Conta"
                     >
                       <Receipt className="h-4 w-4" />
                     </button>
                     <button
-                      className="p-2 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
+                      className="flex items-center justify-center p-1.5 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
                       onClick={(e) => { e.stopPropagation(); navigate("/cardapio"); }}
                       title="Cardápio"
                     >
                       <ClipboardList className="h-4 w-4" />
                     </button>
                     <button
-                      className="p-2 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
+                      className="flex items-center justify-center p-1.5 rounded-lg transition-colors hover:bg-primary/10 cursor-pointer"
                       onClick={(e) => { e.stopPropagation(); navigate("/pedidos"); }}
                       title="Pedidos"
                     >
@@ -448,20 +448,16 @@ export default function Mesas() {
 
                   {/* Admin actions */}
                   {isAdmin && (
-                    <div className="flex justify-center gap-1 mt-2 pt-2 border-t border-border/50">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="h-7 w-7"
+                    <div className="grid grid-cols-3 gap-0 mt-2 pt-2 border-t border-border/50">
+                      <button
+                        className="flex items-center justify-center p-1.5 rounded-lg hover:bg-secondary/80 transition-colors"
                         onClick={(e) => { e.stopPropagation(); setQrTable(table); }}
                         title="QR Code"
                       >
-                        <QrCode className="h-3 w-3" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="h-7 w-7"
+                        <QrCode className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        className="flex items-center justify-center p-1.5 rounded-lg hover:bg-secondary/80 transition-colors"
                         onClick={(e) => {
                           e.stopPropagation();
                           setEditTable(table);
@@ -469,17 +465,17 @@ export default function Mesas() {
                           setEditCapacity(String(table.capacity));
                           setEditWaiterId(table.assigned_waiter_id || null);
                         }}
+                        title="Editar"
                       >
-                        <Pencil className="h-3 w-3" />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        className="h-7 w-7 text-destructive"
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        className="flex items-center justify-center p-1.5 rounded-lg hover:bg-destructive/10 transition-colors text-destructive"
                         onClick={(e) => { e.stopPropagation(); setDeleteTarget(table); }}
+                        title="Excluir"
                       >
-                        <Trash2 className="h-3 w-3" />
-                      </Button>
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
                   )}
                 </motion.div>
