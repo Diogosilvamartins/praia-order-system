@@ -328,6 +328,9 @@ export default function MesaCliente() {
 
   const cartTotal = cart.reduce((s, c) => s + c.price * c.quantity, 0);
   const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
+  const hasBillableOrders = tableOrders.some((order) => order.status !== "cancelado");
+  const billShortcutOffsetClass =
+    screen === "menu" && cartCount > 0 && !cartOpen ? "bottom-24" : "bottom-4";
 
   const addToCart = (item: { id: string; name: string; price: number; image?: string | null }) => {
     setCart((prev) => {
