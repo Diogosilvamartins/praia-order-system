@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import ContaScreen from "@/components/mesa/ContaScreen";
@@ -23,6 +23,7 @@ import {
   Check,
   LogOut,
   ClipboardList,
+  UtensilsCrossed,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -100,6 +101,11 @@ export default function MesaCliente() {
   const [callingWaiter, setCallingWaiter] = useState(false);
   const [activeCall, setActiveCall] = useState<string | null>(null);
   const [tableStatus, setTableStatus] = useState<string>("");
+
+  // Ready order notification state
+  const knownReadyOrderIds = useRef<Set<string>>(new Set());
+  const isInitialOrderLoad = useRef(true);
+  const [readyAlert, setReadyAlert] = useState<{ orderNumber: number; orderId: string } | null>(null);
 
   // Auto-logout 10 min after bill_requested or table freed
   useEffect(() => {
