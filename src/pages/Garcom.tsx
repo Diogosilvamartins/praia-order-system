@@ -430,6 +430,7 @@ export default function Garcom() {
     const billRequestedTables = tables.filter(
       (t) => t.status === "bill_requested" && t.assigned_waiter_id !== user.id
     );
+    const tablesWithCalls = new Set(waiterCalls.map((c) => c.table_name));
 
     return (
       <div className="min-h-screen bg-background">
@@ -528,36 +529,46 @@ export default function Garcom() {
                   const hasReadyOrder = orders.some(
                     (o) => o.table_name === t.name && o.status === "pronto"
                   );
+                  const hasCall = tablesWithCalls.has(t.name);
                   return (
                     <button
                       key={t.id}
                       onClick={() => openTableDetail(t.id)}
                       className={cn(
                         "relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 active:scale-95 transition-transform",
-                        hasReadyOrder
+                        hasCall
+                          ? "bg-destructive/10 border-destructive animate-pulse shadow-[0_0_15px_rgba(239,68,68,0.4)]"
+                          : hasReadyOrder
                           ? "bg-emerald-50 border-emerald-400 animate-pulse"
                           : t.status === "occupied"
                           ? "bg-amber-50 border-amber-200"
                           : "bg-primary/5 border-primary/30"
                       )}
                     >
-                      {hasReadyOrder && (
+                      {hasCall && (
+                        <div className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-1 animate-bounce">
+                          <Bell className="h-3 w-3" />
+                        </div>
+                      )}
+                      {!hasCall && hasReadyOrder && (
                         <div className="absolute -top-1 -right-1 bg-emerald-500 text-white rounded-full p-1">
                           <UtensilsCrossed className="h-3 w-3" />
                         </div>
                       )}
-                      <Armchair className="h-6 w-6 text-primary mb-1" />
+                      <Armchair className={cn("h-6 w-6 mb-1", hasCall ? "text-destructive" : "text-primary")} />
                       <span className="text-sm font-bold text-foreground">{t.name}</span>
                       <Badge
                         variant="secondary"
                         className={cn(
                           "text-[10px] mt-1",
-                          t.status === "occupied"
+                          hasCall
+                            ? "bg-destructive/20 text-destructive"
+                            : t.status === "occupied"
                             ? "bg-amber-200 text-amber-800"
                             : "bg-primary/20 text-primary"
                         )}
                       >
-                        {t.status === "occupied" ? "Ocupada" : "Atribuída"}
+                        {hasCall ? "🔔 Chamando!" : t.status === "occupied" ? "Ocupada" : "Atribuída"}
                       </Badge>
                     </button>
                   );
