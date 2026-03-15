@@ -239,6 +239,13 @@ export default function Garcom() {
 
   const openTableDetail = (tableId: string) => {
     setSelectedTableId(tableId);
+    setShowOrders(false);
+    setScreen("table-detail");
+  };
+
+  const openTableOrders = (tableId: string) => {
+    setSelectedTableId(tableId);
+    setShowOrders(true);
     setScreen("table-detail");
   };
 
