@@ -392,7 +392,7 @@ export default function Garcom() {
       : orders.find((o) => doesOrderBelongToTable(o, table) && isOrderBillable(o));
 
     if (!billableOrder) {
-      toast.error("Nenhum pedido pendente de pagamento nesta mesa");
+      toast.error("Nenhum pedido ativo nesta mesa");
       return;
     }
     // Ensure the table object passed has the order id for the dialog
