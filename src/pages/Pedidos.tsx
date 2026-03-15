@@ -30,7 +30,7 @@ const filters: { key: StatusKey | "todos"; label: string }[] = [
 export default function Pedidos() {
   const [soundMuted, setSoundMuted] = useState(() => localStorage.getItem("pedidos-muted") === "true");
   const { orders, updateOrderStatus, isLoading } = useOrders({ muted: soundMuted });
-  const { tables, updateTable } = useTables();
+  
   const { ingredients } = useIngredients();
   const [filter, setFilter] = useState<StatusKey | "todos">("todos");
   const [alertDismissed, setAlertDismissed] = useState(false);

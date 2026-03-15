@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 
 export default function Entregas() {
   const { orders, updateOrderStatus, isLoading } = useOrders({ muted: true });
-  const { tables, updateTable } = useTables();
+  
 
   // Show orders that are "pronto" (ready for delivery) or recently delivered
   const readyOrders = orders.filter((o) => o.status === "pronto");
