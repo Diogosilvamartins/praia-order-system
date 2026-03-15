@@ -152,6 +152,76 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
     .filter((o) => o.status !== "cancelado")
     .reduce((s, o) => s + Number(o.total), 0);
 
+  const hasItemsToCharge = allItems.length > 0;
+
+  const handleRequestBill = async () => {
+    if (!hasItemsToCharge) {
+      toast.error("Ainda não há itens para fechar a conta");
+      return;
+    }
+
+    setRequestingBill(true);
+    try {
+      const { error } = await supabase
+        .from("tables")
+        .update({ status: "bill_requested" })
+        .eq("id", tableId);
+
+      if (error) throw error;
+
+      toast.success("Conta solicitada! Você já pode pagar online.");
+      onRefresh();
+    } catch {
+      toast.error("Erro ao solicitar conta");
+    } finally {
+      setRequestingBill(false);
+    }
+  };
+
+  const handleStripeCheckout = async () => {
+    if (!hasItemsToCharge) {
+      toast.error("Ainda não há itens para cobrança");
+      return;
+    }
+
+    const popup = window.open("", "_blank", "noopener,noreferrer");
+    setCheckoutLoading(true);
+
+    try {
+      const items = allItems.map((item) => ({
+        id: item.menu_item_id,
+        name: item.menu_items.name,
+        price: item.unit_price,
+        quantity: item.quantity,
+      }));
+
+      const { data, error } = await supabase.functions.invoke("create-checkout", {
+        body: {
+          items,
+          customerName: guest.name,
+          customerPhone: guest.phone,
+          tableName,
+          orderType: "mesa",
+        },
+      });
+
+      if (error) throw error;
+      if (!data?.url) throw new Error("URL de checkout não retornada");
+
+      if (popup) {
+        popup.location.href = data.url;
+      } else {
+        window.location.assign(data.url);
+      }
+    } catch (err) {
+      if (popup && !popup.closed) popup.close();
+      console.error("Stripe checkout error:", err);
+      toast.error("Erro ao abrir pagamento online");
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
   // Handle split toggle
   const handleToggleSplit = async (itemId: string, targetGuestId: string) => {
     setSavingSplit(true);
