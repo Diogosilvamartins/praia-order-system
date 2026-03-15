@@ -58,7 +58,7 @@ const statusConfig: Record<string, { label: string; color: string; icon: any }> 
 export default function Mesas() {
   const navigate = useNavigate();
   const { tables, isLoading, createTable, updateTable, deleteTable } = useTables();
-  const { orders } = useOrders();
+  const { orders, updateOrderStatus } = useOrders();
   const { isAdmin } = useUserRoles();
   const { getSetting } = useAppSettings();
 
