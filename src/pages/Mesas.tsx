@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
+import CloseTableDialog from "@/components/garcom/CloseTableDialog";
 import { useTables, DbTable } from "@/hooks/use-tables";
 import { useOrders } from "@/hooks/use-orders";
 import { useUserRoles } from "@/hooks/useUserRoles";
