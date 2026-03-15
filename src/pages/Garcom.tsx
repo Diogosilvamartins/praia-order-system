@@ -71,7 +71,39 @@ export default function Garcom() {
 
   // Ready orders tracking
   const knownReadyOrderIds = useRef<Set<string>>(new Set());
+  const readyEventKeys = useRef<Set<string>>(new Set());
   const [readyAlerts, setReadyAlerts] = useState<{ orderId: string; tableName: string; orderNumber: number }[]>([]);
+
+  const normalizeTableLabel = useCallback((value: string) => {
+    return value
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]/g, "");
+  }, []);
+
+  const doesOrderBelongToTable = useCallback(
+    (order: Pick<DbOrder, "id" | "table_name">, table: { name: string; current_order_id: string | null }) => {
+      if (order.table_name === table.name) return true;
+      if (table.current_order_id && table.current_order_id === order.id) return true;
+
+      const normalizedOrder = normalizeTableLabel(order.table_name ?? "");
+      const normalizedTable = normalizeTableLabel(table.name ?? "");
+      if (normalizedOrder.length > 0 && normalizedOrder === normalizedTable) return true;
+
+      const orderDigits = (order.table_name ?? "").replace(/\D/g, "");
+      const tableDigits = (table.name ?? "").replace(/\D/g, "");
+      return orderDigits.length > 0 && orderDigits === tableDigits;
+    },
+    [normalizeTableLabel]
+  );
+
+  const pushReadyAlert = useCallback((order: Pick<DbOrder, "id" | "table_name" | "order_number">) => {
+    setReadyAlerts((prev) => {
+      if (prev.some((alert) => alert.orderId === order.id)) return prev;
+      return [...prev, { orderId: order.id, tableName: order.table_name, orderNumber: order.order_number }];
+    });
+  }, []);
 
   // Waiter calls state
   type WaiterCall = { id: string; table_name: string; guest_name: string; created_at: string; assigned_waiter_id: string | null };
