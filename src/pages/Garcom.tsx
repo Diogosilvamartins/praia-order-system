@@ -584,17 +584,34 @@ export default function Garcom() {
                 Mesas Livres ({freeTables.length})
               </h2>
               <div className="grid grid-cols-3 gap-3">
-                {freeTables.map((t) => (
-                  <button
-                    key={t.id}
-                    onClick={() => openTableDetail(t.id)}
-                    className="flex flex-col items-center justify-center p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-200 active:scale-95 transition-transform"
-                  >
-                    <Armchair className="h-6 w-6 text-emerald-600 mb-1" />
-                    <span className="text-sm font-bold text-emerald-800">{t.name}</span>
-                    <span className="text-xs text-emerald-600">{t.capacity} lug.</span>
-                  </button>
-                ))}
+                {freeTables.map((t) => {
+                  const hasCall = tablesWithCalls.has(t.name);
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => openTableDetail(t.id)}
+                      className={cn(
+                        "relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 active:scale-95 transition-transform",
+                        hasCall
+                          ? "bg-destructive/10 border-destructive animate-pulse shadow-[0_0_15px_rgba(239,68,68,0.4)]"
+                          : "bg-emerald-50 border-emerald-200"
+                      )}
+                    >
+                      {hasCall && (
+                        <div className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground rounded-full p-1 animate-bounce">
+                          <Bell className="h-3 w-3" />
+                        </div>
+                      )}
+                      <Armchair className={cn("h-6 w-6 mb-1", hasCall ? "text-destructive" : "text-emerald-600")} />
+                      <span className={cn("text-sm font-bold", hasCall ? "text-foreground" : "text-emerald-800")}>{t.name}</span>
+                      {hasCall ? (
+                        <Badge variant="secondary" className="text-[10px] mt-1 bg-destructive/20 text-destructive">🔔 Chamando!</Badge>
+                      ) : (
+                        <span className="text-xs text-emerald-600">{t.capacity} lug.</span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
