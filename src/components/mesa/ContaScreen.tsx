@@ -273,7 +273,7 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 space-y-4">
+    <div className="flex-1 overflow-y-auto p-4 pb-28 space-y-4">
       {/* My bill */}
       <div className="bg-primary/10 rounded-2xl p-4 space-y-3">
         <div className="flex items-center gap-2">
@@ -501,6 +501,35 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
             </div>
           ))
       )}
+
+      <div className="sticky bottom-0 z-20 -mx-4 px-4 pb-4 pt-3 bg-gradient-to-t from-background via-background to-background/80">
+        <div className="rounded-2xl border border-border bg-card p-2 shadow-lg">
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="outline"
+              className="h-12 gap-2"
+              onClick={handleRequestBill}
+              disabled={requestingBill || checkoutLoading || !hasItemsToCharge}
+            >
+              {requestingBill ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
+              <span className="truncate">{requestingBill ? "Solicitando..." : "Pedir conta"}</span>
+            </Button>
+            <Button
+              className="h-12 gap-2"
+              onClick={handleStripeCheckout}
+              disabled={checkoutLoading || requestingBill || !hasItemsToCharge}
+            >
+              {checkoutLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
+              <span className="truncate">{checkoutLoading ? "Abrindo..." : "Pagar online"}</span>
+            </Button>
+          </div>
+          {!hasItemsToCharge && (
+            <p className="px-2 pt-2 text-center text-xs text-muted-foreground">
+              Nenhum item disponível para cobrança nesta mesa.
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
