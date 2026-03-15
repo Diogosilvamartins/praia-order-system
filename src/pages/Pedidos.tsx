@@ -72,10 +72,8 @@ export default function Pedidos() {
 
     const newReady = readyOrders.filter((o) => !knownReadyIds.current.has(o.id));
     if (newReady.length > 0) {
-      if (!soundMuted) {
-        playReadyBeep();
-        if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-      }
+      playReadyBeep();
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
       newReady.forEach((o) => {
         sonnerToast.success(`🍽️ Pedido #${o.order_number} PRONTO! (${o.table_name})`, { duration: 8000 });
       });
