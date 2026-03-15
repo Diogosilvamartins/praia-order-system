@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
-import { useTables } from "@/hooks/use-tables";
+
 import { useIngredients } from "@/hooks/use-ingredients";
 import { cn } from "@/lib/utils";
 import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin, Volume2, VolumeX, AlertTriangle, X } from "lucide-react";
@@ -30,7 +30,7 @@ const filters: { key: StatusKey | "todos"; label: string }[] = [
 export default function Pedidos() {
   const [soundMuted, setSoundMuted] = useState(() => localStorage.getItem("pedidos-muted") === "true");
   const { orders, updateOrderStatus, isLoading } = useOrders({ muted: soundMuted });
-  const { tables, updateTable } = useTables();
+  
   const { ingredients } = useIngredients();
   const [filter, setFilter] = useState<StatusKey | "todos">("todos");
   const [alertDismissed, setAlertDismissed] = useState(false);
@@ -53,18 +53,6 @@ export default function Pedidos() {
     if (idx < statusFlow.length - 1) {
       const nextStatus = statusFlow[idx + 1];
       await updateOrderStatus.mutateAsync({ orderId, status: nextStatus });
-
-      // Free the table when order is delivered
-      if (nextStatus === "entregue") {
-        const linkedTable = tables.find((t) => t.current_order_id === orderId);
-        if (linkedTable) {
-          await updateTable.mutateAsync({
-            id: linkedTable.id,
-            status: "free",
-            current_order_id: null,
-          });
-        }
-      }
     }
   };
 

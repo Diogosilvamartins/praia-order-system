@@ -1,14 +1,12 @@
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useOrders } from "@/hooks/use-orders";
-import { useTables } from "@/hooks/use-tables";
-import { cn } from "@/lib/utils";
 import { CheckCircle, Truck, Clock, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Entregas() {
   const { orders, updateOrderStatus, isLoading } = useOrders({ muted: true });
-  const { tables, updateTable } = useTables();
+  
 
   // Show orders that are "pronto" (ready for delivery) or recently delivered
   const readyOrders = orders.filter((o) => o.status === "pronto");
@@ -25,15 +23,6 @@ export default function Entregas() {
 
   const handleDeliver = async (orderId: string) => {
     await updateOrderStatus.mutateAsync({ orderId, status: "entregue" });
-    // Free linked table
-    const linkedTable = tables.find((t) => t.current_order_id === orderId);
-    if (linkedTable) {
-      await updateTable.mutateAsync({
-        id: linkedTable.id,
-        status: "free",
-        current_order_id: null,
-      });
-    }
   };
 
   return (
