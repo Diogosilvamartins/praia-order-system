@@ -1,34 +1,11 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRoles } from "@/hooks/useUserRoles";
-
-// Routes accessible by each role
-const roleRoutes: Record<string, string[]> = {
-  admin: ["*"], // admin can access everything
-  caixa: ["/pdv"],
-  garcom: ["/garcom"],
-};
-
-function getDefaultRoute(roles: string[]): string {
-  if (roles.includes("admin")) return "/";
-  if (roles.includes("garcom")) return "/garcom";
-  if (roles.includes("caixa")) return "/pdv";
-  return "/";
-}
-
-function canAccessRoute(roles: string[], path: string): boolean {
-  if (roles.includes("admin")) return true;
-  
-  for (const role of roles) {
-    const allowed = roleRoutes[role] || [];
-    if (allowed.includes("*")) return true;
-    if (allowed.some((r) => path === r || path.startsWith(r + "/"))) return true;
-  }
-  return false;
-}
+import { canAccessRoute, getDefaultRoute } from "@/lib/access";
+import { Button } from "@/components/ui/button";
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const { roles, isLoading: rolesLoading } = useUserRoles();
   const location = useLocation();
 
@@ -44,8 +21,22 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/login" replace />;
   }
 
-  // Check route access based on roles
-  if (roles.length > 0 && !canAccessRoute(roles, location.pathname)) {
+  // An account with no profile opens nothing until an administrator assigns one
+  if (roles.length === 0) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <div className="max-w-sm text-center space-y-4">
+          <h1 className="text-xl font-display font-bold text-foreground">Conta sem perfil</h1>
+          <p className="text-sm text-muted-foreground">
+            Sua conta ainda não tem um perfil de acesso. Peça ao administrador para liberar seu perfil (administrador, garçom ou caixa).
+          </p>
+          <Button variant="outline" onClick={() => signOut()}>Sair</Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!canAccessRoute(roles, location.pathname)) {
     return <Navigate to={getDefaultRoute(roles)} replace />;
   }
 
