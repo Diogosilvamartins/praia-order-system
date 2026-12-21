@@ -41,7 +41,12 @@ export default function Assinatura() {
       return data as { url: string; pixError?: string };
     },
     onSuccess: ({ url, pixError }) => {
-      if (pixError) toast.warning("O Stripe não liberou o Pix para a mensalidade; abrindo só com cartão. Motivo: " + pixError, { duration: 20000 });
+      if (pixError) toast.warning(
+        pixError.includes("activated in your dashboard")
+          ? "O Pix ainda não está liberado na sua conta Stripe para mensalidade; abrindo só com cartão."
+          : "O Stripe não liberou o Pix para a mensalidade; abrindo só com cartão. Motivo: " + pixError,
+        { duration: 20000 },
+      );
       // O Stripe não abre dentro de uma janela embutida (como a pré-visualização): usa a aba aberta no clique.
       if (payTab.current && !payTab.current.closed) payTab.current.location.href = url;
       else window.location.assign(url);

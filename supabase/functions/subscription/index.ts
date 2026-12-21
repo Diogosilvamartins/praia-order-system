@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
         ...base,
         payment_method_types: ["card", "pix"],
         payment_method_options: {
-          pix: { mandate_options: { amount: MONTHLY_PRICE_CENTS, amount_type: "maximum", payment_schedule: "monthly" } },
+          pix: { mandate_options: { amount: MONTHLY_PRICE_CENTS } },
         },
         // deno-lint-ignore no-explicit-any
       } as any);
