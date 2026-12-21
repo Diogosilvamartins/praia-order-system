@@ -1,0 +1,27 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "./useAuth";
+
+export interface SubscriptionInfo {
+  enabled: boolean;
+  blocked: boolean;
+  status?: "sem_assinatura" | "em_dia" | "atrasada" | "bloqueada";
+  overdueCount?: number;
+  nextDueAt?: string | null;
+  priceCents?: number;
+  overdueInvoices?: { amount: number; due: number | null; url: string | null }[];
+}
+
+export function useSubscription() {
+  const { user } = useAuth();
+  return useQuery<SubscriptionInfo>({
+    queryKey: ["subscription-status", user?.id ?? "anon"],
+    refetchInterval: 10 * 60 * 1000,
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke("subscription", { body: { action: "status" } });
+      // Se a consulta falhar, não bloqueia o restaurante por engano.
+      if (error || !data) return { enabled: false, blocked: false };
+      return data as SubscriptionInfo;
+    },
+  });
+}

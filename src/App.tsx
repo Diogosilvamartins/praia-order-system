@@ -24,6 +24,8 @@ import MesaCliente from "./pages/MesaCliente";
 import PagamentoSucesso from "./pages/PagamentoSucesso";
 import PedidoConfirmado from "./pages/PedidoConfirmado";
 import Estoque from "./pages/Estoque";
+import Assinatura from "./pages/Assinatura";
+import { SubscriptionGate } from "@/components/SubscriptionGate";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,6 +37,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          <SubscriptionGate>
           <Routes>
             {/* Public routes */}
             <Route path="/loja" element={<LandingPage />} />
@@ -57,10 +60,12 @@ const App = () => (
             <Route path="/configuracoes" element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
             <Route path="/usuarios" element={<ProtectedRoute><Usuarios /></ProtectedRoute>} />
             <Route path="/pdv" element={<ProtectedRoute><PDV /></ProtectedRoute>} />
+            <Route path="/assinatura" element={<ProtectedRoute><Assinatura /></ProtectedRoute>} />
             <Route path="/mesas" element={<ProtectedRoute><Mesas /></ProtectedRoute>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </SubscriptionGate>
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>

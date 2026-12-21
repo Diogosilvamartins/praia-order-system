@@ -332,6 +332,43 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_subscription: {
+        Row: {
+          blocked: boolean
+          checked_at: string | null
+          id: boolean
+          next_due_at: string | null
+          overdue_count: number
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked?: boolean
+          checked_at?: string | null
+          id?: boolean
+          next_due_at?: string | null
+          overdue_count?: number
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          blocked?: boolean
+          checked_at?: string | null
+          id?: boolean
+          next_due_at?: string | null
+          overdue_count?: number
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string

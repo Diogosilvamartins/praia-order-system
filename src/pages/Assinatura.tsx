@@ -1,0 +1,99 @@
+import { useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { CreditCard, CheckCircle2, AlertTriangle, Lock } from "lucide-react";
+import { AppLayout } from "@/components/AppLayout";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { useSubscription } from "@/hooks/use-subscription";
+
+const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const date = (d: string | number) => new Date(typeof d === "number" ? d * 1000 : d).toLocaleDateString("pt-BR");
+
+const statusInfo = {
+  sem_assinatura: { label: "Sem assinatura", icon: CreditCard, tone: "text-muted-foreground" },
+  em_dia: { label: "Em dia", icon: CheckCircle2, tone: "text-primary" },
+  atrasada: { label: "Mensalidade atrasada", icon: AlertTriangle, tone: "text-destructive" },
+  bloqueada: { label: "Sistema bloqueado", icon: Lock, tone: "text-destructive" },
+};
+
+export default function Assinatura() {
+  const { data, isLoading, isError, refetch } = useSubscription();
+  const [params] = useSearchParams();
+
+  useEffect(() => {
+    if (params.get("ok")) {
+      toast.success("Assinatura recebida! A situação é atualizada assim que o pagamento for confirmado.");
+      refetch();
+    }
+  }, [params, refetch]);
+
+  const subscribe = useMutation({
+    mutationFn: async () => {
+      const { data, error } = await supabase.functions.invoke("subscription", { body: { action: "checkout" } });
+      if (error || !data?.url) throw new Error(data?.error ?? "Não foi possível abrir o pagamento");
+      return data.url as string;
+    },
+    onSuccess: (url) => window.location.assign(url),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const info = statusInfo[data?.status ?? "sem_assinatura"];
+  const Icon = info.icon;
+
+  return (
+    <AppLayout>
+      <div className="max-w-2xl space-y-6">
+        <h1 className="text-2xl font-display font-bold text-foreground">Assinatura</h1>
+
+        {isLoading ? (
+          <p className="text-muted-foreground">Carregando...</p>
+        ) : isError ? (
+          <p className="text-destructive">Não foi possível consultar a assinatura.</p>
+        ) : !data?.enabled ? (
+          <p className="text-muted-foreground">A cobrança da mensalidade ainda não foi configurada neste sistema.</p>
+        ) : (
+          <>
+            <div className="rounded-2xl border border-border bg-card p-6 space-y-3">
+              <div className={`flex items-center gap-2 font-semibold ${info.tone}`}>
+                <Icon className="h-5 w-5" /> {info.label}
+              </div>
+              <p className="text-3xl font-bold text-foreground">
+                {brl(data.priceCents ?? 19990)} <span className="text-base font-normal text-muted-foreground">/ mês</span>
+              </p>
+              {data.nextDueAt && <p className="text-sm text-muted-foreground">Próxima cobrança: {date(data.nextDueAt)}</p>}
+              {data.status === "atrasada" && (
+                <p className="text-sm text-destructive">
+                  Atenção: com duas mensalidades atrasadas o sistema é bloqueado para toda a equipe e para os clientes.
+                </p>
+              )}
+              {data.status === "sem_assinatura" && (
+                <Button onClick={() => subscribe.mutate()} disabled={subscribe.isPending}>
+                  <CreditCard className="h-4 w-4 mr-2" />
+                  {subscribe.isPending ? "Abrindo..." : "Assinar agora"}
+                </Button>
+              )}
+            </div>
+
+            {!!data.overdueInvoices?.length && (
+              <div className="rounded-2xl border border-destructive/40 bg-card p-6 space-y-3">
+                <h2 className="font-semibold text-foreground">Mensalidades em atraso</h2>
+                {data.overdueInvoices.map((inv, i) => (
+                  <div key={i} className="flex items-center justify-between gap-3">
+                    <span className="text-sm text-foreground">
+                      {brl(inv.amount)}{inv.due ? ` — venceu em ${date(inv.due)}` : ""}
+                    </span>
+                    {inv.url && (
+                      <Button asChild size="sm"><a href={inv.url} target="_blank" rel="noreferrer">Pagar</a></Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </AppLayout>
+  );
+}

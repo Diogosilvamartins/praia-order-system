@@ -8,3 +8,5 @@ verify_jwt = false
 
 [functions.save-stripe-secret]
 verify_jwt = false
+[functions.subscription]
+verify_jwt = false

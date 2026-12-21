@@ -1,6 +1,6 @@
 import { NavLink as RouterNavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair, GlassWater, ChefHat, Truck, Package } from "lucide-react";
+import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair, GlassWater, ChefHat, Truck, Package, CreditCard } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRoles, AppRole } from "@/hooks/useUserRoles";
 
@@ -22,6 +22,7 @@ const allLinks: SidebarLink[] = [
   { to: "/cozinha", label: "Cozinha", icon: ChefHat, roles: ["admin"] },
   { to: "/entregas", label: "Entregas", icon: Truck, roles: ["admin"] },
   { to: "/usuarios", label: "Usuários", icon: Users, roles: ["admin"] },
+  { to: "/assinatura", label: "Assinatura", icon: CreditCard, roles: ["admin"] },
   { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin"] },
 ];
 

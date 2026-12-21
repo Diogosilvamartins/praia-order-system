@@ -15,6 +15,13 @@
       "when": 1797881700924,
       "tag": "0001_restrict_tables_read",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797883384778,
+      "tag": "0002_platform_subscription",
+      "breakpoints": true
     }
   ]
 }
