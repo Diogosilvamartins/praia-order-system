@@ -1,0 +1,133 @@
+// Pix (InfinitePay) da conta da mesa e do pedido do cardápio. O dinheiro cai na conta do restaurante.
+// deno-lint-ignore-file no-explicit-any
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3.23.8";
+import { claimPaid, cleanHandle, createPixLink, unclaim, webhookUrl } from "../_shared/infinitepay.ts";
+
+const Confirm = z.object({
+  action: z.literal("confirm"),
+  order_nsu: z.string().uuid(),
+  transaction_nsu: z.string().max(200).optional().nullable(),
+  slug: z.string().max(200).optional().nullable(),
+});
+const Pedido = z.object({
+  action: z.literal("checkout"),
+  kind: z.literal("pedido"),
+  items: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).min(1).max(100),
+  tableName: z.string().max(100).optional(),
+  orderType: z.enum(["mesa", "delivery", "retirada", "balcao"]).catch("mesa"),
+});
+const Mesa = z.object({
+  action: z.literal("checkout"),
+  kind: z.literal("mesa"),
+  orderIds: z.array(z.string().uuid()).min(1).max(50),
+});
+const Body = z.union([Confirm, Pedido, Mesa]);
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const cents = (v: unknown) => Math.round(Number(v) * 100);
+
+async function settle(admin: any, row: any) {
+  const pm = row.capture_method === "pix" ? "pix" : "online";
+  if (row.kind === "mesa") {
+    const { error } = await admin.from("orders").update({ payment_method: pm }).in("id", row.payload.orderIds);
+    if (error) throw error;
+    return null;
+  }
+  const items = row.payload.items as { menu_item_id: string; quantity: number; unit_price: number }[];
+  const total = items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
+  const { data: order, error } = await admin.from("orders")
+    .insert({ table_name: row.payload.tableName || "Online", total, status: "novo", payment_method: pm })
+    .select().single();
+  if (error) throw error;
+  const { error: itemsError } = await admin.from("order_items").insert(items.map((i) => ({ ...i, order_id: order.id })));
+  if (itemsError) throw itemsError;
+  await admin.from("infinitepay_payments").update({ order_id: order.id }).eq("order_nsu", row.order_nsu);
+  return order.id as string;
+}
+
+async function confirm(admin: any, p: { order_nsu: string; transaction_nsu?: string | null; slug?: string | null }) {
+  const { row, paid, fresh } = await claimPaid(admin, p);
+  if (!row || row.kind === "mensalidade") return { found: false, paid: false };
+  if (!paid) return { found: true, paid: false };
+  let orderId: string | null = row.order_id ?? null;
+  if (fresh) {
+    try { orderId = await settle(admin, row); } catch (e) { await unclaim(admin, row.order_nsu); throw e; }
+  }
+  let orderNumber: number | null = null;
+  if (orderId) {
+    const { data } = await admin.from("orders").select("order_number").eq("id", orderId).maybeSingle();
+    orderNumber = data?.order_number ?? null;
+  }
+  return { found: true, paid: true, kind: row.kind, order_id: orderId, order_number: orderNumber };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+  try {
+    const raw = await req.json().catch(() => ({}));
+
+    // Aviso do InfinitePay (sem assinatura): só vale depois de conferido no payment_check.
+    if (new URL(req.url).searchParams.get("webhook")) {
+      const nsu = z.string().uuid().safeParse(raw?.order_nsu);
+      if (!nsu.success) return json({ error: "order_nsu inválido" }, 400);
+      await confirm(admin, { order_nsu: nsu.data, transaction_nsu: raw.transaction_nsu, slug: raw.invoice_slug });
+      return json({ received: true });
+    }
+
+    const parsed = Body.safeParse(raw);
+    if (!parsed.success) return json({ error: "Dados inválidos para o pagamento" }, 400);
+    const body = parsed.data;
+
+    if (body.action === "confirm") return json(await confirm(admin, body));
+
+    const origin = req.headers.get("origin");
+    if (!origin) return json({ error: "Origem do pedido não informada" }, 400);
+    const { data: setting } = await admin.from("app_settings").select("value").eq("key", "infinitepay_handle").maybeSingle();
+    const handle = cleanHandle(setting?.value);
+    if (!handle) return json({ error: "O Pix ainda não foi configurado neste restaurante" }, 400);
+
+    let items: { quantity: number; price: number; description: string }[];
+    let payload: unknown;
+    if (body.kind === "mesa") {
+      // O valor vem dos pedidos gravados, não da tela.
+      const { data: rows, error } = await admin.from("order_items")
+        .select("quantity, unit_price, menu_items(name), orders!inner(id, status)")
+        .in("order_id", body.orderIds).neq("orders.status", "cancelado");
+      if (error) throw error;
+      items = (rows ?? []).map((r: any) => ({ quantity: r.quantity, price: cents(r.unit_price), description: r.menu_items?.name ?? "Item" }));
+      payload = { orderIds: body.orderIds };
+    } else {
+      const ids = [...new Set(body.items.map((i) => i.id))];
+      const { data: menu, error } = await admin.from("menu_items").select("id, name, price, available").in("id", ids);
+      if (error) throw error;
+      const byId = new Map((menu ?? []).map((m: any) => [m.id, m]));
+      if (body.items.some((i) => !byId.get(i.id)?.available)) return json({ error: "Um dos itens não está mais disponível" }, 400);
+      items = body.items.map((i) => ({ quantity: i.quantity, price: cents(byId.get(i.id).price), description: byId.get(i.id).name }));
+      payload = {
+        tableName: body.tableName,
+        items: body.items.map((i) => ({ menu_item_id: i.id, quantity: i.quantity, unit_price: Number(byId.get(i.id).price) })),
+      };
+      if (body.orderType === "delivery") {
+        const { data: fee } = await admin.from("app_settings").select("value").eq("key", "delivery_fee").maybeSingle();
+        const feeCents = cents(fee?.value ?? 0);
+        if (feeCents > 0) items.push({ quantity: 1, price: feeCents, description: "Taxa de entrega" });
+      }
+    }
+    if (!items.length) return json({ error: "Não há itens para cobrar" }, 400);
+
+    const url = await createPixLink(admin, {
+      kind: body.kind, handle, items, payload,
+      redirectUrl: `${origin}/pagamento-sucesso`,
+      webhookUrl: webhookUrl("infinitepay"),
+    });
+    return json({ url });
+  } catch (error) {
+    console.error("infinitepay error:", error);
+    return json({ error: (error as Error).message }, 400);
+  }
+});

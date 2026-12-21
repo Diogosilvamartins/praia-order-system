@@ -10,3 +10,5 @@ verify_jwt = false
 verify_jwt = false
 [functions.subscription]
 verify_jwt = false
+[functions.infinitepay]
+verify_jwt = false

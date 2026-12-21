@@ -22,6 +22,13 @@
       "when": 1797883384778,
       "tag": "0002_platform_subscription",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797893675997,
+      "tag": "0003_infinitepay_pix",
+      "breakpoints": true
     }
   ]
 }

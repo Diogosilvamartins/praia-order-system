@@ -16,6 +16,9 @@ export default function Configuracoes() {
   const [copied, setCopied] = useState(false);
   const [waiterCallMode, setWaiterCallMode] = useState("broadcast");
   const [stripeWebhookSecret, setStripeWebhookSecret] = useState("");
+  const [pixTag, setPixTag] = useState("");
+  const savedPixTag = getSetting("infinitepay_handle");
+  useEffect(() => { if (savedPixTag) setPixTag(savedPixTag); }, [savedPixTag]);
 
   const garcomUrl = `${window.location.origin}/garcom`;
 
@@ -285,6 +288,48 @@ export default function Configuracoes() {
                 toast.success("Modo de chamado atualizado!");
               } catch {
                 toast.error("Erro ao salvar configuração");
+              }
+            }}
+            disabled={updateSetting.isPending || isLoading}
+            className="gap-2"
+          >
+            <Save className="h-4 w-4" /> Salvar
+          </Button>
+        </div>
+
+        {/* Pix (InfinitePay) */}
+        <div className="glass rounded-xl p-6 max-w-lg space-y-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-lg bg-primary/10">
+              <QrCode className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h2 className="font-semibold text-foreground">Pix (InfinitePay)</h2>
+              <p className="text-sm text-muted-foreground">Conta que recebe o Pix da conta da mesa e dos pedidos</p>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="pix-tag" className="text-sm font-medium text-foreground">InfiniteTag</label>
+            <input
+              id="pix-tag"
+              type="text"
+              value={pixTag}
+              onChange={(e) => setPixTag(e.target.value)}
+              placeholder="seu-restaurante"
+              maxLength={60}
+              className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+            <p className="text-xs text-muted-foreground">
+              É o nome com $ no aplicativo InfinitePay. Ative também o Checkout Integrado em Vendas → Checkout → Configurações. Deixe vazio para desligar o Pix.
+            </p>
+          </div>
+          <Button
+            onClick={async () => {
+              try {
+                await updateSetting.mutateAsync({ key: "infinitepay_handle", value: pixTag.trim().replace(/^\$/, "") });
+                toast.success("Pix salvo!");
+              } catch {
+                toast.error("Erro ao salvar o Pix");
               }
             }}
             disabled={updateSetting.isPending || isLoading}

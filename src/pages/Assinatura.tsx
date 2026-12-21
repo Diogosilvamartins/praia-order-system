@@ -2,11 +2,12 @@ import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CreditCard, CheckCircle2, AlertTriangle, Lock } from "lucide-react";
+import { CreditCard, CheckCircle2, AlertTriangle, Lock, QrCode } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useSubscription } from "@/hooks/use-subscription";
+import { startPix, pixReturnParams } from "@/lib/pix";
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const date = (d: string | number) => new Date(typeof d === "number" ? d * 1000 : d).toLocaleDateString("pt-BR");
@@ -29,6 +30,22 @@ export default function Assinatura() {
       refetch();
     }
   }, [params, refetch]);
+
+  // Volta do Pix (InfinitePay): confirma o pagamento e atualiza a situação.
+  const pixReturn = pixReturnParams(params);
+  const pixNsu = pixReturn?.order_nsu;
+  useEffect(() => {
+    if (!pixNsu) return;
+    supabase.functions.invoke("subscription", { body: { action: "pix_confirm", ...pixReturnParams(params) } })
+      .then(({ data }) => {
+        if (data?.paid) toast.success("Pix recebido! Mensalidade paga por mais um mês.");
+        else toast.warning("Ainda não recebemos a confirmação do Pix. A situação é atualizada assim que o pagamento for confirmado.");
+        refetch();
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pixNsu]);
+
+  const pix = useMutation({ mutationFn: () => startPix("subscription", { action: "pix_checkout" }) });
 
   const subscribe = useMutation({
     mutationFn: async () => {
@@ -89,17 +106,30 @@ export default function Assinatura() {
               <p className="text-3xl font-bold text-foreground">
                 {brl(data.priceCents ?? 19990)} <span className="text-base font-normal text-muted-foreground">/ mês</span>
               </p>
-              {data.nextDueAt && <p className="text-sm text-muted-foreground">Próxima cobrança: {date(data.nextDueAt)}</p>}
+              {data.nextDueAt && <p className="text-sm text-muted-foreground">{data.hasCardSubscription ? "Próxima cobrança" : "Pago até"}: {date(data.nextDueAt)}</p>}
               {data.status === "atrasada" && (
                 <p className="text-sm text-destructive">
                   Atenção: com duas mensalidades atrasadas o sistema é bloqueado para toda a equipe e para os clientes.
                 </p>
               )}
-              {data.status === "sem_assinatura" && (
-                <Button onClick={startCheckout} disabled={subscribe.isPending}>
-                  <CreditCard className="h-4 w-4 mr-2" />
-                  {subscribe.isPending ? "Abrindo..." : "Assinar agora"}
-                </Button>
+              <div className="flex flex-wrap gap-2">
+                {data.status === "sem_assinatura" && (
+                  <Button onClick={startCheckout} disabled={subscribe.isPending}>
+                    <CreditCard className="h-4 w-4 mr-2" />
+                    {subscribe.isPending ? "Abrindo..." : "Assinar agora"}
+                  </Button>
+                )}
+                {!data.hasCardSubscription && (
+                  <Button variant="outline" onClick={() => pix.mutate()} disabled={pix.isPending}>
+                    <QrCode className="h-4 w-4 mr-2" />
+                    {pix.isPending ? "Abrindo..." : "Pagar mensalidade com Pix"}
+                  </Button>
+                )}
+              </div>
+              {!data.hasCardSubscription && (
+                <p className="text-xs text-muted-foreground">
+                  No Pix, cada pagamento vale um mês: é preciso pagar de novo a cada mensalidade.
+                </p>
               )}
             </div>
 

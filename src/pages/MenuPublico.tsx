@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2, MapPin, Store, CreditCard, Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { startPix } from "@/lib/pix";
 import { useNavigate } from "react-router-dom";
 
 type CategoryFilter = "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas" | "sorvetes" | "doces" | "bolos" | "todos";
@@ -642,8 +643,28 @@ export default function MenuPublico() {
                         className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-4 rounded-2xl text-lg transition shadow-lg disabled:opacity-50"
                       >
                         <CreditCard className="h-5 w-5" />
-                        {payingOnline ? "Redirecionando..." : "💳 Pagar Online (Cartão / Pix)"}
+                        {payingOnline ? "Redirecionando..." : "💳 Pagar Online (Cartão)"}
                       </button>
+                      {!!getSetting("infinitepay_handle") && (
+                        <button
+                          onClick={async () => {
+                            if (cart.length === 0) return;
+                            setPayingOnline(true);
+                            await startPix("infinitepay", {
+                              action: "checkout",
+                              kind: "pedido",
+                              items: cart.map((c) => ({ id: c.id, quantity: c.quantity })),
+                              tableName: orderType === "mesa" ? (customerTable || "Não informada") : "Delivery",
+                              orderType,
+                            }, true);
+                            setPayingOnline(false);
+                          }}
+                          disabled={sending || payingOnline}
+                          className="w-full flex items-center justify-center gap-3 bg-secondary hover:bg-muted text-foreground font-bold py-4 rounded-2xl text-lg transition border border-border disabled:opacity-50"
+                        >
+                          Pagar com Pix
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>

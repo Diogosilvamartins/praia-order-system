@@ -36,3 +36,29 @@ export function deriveStatus(
   if (overdueCount > 0) return "atrasada";
   return hasSubscription ? "em_dia" : "sem_assinatura";
 }
+
+// ---- Mensalidade paga por Pix (InfinitePay) ----
+// O Pix não é cobrado sozinho: cada pagamento vale um mês, e o sistema guarda até quando está pago.
+
+/** Conta InfinitePay do dono do sistema, que recebe a mensalidade (InfiniteTag sem o $). */
+export const PLATFORM_INFINITEPAY_HANDLE = "diogo-silva-gdd";
+
+const addMonths = (sec: number, n: number) => {
+  const d = new Date(sec * 1000);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return Math.floor(d.getTime() / 1000);
+};
+
+/** Mensalidades de Pix atrasadas: uma ao vencer o período pago e mais uma a cada mês sem pagar. */
+export function countPixOverdue(paidUntilSec: number | null, nowSec: number): number {
+  if (!paidUntilSec) return 0;
+  let count = 0;
+  for (let d = paidUntilSec; d < nowSec && count < 24; d = addMonths(d, 1)) count++;
+  return count;
+}
+
+/** Novo "pago até" depois de um Pix: mais um mês. Quem está atrasado quita primeiro o atraso (no máximo duas). */
+export function extendPaidUntil(paidUntilSec: number | null, nowSec: number): number {
+  const base = Math.max(paidUntilSec ?? nowSec, addMonths(nowSec, -BLOCK_AFTER_OVERDUE));
+  return addMonths(base, 1);
+}

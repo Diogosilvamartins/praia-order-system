@@ -131,6 +131,52 @@ export type Database = {
         }
         Relationships: []
       }
+      infinitepay_payments: {
+        Row: {
+          amount_cents: number
+          capture_method: string | null
+          created_at: string
+          handle: string
+          kind: string
+          order_id: string | null
+          order_nsu: string
+          paid_at: string | null
+          payload: NonNullable<Json>
+          slug: string | null
+          status: string
+          transaction_nsu: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          capture_method?: string | null
+          created_at?: string
+          handle: string
+          kind: string
+          order_id?: string | null
+          order_nsu?: string
+          paid_at?: string | null
+          payload?: NonNullable<Json>
+          slug?: string | null
+          status?: string
+          transaction_nsu?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          capture_method?: string | null
+          created_at?: string
+          handle?: string
+          kind?: string
+          order_id?: string | null
+          order_nsu?: string
+          paid_at?: string | null
+          payload?: NonNullable<Json>
+          slug?: string | null
+          status?: string
+          transaction_nsu?: string | null
+        }
+        Relationships: []
+      }
       ingredients: {
         Row: {
           cost_per_unit: number
@@ -339,6 +385,7 @@ export type Database = {
           id: boolean
           next_due_at: string | null
           overdue_count: number
+          pix_paid_until: string | null
           status: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -351,6 +398,7 @@ export type Database = {
           id?: boolean
           next_due_at?: string | null
           overdue_count?: number
+          pix_paid_until?: string | null
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -362,6 +410,7 @@ export type Database = {
           id?: boolean
           next_due_at?: string | null
           overdue_count?: number
+          pix_paid_until?: string | null
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null

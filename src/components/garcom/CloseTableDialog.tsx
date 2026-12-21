@@ -2,7 +2,9 @@ import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Receipt, Users, X, CreditCard, Loader2 } from "lucide-react";
+import { Receipt, Users, X, CreditCard, Loader2, QrCode } from "lucide-react";
+import { startPix } from "@/lib/pix";
+import { useAppSettings } from "@/hooks/use-app-settings";
 import { DbOrder } from "@/hooks/use-orders";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -18,6 +20,15 @@ type Props = {
 export default function CloseTableDialog({ table, order, onClose, onConfirm, loading }: Props) {
   const [splitCount, setSplitCount] = useState(1);
   const [stripeLoading, setStripeLoading] = useState(false);
+  const [pixLoading, setPixLoading] = useState(false);
+  const pixEnabled = !!useAppSettings().getSetting("infinitepay_handle");
+
+  const handlePix = async () => {
+    if (!order) return toast.error("Nenhum item no pedido");
+    setPixLoading(true);
+    await startPix("infinitepay", { action: "checkout", kind: "mesa", orderIds: [order.id] });
+    setPixLoading(false);
+  };
 
   const total = order ? Number(order.total) : 0;
   const perPerson = splitCount > 1 ? total / splitCount : total;
@@ -162,6 +173,12 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
             )}
             {stripeLoading ? "Abrindo pagamento..." : "Pagar Online (Stripe)"}
           </Button>
+          {pixEnabled && (
+            <Button variant="outline" className="w-full gap-2" onClick={handlePix} disabled={pixLoading || stripeLoading || loading}>
+              {pixLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
+              {pixLoading ? "Abrindo Pix..." : "Pagar com Pix"}
+            </Button>
+          )}
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1" onClick={onClose}>
               Cancelar

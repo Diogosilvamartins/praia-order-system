@@ -14,7 +14,10 @@ import {
   CreditCard,
   Receipt,
   Loader2,
+  QrCode,
 } from "lucide-react";
+import { startPix } from "@/lib/pix";
+import { useAppSettings } from "@/hooks/use-app-settings";
 import { cn } from "@/lib/utils";
 
 type OrderItemWithMenu = {
@@ -177,6 +180,16 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
     } finally {
       setRequestingBill(false);
     }
+  };
+
+  const pixEnabled = !!useAppSettings().getSetting("infinitepay_handle");
+  const [pixLoading, setPixLoading] = useState(false);
+  const handlePix = async () => {
+    const orderIds = [...new Set(allItems.map((i) => i.order_id))];
+    if (!orderIds.length) return toast.error("Ainda não há itens para cobrança");
+    setPixLoading(true);
+    await startPix("infinitepay", { action: "checkout", kind: "mesa", orderIds });
+    setPixLoading(false);
   };
 
   const handleStripeCheckout = async () => {
@@ -345,6 +358,12 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
             {checkoutLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
             {checkoutLoading ? "Abrindo..." : "Pagar online (Stripe)"}
           </Button>
+          {pixEnabled && (
+            <Button variant="outline" className="w-full gap-2 sm:col-span-2" onClick={handlePix} disabled={pixLoading || !hasItemsToCharge}>
+              {pixLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
+              {pixLoading ? "Abrindo Pix..." : "Pagar com Pix"}
+            </Button>
+          )}
         </div>
         {!hasItemsToCharge && (
           <p className="text-xs text-muted-foreground">
@@ -523,6 +542,12 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
               {checkoutLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
               <span className="truncate">{checkoutLoading ? "Abrindo..." : "Pagar online"}</span>
             </Button>
+            {pixEnabled && (
+              <Button variant="outline" className="h-12 gap-2 col-span-2" onClick={handlePix} disabled={pixLoading || !hasItemsToCharge}>
+                {pixLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
+                <span className="truncate">{pixLoading ? "Abrindo Pix..." : "Pagar com Pix"}</span>
+              </Button>
+            )}
           </div>
           {!hasItemsToCharge && (
             <p className="px-2 pt-2 text-center text-xs text-muted-foreground">

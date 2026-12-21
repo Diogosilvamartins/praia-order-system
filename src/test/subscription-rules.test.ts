@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { countOverdue, deriveStatus, MONTHLY_PRICE_CENTS, shouldBlock } from "../../supabase/functions/subscription/rules";
+import { countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, MONTHLY_PRICE_CENTS, shouldBlock } from "../../supabase/functions/subscription/rules";
 
 const now = 1_800_000_000;
 const day = 86400;
@@ -27,5 +27,22 @@ describe("mensalidade do sistema", () => {
       { status: "open", due_date: now + 3 * day, created: now - 1 * day },
     ];
     expect(countOverdue(invoices, now)).toBe(2);
+  });
+
+  it("Pix: em dia até o fim do mês pago, atrasada depois, bloqueada com duas atrasadas", () => {
+    expect(countPixOverdue(null, now)).toBe(0);
+    expect(countPixOverdue(now + 3 * day, now)).toBe(0);
+    expect(countPixOverdue(now - 3 * day, now)).toBe(1);
+    expect(shouldBlock(countPixOverdue(now - 3 * day, now))).toBe(false);
+    expect(shouldBlock(countPixOverdue(now - 40 * day, now))).toBe(true);
+  });
+
+  it("Pix: cada pagamento vale um mês e duas mensalidades quitam o bloqueio", () => {
+    const first = extendPaidUntil(null, now);
+    expect(countPixOverdue(first, now)).toBe(0);
+    expect(countPixOverdue(first, now + 32 * day)).toBe(1);
+    const one = extendPaidUntil(now - 40 * day, now);
+    expect(countPixOverdue(one, now)).toBe(1);
+    expect(countPixOverdue(extendPaidUntil(one, now), now)).toBe(0);
   });
 });
