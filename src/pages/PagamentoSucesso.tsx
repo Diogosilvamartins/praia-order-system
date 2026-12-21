@@ -20,14 +20,12 @@ export default function PagamentoSucesso() {
     const pollForOrder = async () => {
       // Poll for the order created by the webhook
       for (let i = 0; i < 15; i++) {
-        const { data } = await supabase
-          .from("app_settings")
-          .select("value")
-          .eq("key", `stripe_session_${sessionId}`)
-          .maybeSingle();
+        const { data: value } = await supabase.rpc("get_payment_session", {
+          _session_id: sessionId,
+        });
 
-        if (data?.value) {
-          const info = JSON.parse(data.value);
+        if (value) {
+          const info = JSON.parse(value);
           setOrderInfo(info);
           setLoading(false);
           return;

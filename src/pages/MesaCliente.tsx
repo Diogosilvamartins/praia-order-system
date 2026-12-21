@@ -202,12 +202,9 @@ export default function MesaCliente() {
     const token = localStorage.getItem(SESSION_KEY);
     if (!token || !tableId) return;
     supabase
-      .from("table_guests")
-      .select("*")
-      .eq("session_token", token)
-      .eq("table_id", tableId)
-      .maybeSingle()
-      .then(({ data }) => {
+      .rpc("guest_by_token", { _token: token, _table_id: tableId })
+      .then(({ data: raw }) => {
+        const data = raw as GuestInfo | null;
         if (data) {
           setGuest({
             id: data.id,
@@ -287,12 +284,13 @@ export default function MesaCliente() {
     if (!tableId) return;
     setIdentifying(true);
     try {
-      const { data, error } = await supabase
-        .from("table_guests")
-        .insert({ table_id: tableId, name: guestName.trim(), phone: guestPhone.trim() })
-        .select()
-        .single();
-      if (error) throw error;
+      const { data: raw, error } = await supabase.rpc("guest_join", {
+        _table_id: tableId,
+        _name: guestName.trim(),
+        _phone: guestPhone.trim(),
+      });
+      const data = raw as GuestInfo | null;
+      if (error || !data) throw error ?? new Error("guest_join failed");
       localStorage.setItem(SESSION_KEY, data.session_token);
       setGuest({
         id: data.id,

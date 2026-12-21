@@ -69,9 +69,9 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
   const loadGuests = useCallback(async () => {
     const { data } = await supabase
       .from("table_guests")
-      .select("id, name, phone")
+      .select("id, name")
       .eq("table_id", tableId);
-    if (data) setTableGuests(data);
+    if (data) setTableGuests(data.map((g) => ({ ...g, phone: "" })));
   }, [tableId]);
 
   // Load all splits

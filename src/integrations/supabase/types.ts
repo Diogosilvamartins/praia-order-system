@@ -554,6 +554,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_payment_session: { Args: { _session_id: string }; Returns: string }
+      guest_by_token: {
+        Args: { _table_id: string; _token: string }
+        Returns: Json
+      }
+      guest_join: {
+        Args: { _name: string; _phone: string; _table_id: string }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -561,6 +570,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "caixa" | "garcom"
