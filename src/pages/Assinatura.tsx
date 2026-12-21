@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ const statusInfo = {
 export default function Assinatura() {
   const { data, isLoading, isError, refetch } = useSubscription();
   const [params] = useSearchParams();
+  const payTab = useRef<Window | null>(null);
 
   useEffect(() => {
     if (params.get("ok")) {
@@ -39,9 +40,25 @@ export default function Assinatura() {
       }
       return data.url as string;
     },
-    onSuccess: (url) => window.location.assign(url),
-    onError: (e: Error) => toast.error(e.message),
+    onSuccess: (url) => {
+      // O Stripe não abre dentro de uma janela embutida (como a pré-visualização): usa a aba aberta no clique.
+      if (payTab.current && !payTab.current.closed) payTab.current.location.href = url;
+      else window.location.assign(url);
+      payTab.current = null;
+    },
+    onError: (e: Error) => {
+      payTab.current?.close();
+      payTab.current = null;
+      toast.error(e.message, { duration: 15000 });
+    },
   });
+
+  const startCheckout = () => {
+    const embedded = window.self !== window.top;
+    // A aba precisa ser aberta no próprio clique, senão o navegador bloqueia.
+    payTab.current = embedded ? window.open("", "_blank") : null;
+    subscribe.mutate();
+  };
 
   const info = statusInfo[data?.status ?? "sem_assinatura"];
   const Icon = info.icon;
@@ -73,7 +90,7 @@ export default function Assinatura() {
                 </p>
               )}
               {data.status === "sem_assinatura" && (
-                <Button onClick={() => subscribe.mutate()} disabled={subscribe.isPending}>
+                <Button onClick={startCheckout} disabled={subscribe.isPending}>
                   <CreditCard className="h-4 w-4 mr-2" />
                   {subscribe.isPending ? "Abrindo..." : "Assinar agora"}
                 </Button>
