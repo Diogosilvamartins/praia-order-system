@@ -32,7 +32,11 @@ export default function Assinatura() {
   const subscribe = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.functions.invoke("subscription", { body: { action: "checkout" } });
-      if (error || !data?.url) throw new Error(data?.error ?? "Não foi possível abrir o pagamento");
+      if (error || !data?.url) {
+        // Em erro, o motivo vem no corpo da resposta da função.
+        const body = error ? await (error as { context?: Response }).context?.json?.().catch(() => null) : data;
+        throw new Error(typeof body?.error === "string" ? body.error : "Não foi possível abrir o pagamento");
+      }
       return data.url as string;
     },
     onSuccess: (url) => window.location.assign(url),

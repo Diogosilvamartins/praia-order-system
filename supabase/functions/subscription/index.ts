@@ -98,22 +98,39 @@ Deno.serve(async (req) => {
     }
 
     const origin = req.headers.get("origin") ?? "";
-    // Sem payment_method_types: o Stripe mostra todos os meios ativados na conta (cartão, Pix, boleto).
-    const session = await stripe.checkout.sessions.create({
-      mode: "subscription",
+    const base = {
+      mode: "subscription" as const,
       customer: customerId,
       line_items: [{
         quantity: 1,
         price_data: {
           currency: "brl",
           unit_amount: MONTHLY_PRICE_CENTS,
-          recurring: { interval: "month" },
+          recurring: { interval: "month" as const },
           product_data: { name: "Mensalidade do sistema" },
         },
       }],
       success_url: `${origin}/assinatura?ok=1`,
       cancel_url: `${origin}/assinatura`,
-    });
+    };
+    // Sem payment_method_types: o Stripe mostra todos os meios ativados na conta que aceitam mensalidade.
+    // Se nenhum meio ativado servir para cobrança recorrente em BRL, tenta só com cartão.
+    let session;
+    try {
+      session = await stripe.checkout.sessions.create(base);
+    } catch (e) {
+      const msg = (e as Error).message ?? "";
+      if (!msg.includes("No valid payment method types")) throw e;
+      console.error("subscription checkout: no automatic payment methods, retrying with card");
+      try {
+        session = await stripe.checkout.sessions.create({ ...base, payment_method_types: ["card"] });
+      } catch (e2) {
+        console.error("subscription checkout card fallback error:", e2);
+        return json({
+          error: "O Stripe não liberou nenhuma forma de pagamento para mensalidade nesta conta. Detalhe: " + (e2 as Error).message,
+        }, 400);
+      }
+    }
     return json({ url: session.url });
   } catch (error) {
     console.error("subscription error:", error);
