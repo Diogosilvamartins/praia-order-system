@@ -1,6 +1,19 @@
 // Regras da mensalidade do sistema (sem dependências, para poder ser testado).
 
 export const MONTHLY_PRICE_CENTS = 100; // R$ 1,00 — valor de TESTE; o preço real é 19990 (R$ 199,90)
+export const MONTHLY_PRICE_SETTING = "subscription_price_cents";
+
+export function getMonthlyPriceCents(saved: string | null | undefined): number {
+  const cents = Number(saved);
+  return Number.isSafeInteger(cents) && cents > 0 ? cents : MONTHLY_PRICE_CENTS;
+}
+
+export function parseMonthlyPrice(value: string): number | null {
+  const normalized = value.trim().replace(",", ".");
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+  const cents = Math.round(Number(normalized) * 100);
+  return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
+}
 export const BLOCK_AFTER_OVERDUE = 2; // bloqueia a partir da 2ª mensalidade atrasada
 export const GRACE_DAYS = 5; // tolerância para cobranças sem data de vencimento
 

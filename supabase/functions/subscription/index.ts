@@ -4,7 +4,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import {
   countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, isInvoiceOverdue,
-  MONTHLY_PRICE_CENTS, PLATFORM_INFINITEPAY_HANDLE, shouldBlock,
+  getMonthlyPriceCents, MONTHLY_PRICE_SETTING, PLATFORM_INFINITEPAY_HANDLE, shouldBlock,
 } from "./rules.ts";
 import { claimPaid, createPixLink, unclaim, webhookUrl } from "../_shared/infinitepay.ts";
 
@@ -83,6 +83,11 @@ Deno.serve(async (req) => {
       }
     }
 
+    const { data: priceSetting, error: priceError } = await admin.from("app_settings")
+      .select("value").eq("key", MONTHLY_PRICE_SETTING).maybeSingle();
+    if (priceError) throw priceError;
+    const monthlyPriceCents = getMonthlyPriceCents(priceSetting?.value);
+
     const { data: row } = await admin.from("platform_subscription").select("*").eq("id", true).maybeSingle();
     let state = row ?? { stripe_customer_id: null, stripe_subscription_id: null, pix_paid_until: null, status: "sem_assinatura", overdue_count: 0, blocked: false, next_due_at: null, checked_at: null };
     let overdueInvoices: { amount: number; due: number | null; url: string | null }[] = [];
@@ -128,7 +133,7 @@ Deno.serve(async (req) => {
         status: state.status,
         overdueCount: state.overdue_count,
         nextDueAt: state.next_due_at,
-        priceCents: MONTHLY_PRICE_CENTS,
+        priceCents: monthlyPriceCents,
         overdueInvoices,
         hasCardSubscription: !!state.stripe_subscription_id,
       });
@@ -144,7 +149,7 @@ Deno.serve(async (req) => {
         const url = await createPixLink(admin, {
           kind: "mensalidade",
           handle: Deno.env.get("PLATFORM_INFINITEPAY_HANDLE") || PLATFORM_INFINITEPAY_HANDLE,
-          items: [{ quantity: 1, price: MONTHLY_PRICE_CENTS, description: "Mensalidade do sistema" }],
+          items: [{ quantity: 1, price: monthlyPriceCents, description: "Mensalidade do sistema" }],
           redirectUrl: `${origin}/assinatura`,
           webhookUrl: webhookUrl("subscription"),
         });
@@ -174,7 +179,7 @@ Deno.serve(async (req) => {
         quantity: 1,
         price_data: {
           currency: "brl",
-          unit_amount: MONTHLY_PRICE_CENTS,
+          unit_amount: monthlyPriceCents,
           recurring: { interval: "month" as const },
           product_data: { name: "Mensalidade do sistema" },
         },
@@ -191,7 +196,7 @@ Deno.serve(async (req) => {
         ...base,
         payment_method_types: ["card", "pix"],
         payment_method_options: {
-          pix: { mandate_options: { amount: MONTHLY_PRICE_CENTS } },
+          pix: { mandate_options: { amount: monthlyPriceCents } },
         },
         // deno-lint-ignore no-explicit-any
       } as any);

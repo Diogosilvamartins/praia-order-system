@@ -1,10 +1,32 @@
 import { describe, it, expect } from "vitest";
-import { countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, MONTHLY_PRICE_CENTS, shouldBlock } from "../../supabase/functions/subscription/rules";
+import { countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, getMonthlyPriceCents, parseMonthlyPrice, MONTHLY_PRICE_CENTS, shouldBlock } from "../../supabase/functions/subscription/rules";
 
 const now = 1_800_000_000;
 const day = 86400;
 
 describe("mensalidade do sistema", () => {
+  it("usa o valor salvo para a mensalidade", () => {
+    expect(getMonthlyPriceCents("19990")).toBe(19990);
+    expect(getMonthlyPriceCents("100")).toBe(100);
+  });
+
+  it("mantém o valor de teste enquanto não há configuração válida", () => {
+    for (const value of [null, undefined, "", "0", "-100", "abc", "100.5"]) {
+      expect(getMonthlyPriceCents(value)).toBe(100);
+    }
+  });
+
+  it("converte reais com vírgula ou ponto para centavos", () => {
+    expect(parseMonthlyPrice("199,90")).toBe(19990);
+    expect(parseMonthlyPrice("1.00")).toBe(100);
+    expect(parseMonthlyPrice(" 10,5 ")).toBe(1050);
+  });
+
+  it("rejeita valores vazios, negativos, zero ou com mais de duas casas", () => {
+    for (const value of ["", "0", "-1", "1,001", "abc", "1.000,00"]) {
+      expect(parseMonthlyPrice(value)).toBeNull();
+    }
+  });
   it("custa R$ 1,00 (valor de teste; o real é R$ 199,90)", () => {
     expect(MONTHLY_PRICE_CENTS).toBe(100);
   });
