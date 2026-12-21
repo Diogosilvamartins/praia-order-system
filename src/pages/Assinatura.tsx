@@ -116,7 +116,7 @@ export default function Assinatura() {
                 {data.status === "sem_assinatura" && (
                   <Button onClick={startCheckout} disabled={subscribe.isPending}>
                     <CreditCard className="h-4 w-4 mr-2" />
-                    {subscribe.isPending ? "Abrindo..." : "Assinar agora"}
+                    {subscribe.isPending ? "Abrindo..." : "Assinar com cartão"}
                   </Button>
                 )}
                 {!data.hasCardSubscription && (
