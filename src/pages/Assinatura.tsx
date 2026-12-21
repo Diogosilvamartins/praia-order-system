@@ -38,9 +38,10 @@ export default function Assinatura() {
         const body = error ? await (error as { context?: Response }).context?.json?.().catch(() => null) : data;
         throw new Error(typeof body?.error === "string" ? body.error : "Não foi possível abrir o pagamento");
       }
-      return data.url as string;
+      return data as { url: string; pixError?: string };
     },
-    onSuccess: (url) => {
+    onSuccess: ({ url, pixError }) => {
+      if (pixError) toast.warning("O Stripe não liberou o Pix para a mensalidade; abrindo só com cartão. Motivo: " + pixError, { duration: 20000 });
       // O Stripe não abre dentro de uma janela embutida (como a pré-visualização): usa a aba aberta no clique.
       if (payTab.current && !payTab.current.closed) payTab.current.location.href = url;
       else window.location.assign(url);

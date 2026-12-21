@@ -113,24 +113,41 @@ Deno.serve(async (req) => {
       success_url: `${origin}/assinatura?ok=1`,
       cancel_url: `${origin}/assinatura`,
     };
-    // Sem payment_method_types: o Stripe mostra todos os meios ativados na conta que aceitam mensalidade.
-    // Se nenhum meio ativado servir para cobrança recorrente em BRL, tenta só com cartão.
+    // 1ª tentativa: cartão + Pix (Pix Automático: o cliente autoriza no banco a cobrança mensal).
+    // Se a conta ainda não tiver o Pix liberado para mensalidade, cai para os meios automáticos e, por fim, só cartão.
     let session;
+    let pixError: string | null = null;
     try {
-      session = await stripe.checkout.sessions.create(base);
+      session = await stripe.checkout.sessions.create({
+        ...base,
+        payment_method_types: ["card", "pix"],
+        payment_method_options: {
+          pix: { mandate_options: { amount: MONTHLY_PRICE_CENTS, amount_type: "maximum", payment_schedule: "monthly" } },
+        },
+        // deno-lint-ignore no-explicit-any
+      } as any);
     } catch (e) {
-      const msg = (e as Error).message ?? "";
-      if (!msg.includes("No valid payment method types")) throw e;
-      console.error("subscription checkout: no automatic payment methods, retrying with card");
+      pixError = (e as Error).message ?? "erro desconhecido";
+      console.error("subscription checkout: pix unavailable:", pixError);
+    }
+    if (!session) {
       try {
-        session = await stripe.checkout.sessions.create({ ...base, payment_method_types: ["card"] });
-      } catch (e2) {
-        console.error("subscription checkout card fallback error:", e2);
-        return json({
-          error: "O Stripe não liberou nenhuma forma de pagamento para mensalidade nesta conta. Detalhe: " + (e2 as Error).message,
-        }, 400);
+        session = await stripe.checkout.sessions.create(base);
+      } catch (e) {
+        const msg = (e as Error).message ?? "";
+        if (!msg.includes("No valid payment method types")) throw e;
+        console.error("subscription checkout: no automatic payment methods, retrying with card");
+        try {
+          session = await stripe.checkout.sessions.create({ ...base, payment_method_types: ["card"] });
+        } catch (e2) {
+          console.error("subscription checkout card fallback error:", e2);
+          return json({
+            error: "O Stripe não liberou nenhuma forma de pagamento para mensalidade nesta conta. Detalhe: " + (e2 as Error).message,
+          }, 400);
+        }
       }
     }
+    if (pixError) return json({ url: session.url, pixError });
     return json({ url: session.url });
   } catch (error) {
     console.error("subscription error:", error);
