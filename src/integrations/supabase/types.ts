@@ -555,6 +555,7 @@ export type Database = {
     }
     Functions: {
       get_payment_session: { Args: { _session_id: string }; Returns: string }
+      get_table_public: { Args: { _id: string }; Returns: Json }
       guest_by_token: {
         Args: { _table_id: string; _token: string }
         Returns: Json
@@ -562,6 +563,15 @@ export type Database = {
       guest_join: {
         Args: { _name: string; _phone: string; _table_id: string }
         Returns: Json
+      }
+      guest_update_table: {
+        Args: {
+          _order_id?: string
+          _status: string
+          _table_id: string
+          _token: string
+        }
+        Returns: boolean
       }
       has_role: {
         Args: {

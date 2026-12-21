@@ -51,7 +51,7 @@ type ItemSplit = {
 type Props = {
   tableId: string;
   tableName: string;
-  guest: { id: string; name: string; phone: string };
+  guest: { id: string; name: string; phone: string; session_token: string };
   tableOrders: OrderWithItems[];
   onRefresh: () => void;
 };
@@ -162,12 +162,13 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
 
     setRequestingBill(true);
     try {
-      const { error } = await supabase
-        .from("tables")
-        .update({ status: "bill_requested" })
-        .eq("id", tableId);
+      const { data: ok, error } = await supabase.rpc("guest_update_table", {
+        _token: guest.session_token,
+        _table_id: tableId,
+        _status: "bill_requested",
+      });
 
-      if (error) throw error;
+      if (error || !ok) throw error ?? new Error("guest_update_table failed");
 
       toast.success("Conta solicitada! Você já pode pagar online.");
       onRefresh();

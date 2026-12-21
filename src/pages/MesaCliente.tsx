@@ -182,19 +182,20 @@ export default function MesaCliente() {
   }, [tableOrders, guest, playReadyBeep]);
 
 
+  // Table info comes from a lookup limited to this table; refreshed periodically
   useEffect(() => {
     if (!tableId) return;
-    supabase
-      .from("tables")
-      .select("name, status")
-      .eq("id", tableId)
-      .single()
-      .then(({ data }) => {
+    const loadTable = () =>
+      supabase.rpc("get_table_public", { _id: tableId }).then(({ data: raw }) => {
+        const data = raw as { name: string; status: string } | null;
         if (data) {
           setTableName(data.name);
           setTableStatus(data.status);
         }
       });
+    loadTable();
+    const interval = setInterval(loadTable, 15000);
+    return () => clearInterval(interval);
   }, [tableId]);
 
   // Check existing session
@@ -262,9 +263,6 @@ export default function MesaCliente() {
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
         checkActiveCall();
-      })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tables", filter: `id=eq.${tableId}` }, (payload: any) => {
-        if (payload.new?.status) setTableStatus(payload.new.status);
       })
       .subscribe();
     return () => {
@@ -370,10 +368,12 @@ export default function MesaCliente() {
 
       // Update table status
       if (tableId) {
-        await supabase
-          .from("tables")
-          .update({ status: "occupied", current_order_id: newOrder.id })
-          .eq("id", tableId);
+        await supabase.rpc("guest_update_table", {
+          _token: guest.session_token,
+          _table_id: tableId,
+          _status: "occupied",
+          _order_id: newOrder.id,
+        });
       }
 
       toast.success(`Pedido #${newOrder.order_number} enviado! 🎉`);
@@ -392,11 +392,8 @@ export default function MesaCliente() {
     setCallingWaiter(true);
     try {
       // Get table's assigned waiter
-      const { data: tableData } = await supabase
-        .from("tables")
-        .select("assigned_waiter_id")
-        .eq("id", tableId)
-        .single();
+      const { data: rawTable } = await supabase.rpc("get_table_public", { _id: tableId });
+      const tableData = rawTable as { assigned_waiter_id: string | null } | null;
 
       const { data, error } = await supabase
         .from("waiter_calls")

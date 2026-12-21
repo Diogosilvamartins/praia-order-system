@@ -8,6 +8,13 @@
       "when": 1797881517215,
       "tag": "0000_tighten_public_access",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797881700924,
+      "tag": "0001_restrict_tables_read",
+      "breakpoints": true
     }
   ]
 }
