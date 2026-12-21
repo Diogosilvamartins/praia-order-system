@@ -5,8 +5,8 @@ const now = 1_800_000_000;
 const day = 86400;
 
 describe("mensalidade do sistema", () => {
-  it("custa R$ 199,90", () => {
-    expect(MONTHLY_PRICE_CENTS).toBe(19990);
+  it("custa R$ 1,00 (valor de teste; o real é R$ 199,90)", () => {
+    expect(MONTHLY_PRICE_CENTS).toBe(100);
   });
 
   it("não bloqueia com uma mensalidade atrasada", () => {

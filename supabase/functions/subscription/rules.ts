@@ -1,6 +1,6 @@
 // Regras da mensalidade do sistema (sem dependências, para poder ser testado).
 
-export const MONTHLY_PRICE_CENTS = 19990; // R$ 199,90
+export const MONTHLY_PRICE_CENTS = 100; // R$ 1,00 — valor de TESTE; o preço real é 19990 (R$ 199,90)
 export const BLOCK_AFTER_OVERDUE = 2; // bloqueia a partir da 2ª mensalidade atrasada
 export const GRACE_DAYS = 5; // tolerância para cobranças sem data de vencimento
 
