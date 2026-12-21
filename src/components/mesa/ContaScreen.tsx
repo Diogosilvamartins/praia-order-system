@@ -185,7 +185,7 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
       return;
     }
 
-    const popup = window.open("", "_blank", "noopener,noreferrer");
+    const popup = window.open("", "_blank");
     setCheckoutLoading(true);
 
     try {

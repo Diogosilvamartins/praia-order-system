@@ -1,3 +1,4 @@
+import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMenuItems } from "@/hooks/use-menu-items";
@@ -603,6 +604,7 @@ export default function MenuPublico() {
                       <button
                         onClick={async () => {
                           if (cart.length === 0) return;
+                          const payTab = openPayTab(true);
                           setPayingOnline(true);
                           try {
                             const { data, error } = await supabase.functions.invoke("create-checkout", {
@@ -624,11 +626,12 @@ export default function MenuPublico() {
                             });
                             if (error) throw error;
                             if (data?.url) {
-                              window.open(data.url, "_blank");
+                              goToPay(payTab, data.url);
                             } else {
                               throw new Error("URL de pagamento não recebida");
                             }
                           } catch (err: any) {
+                            closePayTab(payTab);
                             console.error("Checkout error:", err);
                             toast.error("Erro ao iniciar pagamento online");
                           } finally {

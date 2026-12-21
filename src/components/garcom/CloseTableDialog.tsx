@@ -1,3 +1,4 @@
+import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,7 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
       return;
     }
 
+    const payTab = openPayTab();
     setStripeLoading(true);
     try {
       const items = order.order_items.map((item) => ({
@@ -48,11 +50,12 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
 
       if (error) throw error;
       if (data?.url) {
-        window.location.assign(data.url);
+        goToPay(payTab, data.url);
       } else {
         throw new Error("URL de checkout não retornada");
       }
     } catch (err: any) {
+      closePayTab(payTab);
       console.error("Stripe checkout error:", err);
       toast.error("Erro ao abrir pagamento online");
     } finally {
