@@ -56,6 +56,23 @@ serve(async (req) => {
       const metadata = session.metadata || {};
       const itemsJson = metadata.items_json;
 
+      // Venda do caixa: o pedido já existe, só marca como pago online.
+      if (metadata.order_id) {
+        const { data: paidOrder, error: payError } = await supabaseAdmin
+          .from("orders").update({ payment_method: "online" }).eq("id", metadata.order_id)
+          .select("id, order_number").maybeSingle();
+        if (payError) throw payError;
+        if (paidOrder) {
+          await supabaseAdmin.from("app_settings").insert({
+            key: `stripe_session_${session.id}`,
+            value: JSON.stringify({ order_id: paidOrder.id, order_number: paidOrder.order_number }),
+          });
+        }
+        return new Response(JSON.stringify({ received: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       if (!itemsJson) {
         console.error("No items_json in metadata");
         return new Response(JSON.stringify({ received: true }), {

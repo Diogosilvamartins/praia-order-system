@@ -14,7 +14,7 @@ serve(async (req) => {
   }
 
   try {
-    const { items, customerName, customerPhone, tableName, orderType, deliveryAddress, deliveryNeighborhood, deliveryReference } = await req.json();
+    const { items, customerName, customerPhone, tableName, orderType, deliveryAddress, deliveryNeighborhood, deliveryReference, orderId } = await req.json();
 
     if (!items || items.length === 0) {
       throw new Error("Carrinho vazio");
@@ -55,6 +55,9 @@ serve(async (req) => {
         unit_price: i.price,
       }))),
     };
+
+    // Pedido já gravado (venda do caixa): o aviso do pagamento só marca como pago, sem criar outro.
+    if (typeof orderId === "string" && /^[0-9a-f-]{36}$/i.test(orderId)) metadata.order_id = orderId;
 
     if (orderType === "delivery") {
       metadata.delivery_address = deliveryAddress || "";

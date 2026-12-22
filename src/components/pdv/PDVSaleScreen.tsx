@@ -11,6 +11,9 @@ import { toast } from "sonner";
 import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, ChefHat, Armchair } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { printReceipt, printKitchenOrder } from "./printReceipt";
+import { supabase } from "@/integrations/supabase/client";
+import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
+import { startPix } from "@/lib/pix";
 
 type CartItem = {
   menuItem: DbMenuItem;
@@ -125,6 +128,10 @@ export function PDVSaleScreen() {
       return;
     }
 
+    // Pix e cartão abrem a página de pagamento; a aba precisa ser aberta no próprio clique.
+    const online = paymentMethod !== "dinheiro";
+    const payTab = online ? openPayTab(true) : null;
+
     setProcessing(true);
     try {
       const newOrder = await addOrder.mutateAsync({
@@ -189,7 +196,26 @@ export function PDVSaleScreen() {
         });
       }
 
-      if (paymentMethod === "dinheiro" && change > 0) {
+      if (paymentMethod === "pix") {
+        const opened = await startPix("infinitepay", { action: "checkout", kind: "mesa", orderIds: [newOrder.id] }, true, payTab);
+        if (opened) toast.success("Venda registrada! Pix aberto em outra aba.");
+      } else if (online) {
+        const { data, error } = await supabase.functions.invoke("create-checkout", {
+          body: {
+            orderId: newOrder.id,
+            tableName: tableName.trim(),
+            orderType: "mesa",
+            items: cart.map((c) => ({ id: c.menuItem.id, name: c.menuItem.name, price: c.menuItem.price, quantity: c.quantity })),
+          },
+        });
+        if (error || !data?.url) {
+          closePayTab(payTab);
+          toast.error("Venda registrada, mas não foi possível abrir o pagamento com cartão", { duration: 15000 });
+        } else {
+          goToPay(payTab, data.url);
+          toast.success("Venda registrada! Pagamento com cartão aberto em outra aba.");
+        }
+      } else if (change > 0) {
         toast.success(`Venda finalizada! Troco: R$ ${change.toFixed(2)}`);
       } else {
         toast.success("Venda finalizada!");
@@ -199,6 +225,7 @@ export function PDVSaleScreen() {
       setTableName("");
       setAmountPaid("");
     } catch {
+      closePayTab(payTab);
       toast.error("Erro ao finalizar venda");
     } finally {
       setProcessing(false);

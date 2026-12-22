@@ -3,8 +3,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { openPayTab, goToPay, closePayTab } from "./pay-tab";
 
 /** Abre a página de Pix do InfinitePay. Devolve true quando abriu. */
-export async function startPix(fn: "infinitepay" | "subscription", body: Record<string, unknown>, alwaysNewTab = false) {
-  const tab = openPayTab(alwaysNewTab);
+export async function startPix(
+  fn: "infinitepay" | "subscription",
+  body: Record<string, unknown>,
+  alwaysNewTab = false,
+  openedTab?: Window | null, // aba já aberta no clique, quando há outras etapas antes do Pix
+) {
+  const tab = openedTab === undefined ? openPayTab(alwaysNewTab) : openedTab;
   try {
     const { data, error } = await supabase.functions.invoke(fn, { body });
     if (error || !data?.url) {
