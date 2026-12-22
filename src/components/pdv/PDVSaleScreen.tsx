@@ -13,7 +13,9 @@ import { cn } from "@/lib/utils";
 import { printReceipt, printKitchenOrder } from "./printReceipt";
 import { supabase } from "@/integrations/supabase/client";
 import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
-import { startPix } from "@/lib/pix";
+import { QRCodeSVG } from "qrcode.react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { buildPixPayload, normalizePixKey } from "@/lib/pix-qr";
 
 type CartItem = {
   menuItem: DbMenuItem;
@@ -56,6 +58,7 @@ export function PDVSaleScreen() {
   const [paymentMethod, setPaymentMethod] = useState("dinheiro");
   const [amountPaid, setAmountPaid] = useState("");
   const [processing, setProcessing] = useState(false);
+  const [pixCode, setPixCode] = useState<string | null>(null);
 
   const availableItems = useMemo(
     () => menuItems.filter((i) => i.available),
@@ -128,8 +131,22 @@ export function PDVSaleScreen() {
       return;
     }
 
-    // Pix e cartão abrem a página de pagamento; a aba precisa ser aberta no próprio clique.
-    const online = paymentMethod !== "dinheiro";
+    // Pix: mostra o QR Code e só registra a venda depois que o caixa confirma o recebimento.
+    if (paymentMethod === "pix") {
+      const key = normalizePixKey(getSetting("pix_key"));
+      if (!key) {
+        toast.error("Cadastre a chave Pix do caixa em Configurações para mostrar o QR Code");
+        return;
+      }
+      setPixCode(buildPixPayload({ key, amount: cartTotal, name: getSetting("store_name") }));
+      return;
+    }
+    await finalizeSale();
+  };
+
+  const finalizeSale = async () => {
+    // Cartão abre a página de pagamento; a aba precisa ser aberta no próprio clique.
+    const online = paymentMethod === "credito" || paymentMethod === "debito";
     const payTab = online ? openPayTab(true) : null;
 
     setProcessing(true);
@@ -196,10 +213,7 @@ export function PDVSaleScreen() {
         });
       }
 
-      if (paymentMethod === "pix") {
-        const opened = await startPix("infinitepay", { action: "checkout", kind: "mesa", orderIds: [newOrder.id] }, true, payTab);
-        if (opened) toast.success("Venda registrada! Pix aberto em outra aba.");
-      } else if (online) {
+      if (online) {
         const { data, error } = await supabase.functions.invoke("create-checkout", {
           body: {
             orderId: newOrder.id,
@@ -224,6 +238,7 @@ export function PDVSaleScreen() {
       setCart([]);
       setTableName("");
       setAmountPaid("");
+      setPixCode(null);
     } catch {
       closePayTab(payTab);
       toast.error("Erro ao finalizar venda");
@@ -464,6 +479,43 @@ export function PDVSaleScreen() {
           </div>
         )}
       </div>
+
+      <Dialog open={!!pixCode} onOpenChange={(open) => { if (!open && !processing) setPixCode(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Pagamento com Pix</DialogTitle>
+            <DialogDescription>
+              O cliente aponta a câmera do celular para o QR Code. Confira o recebimento antes de confirmar.
+            </DialogDescription>
+          </DialogHeader>
+          {pixCode && (
+            <div className="flex flex-col items-center gap-3">
+              <div className="rounded-xl bg-white p-3">
+                <QRCodeSVG value={pixCode} size={220} />
+              </div>
+              <p className="text-2xl font-bold text-foreground">R$ {cartTotal.toFixed(2)}</p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={async () => {
+                  await navigator.clipboard.writeText(pixCode);
+                  toast.success("Código Pix copiado!");
+                }}
+              >
+                Copiar código Pix
+              </Button>
+            </div>
+          )}
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button variant="outline" onClick={() => setPixCode(null)} disabled={processing}>
+              Cancelar
+            </Button>
+            <Button onClick={finalizeSale} disabled={processing}>
+              {processing ? "Registrando..." : "Recebi o Pix"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
