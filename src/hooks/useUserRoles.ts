@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 
-// owner = dono do sistema (desenvolvedor); admin = dono do restaurante
+// owner = desenvolvedor; admin = dono do restaurante
 export type AppRole = "owner" | "admin" | "caixa" | "garcom";
 
 export function useUserRoles() {

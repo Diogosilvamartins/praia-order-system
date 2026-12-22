@@ -5,7 +5,7 @@ describe("acesso por perfil", () => {
   it("administrador abre qualquer tela", () => {
     for (const p of ["/", "/usuarios", "/configuracoes", "/pdv", "/garcom"]) expect(canAccessRoute(["admin"], p)).toBe(true);
   });
-  it("dono do sistema abre qualquer tela", () => {
+  it("desenvolvedor abre qualquer tela", () => {
     for (const p of ["/", "/usuarios", "/configuracoes", "/assinatura"]) expect(canAccessRoute(["owner"], p)).toBe(true);
     expect(getDefaultRoute(["owner"])).toBe("/");
   });

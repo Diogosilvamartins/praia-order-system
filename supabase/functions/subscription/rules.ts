@@ -53,7 +53,7 @@ export function deriveStatus(
 // ---- Mensalidade paga por Pix (InfinitePay) ----
 // O Pix não é cobrado sozinho: cada pagamento vale um mês, e o sistema guarda até quando está pago.
 
-/** Conta InfinitePay do dono do sistema, que recebe a mensalidade (InfiniteTag sem o $). */
+/** Conta InfinitePay do desenvolvedor, que recebe a mensalidade (InfiniteTag sem o $). */
 export const PLATFORM_INFINITEPAY_HANDLE = "diogo-silva-gdd";
 
 const addMonths = (sec: number, n: number) => {

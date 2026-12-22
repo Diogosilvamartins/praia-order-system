@@ -31,11 +31,11 @@ serve(async (req) => {
       .eq("user_id", caller.id)
       .in("role", ["admin", "owner"]);
     const callerIsOwner = (callerRoles ?? []).some((r) => r.role === "owner");
-    // O dono do sistema fica fora do alcance do administrador do restaurante
+    // O desenvolvedor fica fora do alcance do administrador do restaurante
     const assertNotOwner = async (userId: string) => {
       if (callerIsOwner) return;
       const { data } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "owner");
-      if (data && data.length > 0) throw new Error("Apenas o dono do sistema pode alterar este usuário");
+      if (data && data.length > 0) throw new Error("Apenas o desenvolvedor pode alterar este usuário");
     };
     if (!callerRoles || callerRoles.length === 0) {
       throw new Error("Apenas administradores podem criar usuários");

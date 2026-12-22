@@ -140,7 +140,7 @@ export default function Configuracoes() {
             </div>
             <div>
               <h2 className="font-semibold text-foreground">Mensalidade do sistema</h2>
-              <p className="text-sm text-muted-foreground">Só o dono do sistema vê este campo</p>
+              <p className="text-sm text-muted-foreground">Só o desenvolvedor vê este campo</p>
             </div>
           </div>
           <div>
