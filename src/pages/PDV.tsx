@@ -4,6 +4,7 @@ import { useUserRoles } from "@/hooks/useUserRoles";
 import { Shield, Monitor } from "lucide-react";
 import { CashSessionControl } from "@/components/pdv/CashSessionControl";
 import { PDVSaleScreen } from "@/components/pdv/PDVSaleScreen";
+import { TableReceivables } from "@/components/pdv/TableReceivables";
 import { useCashSession } from "@/hooks/use-cash-session";
 
 export default function PDV() {
@@ -49,6 +50,7 @@ export default function PDV() {
           </div>
         </div>
 
+        <TableReceivables />
         <CashSessionControl />
         {activeSession && <PDVSaleScreen />}
       </motion.div>
