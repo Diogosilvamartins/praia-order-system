@@ -3,7 +3,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
-import { claimPaid, cleanHandle, createPixLink, unclaim, webhookUrl } from "../_shared/infinitepay.ts";
+import { claimPaid, cleanHandle, createPixLinkWithNsu, unclaim, webhookUrl } from "../_shared/infinitepay.ts";
 
 const Confirm = z.object({
   action: z.literal("confirm"),
@@ -13,7 +13,8 @@ const Confirm = z.object({
 });
 const Pedido = z.object({
   action: z.literal("checkout"),
-  kind: z.literal("pedido"),
+  // "pdv": venda do caixa; o pedido é gravado pela tela do caixa quando o Pix é confirmado.
+  kind: z.enum(["pedido", "pdv"]),
   items: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).min(1).max(100),
   tableName: z.string().max(100).optional(),
   orderType: z.enum(["mesa", "delivery", "retirada", "balcao"]).catch("mesa"),
@@ -36,6 +37,7 @@ async function settle(admin: any, row: any) {
     if (error) throw error;
     return null;
   }
+  if (row.kind === "pdv") return null;
   const items = row.payload.items as { menu_item_id: string; quantity: number; unit_price: number }[];
   const total = items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
   const { data: order, error } = await admin.from("orders")
@@ -120,12 +122,12 @@ Deno.serve(async (req) => {
     }
     if (!items.length) return json({ error: "Não há itens para cobrar" }, 400);
 
-    const url = await createPixLink(admin, {
+    const link = await createPixLinkWithNsu(admin, {
       kind: body.kind, handle, items, payload,
       redirectUrl: `${origin}/pagamento-sucesso`,
       webhookUrl: webhookUrl("infinitepay"),
     });
-    return json({ url });
+    return json(link);
   } catch (error) {
     console.error("infinitepay error:", error);
     return json({ error: (error as Error).message }, 400);

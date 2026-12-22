@@ -7,9 +7,14 @@ export const cleanHandle = (h: string | null | undefined) => (h ?? "").trim().re
 
 export interface PixItem { quantity: number; price: number; description: string }
 
-export async function createPixLink(admin: any, opts: {
+interface PixLinkOpts {
   kind: string; handle: string; items: PixItem[]; payload?: unknown; redirectUrl: string; webhookUrl: string;
-}): Promise<string> {
+}
+
+export const createPixLink = async (admin: any, opts: PixLinkOpts) => (await createPixLinkWithNsu(admin, opts)).url;
+
+/** Igual a createPixLink, devolvendo também o order_nsu para acompanhar o pagamento. */
+export async function createPixLinkWithNsu(admin: any, opts: PixLinkOpts): Promise<{ url: string; order_nsu: string }> {
   const amount = opts.items.reduce((s, i) => s + i.price * i.quantity, 0);
   if (amount <= 0) throw new Error("Valor inválido para o Pix");
   const { data: row, error } = await admin.from("infinitepay_payments")
@@ -39,7 +44,7 @@ export async function createPixLink(admin: any, opts: {
     }
     throw new Error("O InfinitePay recusou o Pix: " + (body?.message ?? body?.error ?? text.slice(0, 200)));
   }
-  return url;
+  return { url, order_nsu: row.order_nsu };
 }
 
 /** Confere no InfinitePay se o link foi pago e marca como pago uma única vez. `fresh` = acabou de ser marcado. */

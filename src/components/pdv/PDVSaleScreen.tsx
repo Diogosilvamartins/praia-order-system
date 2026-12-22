@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders } from "@/hooks/use-orders";
 import { useCashSession } from "@/hooks/use-cash-session";
@@ -8,14 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, ChefHat, Armchair } from "lucide-react";
+import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, ChefHat, Armchair, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { printReceipt, printKitchenOrder } from "./printReceipt";
 import { supabase } from "@/integrations/supabase/client";
 import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
 import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { buildPixPayload, normalizePixKey } from "@/lib/pix-qr";
 
 type CartItem = {
   menuItem: DbMenuItem;
@@ -58,7 +57,9 @@ export function PDVSaleScreen() {
   const [paymentMethod, setPaymentMethod] = useState("dinheiro");
   const [amountPaid, setAmountPaid] = useState("");
   const [processing, setProcessing] = useState(false);
-  const [pixCode, setPixCode] = useState<string | null>(null);
+  // Pix pelo InfinitePay: link de pagamento em QR Code, acompanhado até ser pago.
+  const [pix, setPix] = useState<{ url: string; nsu: string } | null>(null);
+  const pixDone = useRef(false);
 
   const availableItems = useMemo(
     () => menuItems.filter((i) => i.available),
@@ -131,14 +132,29 @@ export function PDVSaleScreen() {
       return;
     }
 
-    // Pix: mostra o QR Code e só registra a venda depois que o caixa confirma o recebimento.
+    // Pix: gera a cobrança no InfinitePay e só registra a venda quando ele confirma o pagamento.
     if (paymentMethod === "pix") {
-      const key = normalizePixKey(getSetting("pix_key"));
-      if (!key) {
-        toast.error("Cadastre a chave Pix do caixa em Configurações para mostrar o QR Code");
-        return;
+      setProcessing(true);
+      try {
+        const { data, error } = await supabase.functions.invoke("infinitepay", {
+          body: {
+            action: "checkout",
+            kind: "pdv",
+            tableName: tableName.trim(),
+            items: cart.map((c) => ({ id: c.menuItem.id, quantity: c.quantity })),
+          },
+        });
+        if (error || !data?.url || !data?.order_nsu) {
+          const b = error ? await (error as { context?: Response }).context?.json?.().catch(() => null) : data;
+          throw new Error(typeof b?.error === "string" ? b.error : "Não foi possível gerar o Pix");
+        }
+        pixDone.current = false;
+        setPix({ url: data.url, nsu: data.order_nsu });
+      } catch (e) {
+        toast.error((e as Error).message, { duration: 15000 });
+      } finally {
+        setProcessing(false);
       }
-      setPixCode(buildPixPayload({ key, amount: cartTotal, name: getSetting("store_name") }));
       return;
     }
     await finalizeSale();
@@ -238,7 +254,7 @@ export function PDVSaleScreen() {
       setCart([]);
       setTableName("");
       setAmountPaid("");
-      setPixCode(null);
+      setPix(null);
     } catch {
       closePayTab(payTab);
       toast.error("Erro ao finalizar venda");
@@ -246,6 +262,25 @@ export function PDVSaleScreen() {
       setProcessing(false);
     }
   };
+
+  // Confere o pagamento no InfinitePay a cada 3 segundos; pago, fecha a tela e registra a venda.
+  const finalizeRef = useRef(finalizeSale);
+  finalizeRef.current = finalizeSale;
+  useEffect(() => {
+    if (!pix) return;
+    const timer = setInterval(async () => {
+      if (pixDone.current) return;
+      const { data } = await supabase.functions.invoke("infinitepay", {
+        body: { action: "confirm", order_nsu: pix.nsu },
+      });
+      if (data?.paid && !pixDone.current) {
+        pixDone.current = true;
+        toast.success("Pix recebido!");
+        await finalizeRef.current();
+      }
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [pix]);
 
   if (!activeSession) return null;
 
@@ -480,38 +515,39 @@ export function PDVSaleScreen() {
         )}
       </div>
 
-      <Dialog open={!!pixCode} onOpenChange={(open) => { if (!open && !processing) setPixCode(null); }}>
+      <Dialog open={!!pix} onOpenChange={(open) => { if (!open && !processing) setPix(null); }}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Pagamento com Pix</DialogTitle>
             <DialogDescription>
-              O cliente aponta a câmera do celular para o QR Code. Confira o recebimento antes de confirmar.
+              O cliente aponta a câmera do celular para o QR Code e paga pelo InfinitePay. Esta tela fecha sozinha quando o pagamento for confirmado.
             </DialogDescription>
           </DialogHeader>
-          {pixCode && (
+          {pix && (
             <div className="flex flex-col items-center gap-3">
               <div className="rounded-xl bg-white p-3">
-                <QRCodeSVG value={pixCode} size={220} />
+                <QRCodeSVG value={pix.url} size={220} />
               </div>
               <p className="text-2xl font-bold text-foreground">R$ {cartTotal.toFixed(2)}</p>
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {processing ? "Pix recebido, registrando a venda..." : "Aguardando o pagamento..."}
+              </p>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={async () => {
-                  await navigator.clipboard.writeText(pixCode);
-                  toast.success("Código Pix copiado!");
+                  await navigator.clipboard.writeText(pix.url);
+                  toast.success("Link do Pix copiado!");
                 }}
               >
-                Copiar código Pix
+                Copiar link do Pix
               </Button>
             </div>
           )}
-          <DialogFooter className="gap-2 sm:gap-2">
-            <Button variant="outline" onClick={() => setPixCode(null)} disabled={processing}>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPix(null)} disabled={processing}>
               Cancelar
-            </Button>
-            <Button onClick={finalizeSale} disabled={processing}>
-              {processing ? "Registrando..." : "Recebi o Pix"}
             </Button>
           </DialogFooter>
         </DialogContent>

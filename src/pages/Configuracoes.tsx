@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Save, MessageCircle, Truck, Store, QrCode, Copy, Check, Bell, CreditCard } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { normalizePixKey } from "@/lib/pix-qr";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { getMonthlyPriceCents, MONTHLY_PRICE_SETTING, parseMonthlyPrice } from "../../supabase/functions/subscription/rules";
@@ -30,9 +29,6 @@ export default function Configuracoes() {
   const [pixTag, setPixTag] = useState("");
   const savedPixTag = getSetting("infinitepay_handle");
   useEffect(() => { if (savedPixTag) setPixTag(savedPixTag); }, [savedPixTag]);
-  const [pixKey, setPixKey] = useState("");
-  const savedPixKey = getSetting("pix_key");
-  useEffect(() => { if (savedPixKey) setPixKey(savedPixKey); }, [savedPixKey]);
 
   const garcomUrl = `${window.location.origin}/garcom`;
 
@@ -360,53 +356,6 @@ export default function Configuracoes() {
           </Button>
         </div>
 
-        {/* Pix do caixa (QR Code) */}
-        <div className="glass rounded-xl p-6 max-w-lg space-y-4">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-lg bg-primary/10">
-              <QrCode className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <h2 className="font-semibold text-foreground">Pix do caixa</h2>
-              <p className="text-sm text-muted-foreground">Chave que recebe o Pix pelo QR Code mostrado no PDV</p>
-            </div>
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="pix-key" className="text-sm font-medium text-foreground">Chave Pix</label>
-            <input
-              id="pix-key"
-              type="text"
-              value={pixKey}
-              onChange={(e) => setPixKey(e.target.value)}
-              placeholder="CPF, CNPJ, e-mail, +55 celular ou chave aleatória"
-              maxLength={80}
-              className="w-full bg-secondary border border-border rounded-xl px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
-            />
-            <p className="text-xs text-muted-foreground">
-              Se a chave for celular, escreva com +55 na frente (ex.: +5511999887766). Deixe vazio para desligar o QR Code no caixa.
-            </p>
-          </div>
-          <Button
-            onClick={async () => {
-              const key = normalizePixKey(pixKey);
-              if (pixKey.trim() && !key) {
-                toast.error("Chave Pix inválida. Use CPF, CNPJ, e-mail, celular com +55 ou chave aleatória.");
-                return;
-              }
-              try {
-                await updateSetting.mutateAsync({ key: "pix_key", value: key });
-                setPixKey(key);
-                toast.success("Chave Pix salva!");
-              } catch {
-                toast.error("Erro ao salvar a chave Pix");
-              }
-            }}
-            disabled={updateSetting.isPending || isLoading}
-            className="gap-2"
-          >
-            <Save className="h-4 w-4" /> Salvar chave Pix
-          </Button>
-        </div>
 
         {/* Pix (InfinitePay) */}
         <div className="glass rounded-xl p-6 max-w-lg space-y-4">
