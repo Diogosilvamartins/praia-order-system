@@ -43,6 +43,13 @@
       "when": 1797897605862,
       "tag": "0005_owner_only_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797958146049,
+      "tag": "0006_multi_tenant_foundation",
+      "breakpoints": true
     }
   ]
 }

@@ -39,6 +39,31 @@ export type Database = {
         }
         Relationships: []
       }
+      asaas_webhook_events: {
+        Row: {
+          event_id: string
+          event_type: string
+          id: string
+          payload: Json | null
+          processed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          event_type: string
+          id?: string
+          payload?: Json | null
+          processed_at?: string | null
+        }
+        Update: {
+          event_id?: string
+          event_type?: string
+          id?: string
+          payload?: Json | null
+          processed_at?: string | null
+        }
+        Relationships: []
+      }
       cash_movements: {
         Row: {
           amount: number
@@ -49,6 +74,7 @@ export type Database = {
           order_id: string | null
           payment_method: string
           session_id: string
+          tenant_id: string
           type: string
         }
         ComputedFields: never
@@ -61,6 +87,7 @@ export type Database = {
           order_id?: string | null
           payment_method?: string
           session_id: string
+          tenant_id?: string
           type: string
         }
         Update: {
@@ -72,6 +99,7 @@ export type Database = {
           order_id?: string | null
           payment_method?: string
           session_id?: string
+          tenant_id?: string
           type?: string
         }
         Relationships: [
@@ -89,6 +117,13 @@ export type Database = {
             referencedRelation: "cash_sessions"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "cash_movements_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
         ]
       }
       cash_sessions: {
@@ -103,6 +138,7 @@ export type Database = {
           opened_by: string
           opening_amount: number
           status: string
+          tenant_id: string
         }
         ComputedFields: never
         Insert: {
@@ -116,6 +152,7 @@ export type Database = {
           opened_by: string
           opening_amount?: number
           status?: string
+          tenant_id?: string
         }
         Update: {
           closed_at?: string | null
@@ -128,8 +165,17 @@ export type Database = {
           opened_by?: string
           opening_amount?: number
           status?: string
+          tenant_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cash_sessions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       infinitepay_payments: {
         Row: {
@@ -144,6 +190,7 @@ export type Database = {
           payload: NonNullable<Json>
           slug: string | null
           status: string
+          tenant_id: string
           transaction_nsu: string | null
         }
         ComputedFields: never
@@ -159,6 +206,7 @@ export type Database = {
           payload?: NonNullable<Json>
           slug?: string | null
           status?: string
+          tenant_id?: string
           transaction_nsu?: string | null
         }
         Update: {
@@ -173,9 +221,18 @@ export type Database = {
           payload?: NonNullable<Json>
           slug?: string | null
           status?: string
+          tenant_id?: string
           transaction_nsu?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "infinitepay_payments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ingredients: {
         Row: {
@@ -186,6 +243,7 @@ export type Database = {
           min_stock: number
           name: string
           stock_quantity: number
+          tenant_id: string
           unit: string
           updated_at: string
         }
@@ -198,6 +256,7 @@ export type Database = {
           min_stock?: number
           name: string
           stock_quantity?: number
+          tenant_id?: string
           unit?: string
           updated_at?: string
         }
@@ -209,10 +268,19 @@ export type Database = {
           min_stock?: number
           name?: string
           stock_quantity?: number
+          tenant_id?: string
           unit?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "ingredients_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       menu_items: {
         Row: {
@@ -225,6 +293,7 @@ export type Database = {
           name: string
           preparation_area: string
           price: number
+          tenant_id: string
           updated_at: string
         }
         ComputedFields: never
@@ -238,6 +307,7 @@ export type Database = {
           name: string
           preparation_area?: string
           price: number
+          tenant_id?: string
           updated_at?: string
         }
         Update: {
@@ -250,9 +320,18 @@ export type Database = {
           name?: string
           preparation_area?: string
           price?: number
+          tenant_id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "menu_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       order_item_splits: {
         Row: {
@@ -260,6 +339,7 @@ export type Database = {
           guest_id: string
           id: string
           order_item_id: string
+          tenant_id: string
         }
         ComputedFields: never
         Insert: {
@@ -267,12 +347,14 @@ export type Database = {
           guest_id: string
           id?: string
           order_item_id: string
+          tenant_id?: string
         }
         Update: {
           created_at?: string
           guest_id?: string
           id?: string
           order_item_id?: string
+          tenant_id?: string
         }
         Relationships: [
           {
@@ -289,6 +371,13 @@ export type Database = {
             referencedRelation: "order_items"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "order_item_splits_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
         ]
       }
       order_items: {
@@ -299,6 +388,7 @@ export type Database = {
           notes: string | null
           order_id: string
           quantity: number
+          tenant_id: string
           unit_price: number
         }
         ComputedFields: never
@@ -309,6 +399,7 @@ export type Database = {
           notes?: string | null
           order_id: string
           quantity?: number
+          tenant_id?: string
           unit_price: number
         }
         Update: {
@@ -318,6 +409,7 @@ export type Database = {
           notes?: string | null
           order_id?: string
           quantity?: number
+          tenant_id?: string
           unit_price?: number
         }
         Relationships: [
@@ -342,6 +434,13 @@ export type Database = {
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "order_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
         ]
       }
       orders: {
@@ -352,6 +451,7 @@ export type Database = {
           payment_method: string | null
           status: Database["public"]["Enums"]["order_status"]
           table_name: string
+          tenant_id: string
           total: number
           updated_at: string
         }
@@ -363,6 +463,7 @@ export type Database = {
           payment_method?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           table_name: string
+          tenant_id?: string
           total?: number
           updated_at?: string
         }
@@ -373,10 +474,80 @@ export type Database = {
           payment_method?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           table_name?: string
+          tenant_id?: string
           total?: number
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "orders_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          asaas_payment_id: string | null
+          billing_type: string
+          created_at: string
+          id: string
+          net_value: number | null
+          order_id: string | null
+          payment_status: string
+          pix_copy_paste: string | null
+          pix_qr_code: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          asaas_payment_id?: string | null
+          billing_type: string
+          created_at?: string
+          id?: string
+          net_value?: number | null
+          order_id?: string | null
+          payment_status?: string
+          pix_copy_paste?: string | null
+          pix_qr_code?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          asaas_payment_id?: string | null
+          billing_type?: string
+          created_at?: string
+          id?: string
+          net_value?: number | null
+          order_id?: string | null
+          payment_status?: string
+          pix_copy_paste?: string | null
+          pix_qr_code?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       platform_subscription: {
         Row: {
@@ -447,6 +618,7 @@ export type Database = {
           ingredient_id: string
           menu_item_id: string
           quantity_used: number
+          tenant_id: string
         }
         ComputedFields: never
         Insert: {
@@ -455,6 +627,7 @@ export type Database = {
           ingredient_id: string
           menu_item_id: string
           quantity_used?: number
+          tenant_id?: string
         }
         Update: {
           created_at?: string
@@ -462,6 +635,7 @@ export type Database = {
           ingredient_id?: string
           menu_item_id?: string
           quantity_used?: number
+          tenant_id?: string
         }
         Relationships: [
           {
@@ -478,6 +652,13 @@ export type Database = {
             referencedRelation: "menu_items"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "recipe_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
         ]
       }
       table_guests: {
@@ -488,6 +669,7 @@ export type Database = {
           phone: string
           session_token: string
           table_id: string
+          tenant_id: string
         }
         ComputedFields: never
         Insert: {
@@ -497,6 +679,7 @@ export type Database = {
           phone?: string
           session_token?: string
           table_id: string
+          tenant_id?: string
         }
         Update: {
           created_at?: string
@@ -505,6 +688,7 @@ export type Database = {
           phone?: string
           session_token?: string
           table_id?: string
+          tenant_id?: string
         }
         Relationships: [
           {
@@ -512,6 +696,13 @@ export type Database = {
             columns: ["table_id"]
             isOneToOne: false
             referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "table_guests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -527,6 +718,7 @@ export type Database = {
           position_x: number
           position_y: number
           status: string
+          tenant_id: string
           updated_at: string
         }
         ComputedFields: never
@@ -540,6 +732,7 @@ export type Database = {
           position_x?: number
           position_y?: number
           status?: string
+          tenant_id?: string
           updated_at?: string
         }
         Update: {
@@ -552,6 +745,7 @@ export type Database = {
           position_x?: number
           position_y?: number
           status?: string
+          tenant_id?: string
           updated_at?: string
         }
         Relationships: [
@@ -562,7 +756,94 @@ export type Database = {
             referencedRelation: "orders"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "tables_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      tenant_members: {
+        Row: {
+          created_at: string
+          id: string
+          tenant_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          tenant_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          tenant_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_members_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenants: {
+        Row: {
+          asaas_account_id: string | null
+          asaas_customer_id: string | null
+          asaas_subscription_id: string | null
+          asaas_wallet_id: string | null
+          created_at: string
+          id: string
+          name: string
+          plan_tier: string | null
+          subscription_status: string
+          trial_ends_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          asaas_account_id?: string | null
+          asaas_customer_id?: string | null
+          asaas_subscription_id?: string | null
+          asaas_wallet_id?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          plan_tier?: string | null
+          subscription_status?: string
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          asaas_account_id?: string | null
+          asaas_customer_id?: string | null
+          asaas_subscription_id?: string | null
+          asaas_wallet_id?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          plan_tier?: string | null
+          subscription_status?: string
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       user_roles: {
         Row: {
@@ -594,6 +875,7 @@ export type Database = {
           status: string
           table_id: string
           table_name: string
+          tenant_id: string
         }
         ComputedFields: never
         Insert: {
@@ -606,6 +888,7 @@ export type Database = {
           status?: string
           table_id: string
           table_name: string
+          tenant_id?: string
         }
         Update: {
           assigned_waiter_id?: string | null
@@ -617,6 +900,7 @@ export type Database = {
           status?: string
           table_id?: string
           table_name?: string
+          tenant_id?: string
         }
         Relationships: [
           {
@@ -631,6 +915,13 @@ export type Database = {
             columns: ["table_id"]
             isOneToOne: false
             referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "waiter_calls_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -667,6 +958,7 @@ export type Database = {
         Returns: boolean
       }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      user_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
     }
     Enums: {
       app_role: "admin" | "caixa" | "garcom" | "owner"

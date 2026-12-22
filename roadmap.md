@@ -10,4 +10,14 @@
 - [x] Campo de valor da mensalidade em Configurações, aplicado a novos pagamentos Pix e cartão.
 
 - [x] Perfil "Desenvolvedor" nesta cópia: só ele altera o valor da mensalidade; administrador não cria nem remove o desenvolvedor.
-- [ ] Painel central do desenvolvedor (projeto separado): lista de clientes, pagamentos, bloquear/liberar. Aguarda o novo projeto.
+- [ ] Painel do desenvolvedor dentro deste sistema: lista de estabelecimentos, pagamentos, bloquear/liberar.
+
+## Sistema único (multi-tenant)
+- [x] Banco: estabelecimentos, membros, `tenant_id` nos dados do negócio, isolamento para quem está logado, tabelas de pagamentos e avisos do Asaas.
+- [ ] Telas e funções gravarem o estabelecimento explicitamente (hoje tudo cai no primeiro estabelecimento).
+- [ ] Acesso do cliente (QR code, cardápio público) separado por estabelecimento.
+- [ ] Configurações, perfis e papéis por estabelecimento (`app_settings`, `user_roles`).
+- [ ] Cadastro de novo estabelecimento e do seu administrador.
+- [ ] Assinatura por estabelecimento (hoje é uma só, em `platform_subscription`).
+- [ ] Integração Asaas — aguarda a resposta sobre quais pagamentos ela substitui e a conexão da conta.
+
