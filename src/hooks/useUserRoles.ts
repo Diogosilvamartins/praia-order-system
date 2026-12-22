@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 
-export type AppRole = "admin" | "caixa" | "garcom";
+// owner = dono do sistema (desenvolvedor); admin = dono do restaurante
+export type AppRole = "owner" | "admin" | "caixa" | "garcom";
 
 export function useUserRoles() {
   const { user } = useAuth();
@@ -21,7 +22,8 @@ export function useUserRoles() {
   });
 
   const hasRole = (role: AppRole) => roles.includes(role);
-  const isAdmin = hasRole("admin");
+  const isOwner = hasRole("owner");
+  const isAdmin = isOwner || hasRole("admin");
 
-  return { roles, isLoading, hasRole, isAdmin };
+  return { roles, isLoading, hasRole, isAdmin, isOwner };
 }

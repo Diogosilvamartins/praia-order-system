@@ -29,7 +29,14 @@ serve(async (req) => {
       .from("user_roles")
       .select("role")
       .eq("user_id", caller.id)
-      .eq("role", "admin");
+      .in("role", ["admin", "owner"]);
+    const callerIsOwner = (callerRoles ?? []).some((r) => r.role === "owner");
+    // O dono do sistema fica fora do alcance do administrador do restaurante
+    const assertNotOwner = async (userId: string) => {
+      if (callerIsOwner) return;
+      const { data } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "owner");
+      if (data && data.length > 0) throw new Error("Apenas o dono do sistema pode alterar este usuário");
+    };
     if (!callerRoles || callerRoles.length === 0) {
       throw new Error("Apenas administradores podem criar usuários");
     }
@@ -39,6 +46,7 @@ serve(async (req) => {
     if (action === "create") {
       const { email, password, full_name, role } = payload;
       if (!email || !password || !full_name) throw new Error("Campos obrigatórios faltando");
+      if (role && !["admin", "caixa", "garcom"].includes(role)) throw new Error("Perfil inválido");
 
       const { data: newUser, error: createErr } = await supabaseAdmin.auth.admin.createUser({
         email,
@@ -60,6 +68,7 @@ serve(async (req) => {
     if (action === "update") {
       const { user_id, full_name } = payload;
       if (!user_id) throw new Error("user_id obrigatório");
+      await assertNotOwner(user_id);
 
       if (full_name !== undefined) {
         await supabaseAdmin.from("profiles").update({ full_name }).eq("id", user_id);
@@ -77,6 +86,7 @@ serve(async (req) => {
       const { user_id } = payload;
       if (!user_id) throw new Error("user_id obrigatório");
       if (user_id === caller.id) throw new Error("Não é possível excluir a si mesmo");
+      await assertNotOwner(user_id);
 
       const { error: delErr } = await supabaseAdmin.auth.admin.deleteUser(user_id);
       if (delErr) throw delErr;

@@ -7,10 +7,12 @@ import { toast } from "sonner";
 import { Save, MessageCircle, Truck, Store, QrCode, Copy, Check, Bell, CreditCard } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUserRoles } from "@/hooks/useUserRoles";
 import { getMonthlyPriceCents, MONTHLY_PRICE_SETTING, parseMonthlyPrice } from "../../supabase/functions/subscription/rules";
 
 export default function Configuracoes() {
   const { getSetting, updateSetting, isLoading } = useAppSettings();
+  const { isOwner } = useUserRoles();
   const queryClient = useQueryClient();
   const [monthlyPrice, setMonthlyPrice] = useState("");
   const savedMonthlyPrice = getSetting(MONTHLY_PRICE_SETTING);
@@ -130,6 +132,7 @@ export default function Configuracoes() {
           <p className="text-muted-foreground mt-1">Ajustes gerais do sistema ⚙️</p>
         </div>
 
+        {isOwner && (
         <div className="glass rounded-xl p-6 max-w-lg space-y-5">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-lg bg-primary/10">
@@ -137,7 +140,7 @@ export default function Configuracoes() {
             </div>
             <div>
               <h2 className="font-semibold text-foreground">Mensalidade do sistema</h2>
-              <p className="text-sm text-muted-foreground">Valor para novos pagamentos da assinatura</p>
+              <p className="text-sm text-muted-foreground">Só o dono do sistema vê este campo</p>
             </div>
           </div>
           <div>
@@ -160,6 +163,7 @@ export default function Configuracoes() {
             <Save className="h-4 w-4" /> Salvar mensalidade
           </Button>
         </div>
+        )}
 
         {/* QR Code Garçom */}
         <div className="glass rounded-xl p-6 max-w-lg space-y-5">

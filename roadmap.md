@@ -8,3 +8,6 @@
 - [ ] Voltar a mensalidade para R$ 199,90 depois do teste — aguarda o usuário terminar o teste; agora pode alterar em Configurações.
 
 - [x] Campo de valor da mensalidade em Configurações, aplicado a novos pagamentos Pix e cartão.
+
+- [x] Perfil "Dono do sistema" nesta cópia: só ele altera o valor da mensalidade; administrador não cria nem remove o dono.
+- [ ] Painel central do dono do sistema (projeto separado): lista de clientes, pagamentos, bloquear/liberar. Aguarda o novo projeto.

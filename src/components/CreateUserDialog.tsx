@@ -23,6 +23,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { AppRole } from "@/hooks/useUserRoles";
 
 const roleLabels: Record<AppRole, string> = {
+  owner: "🛠️ Dono do sistema",
   admin: "👑 Administrador",
   caixa: "💰 Caixa",
   garcom: "🍽️ Garçom",

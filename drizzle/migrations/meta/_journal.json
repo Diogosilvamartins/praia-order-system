@@ -29,6 +29,20 @@
       "when": 1797893675997,
       "tag": "0003_infinitepay_pix",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797897573686,
+      "tag": "0004_add_owner_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797897605862,
+      "tag": "0005_owner_only_rules",
+      "breakpoints": true
     }
   ]
 }

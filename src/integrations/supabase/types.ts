@@ -669,7 +669,7 @@ export type Database = {
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
-      app_role: "admin" | "caixa" | "garcom"
+      app_role: "admin" | "caixa" | "garcom" | "owner"
       menu_category:
         | "bebidas"
         | "drinks"
@@ -809,7 +809,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "caixa", "garcom"],
+      app_role: ["admin", "caixa", "garcom", "owner"],
       menu_category: [
         "bebidas",
         "drinks",

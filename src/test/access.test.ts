@@ -5,6 +5,10 @@ describe("acesso por perfil", () => {
   it("administrador abre qualquer tela", () => {
     for (const p of ["/", "/usuarios", "/configuracoes", "/pdv", "/garcom"]) expect(canAccessRoute(["admin"], p)).toBe(true);
   });
+  it("dono do sistema abre qualquer tela", () => {
+    for (const p of ["/", "/usuarios", "/configuracoes", "/assinatura"]) expect(canAccessRoute(["owner"], p)).toBe(true);
+    expect(getDefaultRoute(["owner"])).toBe("/");
+  });
   it("garçom abre só o módulo dele e os pedidos", () => {
     expect(canAccessRoute(["garcom"], "/garcom")).toBe(true);
     expect(canAccessRoute(["garcom"], "/pedidos")).toBe(true);

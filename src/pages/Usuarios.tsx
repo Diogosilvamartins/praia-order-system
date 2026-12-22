@@ -27,6 +27,7 @@ type UserWithRoles = {
 };
 
 const roleLabels: Record<AppRole, { label: string; emoji: string; color: string }> = {
+  owner: { label: "Dono do sistema", emoji: "🛠️", color: "bg-secondary text-secondary-foreground" },
   admin: { label: "Administrador", emoji: "👑", color: "bg-destructive/10 text-destructive" },
   caixa: { label: "Caixa", emoji: "💰", color: "bg-primary/10 text-primary" },
   garcom: { label: "Garçom", emoji: "🍽️", color: "bg-accent/10 text-accent" },
@@ -34,7 +35,7 @@ const roleLabels: Record<AppRole, { label: string; emoji: string; color: string 
 
 export default function Usuarios() {
   const { user } = useAuth();
-  const { isAdmin, isLoading: rolesLoading } = useUserRoles();
+  const { isAdmin, isOwner, isLoading: rolesLoading } = useUserRoles();
   const queryClient = useQueryClient();
   const [addRoleUserId, setAddRoleUserId] = useState<string | null>(null);
   const [selectedRole, setSelectedRole] = useState<AppRole>("garcom");
@@ -149,12 +150,15 @@ export default function Usuarios() {
                           )}
                         >
                           {roleLabels[role].emoji} {roleLabels[role].label}
-                          <button
-                            onClick={() => removeRole.mutate({ userId: u.id, role })}
-                            className="ml-1 hover:text-destructive transition"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
+                          {role !== "owner" && (isOwner || !u.roles.includes("owner")) && (
+                            <button
+                              onClick={() => removeRole.mutate({ userId: u.id, role })}
+                              className="ml-1 hover:text-destructive transition"
+                              aria-label={`Remover papel ${roleLabels[role].label}`}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          )}
                         </span>
                       ))}
                     </div>
@@ -207,7 +211,7 @@ export default function Usuarios() {
                         >
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
-                        {u.id !== user?.id && (
+                        {u.id !== user?.id && (isOwner || !u.roles.includes("owner")) && (
                           <Button
                             size="icon"
                             variant="ghost"

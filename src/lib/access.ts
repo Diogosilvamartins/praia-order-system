@@ -1,12 +1,13 @@
 // Which screens each staff profile may open. The customer has no login: they use the public table/menu screens.
 export const roleRoutes: Record<string, string[]> = {
+  owner: ["*"],
   admin: ["*"],
   caixa: ["/pdv"],
   garcom: ["/garcom", "/pedidos"],
 };
 
 export function getDefaultRoute(roles: string[]): string {
-  if (roles.includes("admin")) return "/";
+  if (roles.includes("owner") || roles.includes("admin")) return "/";
   if (roles.includes("garcom")) return "/garcom";
   if (roles.includes("caixa")) return "/pdv";
   return "/";
