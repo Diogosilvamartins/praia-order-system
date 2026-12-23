@@ -11,6 +11,7 @@ export interface Plan {
   has_ai: boolean;
   has_instagram: boolean;
   has_stock: boolean;
+  has_fiscal: boolean;
   ai_monthly_limit: number;
 }
 
@@ -20,7 +21,7 @@ export function usePlans() {
     staleTime: 5 * 60 * 1000,
     queryFn: async () => {
       const { data, error } = await supabase.from("plans")
-        .select("id, name, description, price_cents, has_ai, has_instagram, has_stock, ai_monthly_limit")
+        .select("id, name, description, price_cents, has_ai, has_instagram, has_stock, has_fiscal, ai_monthly_limit")
         .order("sort_order");
       if (error) throw error;
       return data as Plan[];

@@ -3,9 +3,10 @@ import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useIngredients, Ingredient } from "@/hooks/use-ingredients";
 import { cn } from "@/lib/utils";
-import { Search, Plus, Pencil, Trash2, Check, AlertTriangle, Package, PackagePlus } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, Check, AlertTriangle, Package, PackagePlus, FileUp } from "lucide-react";
 import { FeatureGate } from "@/components/FeatureGate";
 import { StockEntryDialog } from "@/components/StockEntryDialog";
+import { PurchaseImportDialog } from "@/components/PurchaseImportDialog";
 import { isLowStock } from "@/lib/stock";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -54,6 +55,7 @@ function EstoqueContent() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"todos" | "baixo" | "vencido">("todos");
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Ingredient | null>(null);
   const [form, setForm] = useState<FormData>(emptyForm);
   const [deleteTarget, setDeleteTarget] = useState<Ingredient | null>(null);
@@ -140,9 +142,15 @@ function EstoqueContent() {
             <h1 className="text-3xl font-display font-bold text-foreground">Estoque</h1>
             <p className="text-muted-foreground mt-1">Insumos, custos e validade 📦 A baixa é automática quando o pedido entra em preparo.</p>
           </div>
-          <Button onClick={openCreate} className="gap-2">
-            <Plus className="h-4 w-4" /> Novo Ingrediente
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setImportOpen(true)} className="gap-2">
+              <FileUp className="h-4 w-4" /> Importar Compra (XML / Cupom Fiscal)
+            </Button>
+            <Button onClick={openCreate} className="gap-2">
+              <Plus className="h-4 w-4" /> Novo Ingrediente
+            </Button>
+          </div>
+          <PurchaseImportDialog open={importOpen} onClose={() => setImportOpen(false)} ingredients={ingredients} />
         </div>
 
         {/* Alert cards */}

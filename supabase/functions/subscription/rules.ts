@@ -4,7 +4,7 @@
 // Os planos (preço, recursos e limite de IA) ficam na tabela `plans`; aqui só as regras.
 export const PLAN_IDS = ["essencial", "profissional", "completo"] as const;
 export type PlanId = typeof PLAN_IDS[number];
-export type PlanFeature = "ai" | "instagram" | "stock";
+export type PlanFeature = "ai" | "instagram" | "stock" | "fiscal";
 
 /** No período grátis (sem plano escolhido) o estabelecimento usa o plano completo. */
 export const TRIAL_PLAN: PlanId = "completo";
@@ -12,11 +12,11 @@ export const TRIAL_PLAN: PlanId = "completo";
 export const isPlanId = (v: unknown): v is PlanId => PLAN_IDS.includes(v as PlanId);
 export const effectivePlanId = (tier: string | null | undefined): PlanId => (isPlanId(tier) ? tier : TRIAL_PLAN);
 
-export interface PlanLike { has_ai: boolean; has_instagram: boolean; has_stock: boolean; ai_monthly_limit: number }
+export interface PlanLike { has_ai: boolean; has_instagram: boolean; has_stock: boolean; has_fiscal: boolean; ai_monthly_limit: number }
 
 export function planAllows(plan: PlanLike | null | undefined, feature: PlanFeature): boolean {
   if (!plan) return false;
-  return feature === "ai" ? plan.has_ai : feature === "instagram" ? plan.has_instagram : plan.has_stock;
+  return plan[`has_${feature}`] === true;
 }
 
 /** Usos de IA que ainda restam no mês. */

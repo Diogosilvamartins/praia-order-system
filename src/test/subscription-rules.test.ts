@@ -74,9 +74,9 @@ describe("período grátis do estabelecimento novo", () => {
 });
 
 describe("planos e recursos", () => {
-  const essencial = { has_ai: false, has_instagram: false, has_stock: false, ai_monthly_limit: 0 };
-  const profissional = { has_ai: true, has_instagram: true, has_stock: false, ai_monthly_limit: 30 };
-  const completo = { has_ai: true, has_instagram: true, has_stock: true, ai_monthly_limit: 150 };
+  const essencial = { has_ai: false, has_instagram: false, has_stock: false, has_fiscal: false, ai_monthly_limit: 0 };
+  const profissional = { has_ai: true, has_instagram: true, has_stock: false, has_fiscal: true, ai_monthly_limit: 30 };
+  const completo = { has_ai: true, has_instagram: true, has_stock: true, has_fiscal: true, ai_monthly_limit: 150 };
 
   it("Essencial não tem IA, Instagram nem Estoque/CMV", () => {
     for (const f of ["ai", "instagram", "stock"] as const) expect(planAllows(essencial, f)).toBe(false);
@@ -86,6 +86,8 @@ describe("planos e recursos", () => {
     expect(planAllows(profissional, "ai")).toBe(true);
     expect(planAllows(profissional, "instagram")).toBe(true);
     expect(planAllows(profissional, "stock")).toBe(false);
+    expect(planAllows(profissional, "fiscal")).toBe(true);
+    expect(planAllows(essencial, "fiscal")).toBe(false);
   });
 
   it("Completo tem tudo", () => {

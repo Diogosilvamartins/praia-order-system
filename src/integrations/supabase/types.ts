@@ -781,6 +781,7 @@ export type Database = {
           created_at: string
           description: string
           has_ai: boolean
+          has_fiscal: boolean
           has_instagram: boolean
           has_stock: boolean
           id: string
@@ -795,6 +796,7 @@ export type Database = {
           created_at?: string
           description?: string
           has_ai?: boolean
+          has_fiscal?: boolean
           has_instagram?: boolean
           has_stock?: boolean
           id: string
@@ -808,6 +810,7 @@ export type Database = {
           created_at?: string
           description?: string
           has_ai?: boolean
+          has_fiscal?: boolean
           has_instagram?: boolean
           has_stock?: boolean
           id?: string
@@ -1198,6 +1201,54 @@ export type Database = {
           },
         ]
       }
+      tenant_certificates: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_path: string
+          password_encrypted: string
+          subject_name: string | null
+          tenant_id: string
+          updated_at: string
+          uploaded_by: string | null
+          valid_from: string | null
+          valid_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_path: string
+          password_encrypted: string
+          subject_name?: string | null
+          tenant_id: string
+          updated_at?: string
+          uploaded_by?: string | null
+          valid_from?: string | null
+          valid_until: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_path?: string
+          password_encrypted?: string
+          subject_name?: string | null
+          tenant_id?: string
+          updated_at?: string
+          uploaded_by?: string | null
+          valid_from?: string | null
+          valid_until?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_certificates_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_members: {
         Row: {
           created_at: string
@@ -1563,6 +1614,7 @@ export type Database = {
       }
       feature_tenant_ids: { Args: { _feature: string }; Returns: string[] }
       get_ai_usage: { Args: { _tenant_id: string }; Returns: Json }
+      get_certificate_status: { Args: { _tenant_id: string }; Returns: Json }
       get_order_public: { Args: { _id: string }; Returns: Json }
       get_payment_session: { Args: { _session_id: string }; Returns: string }
       get_profitability_report: {
@@ -1621,6 +1673,10 @@ export type Database = {
       hours_open_at: {
         Args: { _hours: Json; _local: string }
         Returns: boolean
+      }
+      import_stock_purchase: {
+        Args: { _items: Json; _tenant_id: string }
+        Returns: Json
       }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       owner_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }

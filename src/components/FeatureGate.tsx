@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Calculator, Instagram, Sparkles, type LucideIcon } from "lucide-react";
+import { Calculator, FileKey, Instagram, Sparkles, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AppLayout } from "@/components/AppLayout";
 import { usePlan } from "@/hooks/use-plan";
@@ -25,6 +25,12 @@ const info: Record<PlanFeature, { icon: LucideIcon; title: string; benefit: stri
     title: "Ficha Técnica, CMV e Estoque",
     benefit: "Saiba quanto custa cada produto, receba o preço sugerido, tenha baixa automática de estoque e veja o lucro real de cada venda.",
     plan: "Beach Club (Completo)",
+  },
+  fiscal: {
+    icon: FileKey,
+    title: "Certificado Digital A1",
+    benefit: "Guarde com segurança o certificado digital do estabelecimento, pronto para a emissão de NF-e e NFC-e.",
+    plan: "Profissional",
   },
 };
 

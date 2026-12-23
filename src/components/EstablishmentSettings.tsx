@@ -14,6 +14,7 @@ import { useTenant } from "@/hooks/useTenant";
 import { ImageField } from "@/components/TenantImageField";
 import { InstagramSettings } from "@/components/InstagramSettings";
 import { FeatureGate } from "@/components/FeatureGate";
+import { CertificateSection } from "@/components/CertificateSection";
 
 const DAYS = [
   ["mon", "Segunda"], ["tue", "Terça"], ["wed", "Quarta"], ["thu", "Quinta"],
@@ -243,6 +244,7 @@ export function EstablishmentSettings() {
             <Input id="tenant-reference" value={form.address_reference} maxLength={200} placeholder="Ex.: em frente ao posto 3" onChange={(e) => set("address_reference", e.target.value)} />
           </div>
           <SaveButton onClick={saveContact} />
+          <CertificateSection />
         </TabsContent>
 
         <TabsContent value="operation" className="space-y-4 pt-2">

@@ -29,8 +29,10 @@ const planFeatures = (p: Plan) => [
   { label: p.has_ai ? `IA no Cardápio (${p.ai_monthly_limit} usos por mês)` : "IA no Cardápio", on: p.has_ai },
   { label: "Divulgação no Instagram (Meta Muse e publicação direta)", on: p.has_instagram },
   { label: "Eventos e promoções no cardápio", on: p.has_instagram },
+  { label: "Certificado Digital A1 (NF-e / NFC-e)", on: p.has_fiscal },
   { label: "Ficha Técnica e cálculo de CMV", on: p.has_stock },
   { label: "Estoque automático", on: p.has_stock },
+  { label: "Entrada de compras por XML ou foto do cupom", on: p.has_stock },
   { label: "Relatório de Lucratividade", on: p.has_stock },
 ];
 
