@@ -1,3 +1,5 @@
+import { escapeHtml } from "@/lib/html";
+
 type ReceiptData = {
   orderNumber: number;
   tableName: string;
@@ -68,7 +70,7 @@ export function printReceipt(data: ReceiptData) {
     const subtotal = item.unitPrice * item.quantity;
     itemsHtml += `
       <tr>
-        <td style="text-align:left;">${item.quantity}x ${item.name}</td>
+        <td style="text-align:left;">${Number(item.quantity)}x ${escapeHtml(item.name)}</td>
         <td style="text-align:right;">R$ ${subtotal.toFixed(2)}</td>
       </tr>`;
   });
@@ -78,20 +80,20 @@ export function printReceipt(data: ReceiptData) {
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Cupom #${data.orderNumber}</title>
+  <title>Cupom #${escapeHtml(data.orderNumber)}</title>
   <style>${baseStyles()}</style>
 </head>
 <body>
-  <div class="center bold" style="font-size:16px;margin-bottom:2px;">${storeName}</div>
-  ${data.storeDocument ? `<div class="center" style="font-size:10px;margin-bottom:2px;">${documentLabel}: ${formatDocument(data.storeDocument)}</div>` : ""}
+  <div class="center bold" style="font-size:16px;margin-bottom:2px;">${escapeHtml(storeName)}</div>
+  ${data.storeDocument ? `<div class="center" style="font-size:10px;margin-bottom:2px;">${documentLabel}: ${escapeHtml(formatDocument(data.storeDocument))}</div>` : ""}
   <div class="center" style="font-size:10px;margin-bottom:8px;">Cupom não fiscal</div>
   <div class="divider"></div>
 
   <div style="display:flex;justify-content:space-between;">
-    <span><strong>Pedido:</strong> #${data.orderNumber}</span>
+    <span><strong>Pedido:</strong> #${escapeHtml(data.orderNumber)}</span>
     <span>${dateStr} ${timeStr}</span>
   </div>
-  <div><strong>Mesa:</strong> ${data.tableName}</div>
+  <div><strong>Mesa:</strong> ${escapeHtml(data.tableName)}</div>
   <div class="divider"></div>
 
   <table>
@@ -113,7 +115,7 @@ export function printReceipt(data: ReceiptData) {
   </table>
   <div class="dotted"></div>
 
-  <div><strong>Pagamento:</strong> ${paymentLabels[data.paymentMethod] || data.paymentMethod}</div>
+  <div><strong>Pagamento:</strong> ${escapeHtml(paymentLabels[data.paymentMethod] || data.paymentMethod)}</div>
   ${data.amountPaid != null && data.paymentMethod === "dinheiro" ? `
     <div>Recebido: R$ ${data.amountPaid.toFixed(2)}</div>
     <div class="bold">Troco: R$ ${(data.change || 0).toFixed(2)}</div>
@@ -122,7 +124,7 @@ export function printReceipt(data: ReceiptData) {
   <div class="footer">
     <div class="divider"></div>
     <p>Obrigado pela preferência! 🌴</p>
-    <p>${storeName}</p>
+    <p>${escapeHtml(storeName)}</p>
   </div>
 
   <script>window.onload = () => { window.print(); window.onafterprint = () => window.close(); }</script>
@@ -142,8 +144,8 @@ export function printKitchenOrder(data: Pick<ReceiptData, "orderNumber" | "table
     itemsHtml += `
       <tr>
         <td style="text-align:left;font-size:14px;padding:4px 0;">
-          <strong>${item.quantity}x</strong> ${item.name}
-          ${item.notes ? `<div style="font-size:12px;color:#555;margin-top:2px;padding-left:20px;">⚠ ${item.notes}</div>` : ""}
+          <strong>${Number(item.quantity)}x</strong> ${escapeHtml(item.name)}
+          ${item.notes ? `<div style="font-size:12px;color:#555;margin-top:2px;padding-left:20px;">⚠ ${escapeHtml(item.notes)}</div>` : ""}
         </td>
       </tr>`;
   });
@@ -153,7 +155,7 @@ export function printKitchenOrder(data: Pick<ReceiptData, "orderNumber" | "table
 <html>
 <head>
   <meta charset="utf-8">
-  <title>Comanda #${data.orderNumber}</title>
+  <title>Comanda #${escapeHtml(data.orderNumber)}</title>
   <style>
     ${baseStyles()}
     .kitchen-header {
@@ -174,10 +176,10 @@ export function printKitchenOrder(data: Pick<ReceiptData, "orderNumber" | "table
   <div class="kitchen-header">🍳 COZINHA</div>
 
   <div style="display:flex;justify-content:space-between;" class="kitchen-meta">
-    <span>Pedido #${data.orderNumber}</span>
+    <span>Pedido #${escapeHtml(data.orderNumber)}</span>
     <span>${timeStr}</span>
   </div>
-  <div class="kitchen-meta" style="margin-bottom:4px;">Mesa: ${data.tableName}</div>
+  <div class="kitchen-meta" style="margin-bottom:4px;">Mesa: ${escapeHtml(data.tableName)}</div>
   <div style="font-size:10px;color:#666;">${dateStr}</div>
   <div class="divider"></div>
 

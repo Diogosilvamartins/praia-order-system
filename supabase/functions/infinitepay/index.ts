@@ -122,7 +122,9 @@ Deno.serve(async (req) => {
       payload = { orderIds: body.orderIds };
     } else {
       const ids = [...new Set(body.items.map((i) => i.id))];
-      const { data: menu, error } = await admin.from("menu_items").select("id, name, price, available").in("id", ids);
+      const { data: menu, error } = await admin.from("menu_items").select("id, name, price, available").in("id", ids)
+        // Só itens do próprio estabelecimento entram na cobrança e no pedido
+        .eq("tenant_id", tenantId ?? "00000000-0000-0000-0000-000000000000");
       if (error) throw error;
       const byId = new Map((menu ?? []).map((m: any) => [m.id, m]));
       if (body.items.some((i) => !byId.get(i.id)?.available)) return json({ error: "Um dos itens não está mais disponível" }, 400);
