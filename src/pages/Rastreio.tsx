@@ -45,20 +45,27 @@ export default function Rastreio() {
 
   const fetchOrder = async () => {
     if (!orderId) return;
-    const { data, error } = await supabase
-      .from("orders")
-      .select("*, order_items(id, quantity, unit_price, menu_items(name))")
-      .eq("id", orderId)
-      .maybeSingle();
+    const { data, error } = await supabase.rpc("get_order_public", { _id: orderId });
 
     if (!error && data) {
-      setOrder(data as unknown as Order);
+      const next = data as unknown as Order;
+      setOrder((prev) => {
+        if (prev && prev.status !== next.status) {
+          const step = statusSteps.find((s) => s.key === next.status);
+          if (step) toast({ title: `🔔 ${step.label}`, description: step.sublabel });
+          setStatusChanged(true);
+          setTimeout(() => setStatusChanged(false), 2000);
+        }
+        return next;
+      });
     }
     setLoading(false);
   };
 
   useEffect(() => {
     fetchOrder();
+    // O andamento é conferido a cada 10 segundos
+    const poll = setInterval(fetchOrder, 10000);
 
     const channel = supabase
       .channel(`order-track-${orderId}`)
@@ -89,7 +96,7 @@ export default function Rastreio() {
       })
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
+    return () => { clearInterval(poll); supabase.removeChannel(channel); };
   }, [orderId]);
 
   if (loading) {

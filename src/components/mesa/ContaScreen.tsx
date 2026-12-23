@@ -53,13 +53,14 @@ type ItemSplit = {
 
 type Props = {
   tableId: string;
+  qrToken: string | null;
   tableName: string;
   guest: { id: string; name: string; phone: string; session_token: string };
   tableOrders: OrderWithItems[];
   onRefresh: () => void;
 };
 
-export default function ContaScreen({ tableId, tableName, guest, tableOrders, onRefresh }: Props) {
+export default function ContaScreen({ tableId, qrToken, tableName, guest, tableOrders, onRefresh }: Props) {
   const [tableGuests, setTableGuests] = useState<Guest[]>([]);
   const [splits, setSplits] = useState<ItemSplit[]>([]);
   const [splitItemId, setSplitItemId] = useState<string | null>(null);
@@ -79,27 +80,18 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
 
   // Load all splits
   const loadSplits = useCallback(async () => {
-    const allItemIds = tableOrders.flatMap((o) => o.order_items.map((i) => i.id));
-    if (allItemIds.length === 0) { setSplits([]); return; }
-    const { data } = await supabase
-      .from("order_item_splits")
-      .select("order_item_id, guest_id")
-      .in("order_item_id", allItemIds);
-    if (data) setSplits(data);
-  }, [tableOrders]);
+    if (!qrToken) return;
+    const { data } = await supabase.rpc("get_qr_splits", { _qr_token: qrToken });
+    if (data) setSplits(data as unknown as ItemSplit[]);
+  }, [qrToken, tableOrders]);
 
   useEffect(() => { loadGuests(); }, [loadGuests]);
   useEffect(() => { loadSplits(); }, [loadSplits]);
 
-  // Realtime for splits
+  // Atualiza a divisão feita pelos outros clientes da mesa
   useEffect(() => {
-    const channel = supabase
-      .channel("splits-realtime")
-      .on("postgres_changes", { event: "*", schema: "public", table: "order_item_splits" }, () => {
-        loadSplits();
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    const interval = setInterval(loadSplits, 10000);
+    return () => clearInterval(interval);
   }, [loadSplits]);
 
   // All items from all orders (non-cancelled)
@@ -239,45 +231,15 @@ export default function ContaScreen({ tableId, tableName, guest, tableOrders, on
   // Handle split toggle
   const handleToggleSplit = async (itemId: string, targetGuestId: string) => {
     setSavingSplit(true);
-    const currentSplits = getSplitsForItem(itemId);
-    const isAlreadySplit = currentSplits.some((s) => s.guest_id === targetGuestId);
 
     try {
-      if (isAlreadySplit) {
-        // Remove this guest from the split
-        await supabase
-          .from("order_item_splits")
-          .delete()
-          .eq("order_item_id", itemId)
-          .eq("guest_id", targetGuestId);
-
-        // If only 1 person left, remove all splits (item goes back to original owner)
-        const remaining = currentSplits.filter((s) => s.guest_id !== targetGuestId);
-        if (remaining.length <= 1) {
-          await supabase
-            .from("order_item_splits")
-            .delete()
-            .eq("order_item_id", itemId);
-        }
-      } else {
-        // Add this guest to the split
-        // If no splits exist yet, also add the original owner
-        if (currentSplits.length === 0) {
-          const item = allItems.find((i) => i.id === itemId);
-          if (item?.guest_id) {
-            await supabase
-              .from("order_item_splits")
-              .upsert([
-                { order_item_id: itemId, guest_id: item.guest_id },
-                { order_item_id: itemId, guest_id: targetGuestId },
-              ], { onConflict: "order_item_id,guest_id" });
-          }
-        } else {
-          await supabase
-            .from("order_item_splits")
-            .insert({ order_item_id: itemId, guest_id: targetGuestId });
-        }
-      }
+      const { data: ok, error } = await supabase.rpc("guest_toggle_split", {
+        _token: guest.session_token,
+        _table_id: tableId,
+        _order_item_id: itemId,
+        _guest_id: targetGuestId,
+      });
+      if (error || !ok) throw error ?? new Error("guest_toggle_split failed");
       await loadSplits();
     } catch {
       toast.error("Erro ao dividir item");

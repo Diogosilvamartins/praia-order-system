@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { useTenant } from "@/hooks/useTenant";
+import { createRequestIdTracker, orderSignature } from "@/lib/request-id";
 import { supabase } from "@/integrations/supabase/client";
 import ContaScreen from "@/components/mesa/ContaScreen";
 import { useMenuItems } from "@/hooks/use-menu-items";
@@ -69,7 +70,11 @@ type Screen = "identify" | "menu" | "pedidos" | "orders";
 const SESSION_KEY = "beachserve_guest_token";
 
 export default function MesaCliente() {
-  const { tableId } = useParams<{ tableId: string }>();
+  // O QR Code traz o código da mesa (os antigos traziam o id); o id real vem da consulta
+  const { tableId: tableKey } = useParams<{ tableId: string }>();
+  const [tableId, setTableId] = useState<string | undefined>();
+  const [qrToken, setQrToken] = useState<string | null>(null);
+  const requestIds = useRef(createRequestIdTracker());
   const { menuItems, categoryLabels } = useMenuItems();
 
   const [screen, setScreen] = useState<Screen>("identify");
@@ -179,11 +184,13 @@ export default function MesaCliente() {
 
   // Table info comes from a lookup limited to this table; refreshed periodically
   useEffect(() => {
-    if (!tableId) return;
+    if (!tableKey) return;
     const loadTable = () =>
-      supabase.rpc("get_table_public", { _id: tableId }).then(({ data: raw }) => {
-        const data = raw as { name: string; status: string; tenant_id?: string } | null;
+      supabase.rpc("get_table_public", { _id: tableKey }).then(({ data: raw }) => {
+        const data = raw as { id: string; qr_token: string; name: string; status: string; tenant_id?: string } | null;
         if (data) {
+          setTableId(data.id);
+          setQrToken(data.qr_token);
           setTableTenantId(data.tenant_id ?? null);
           setTableName(data.name);
           setTableStatus(data.status);
@@ -192,7 +199,7 @@ export default function MesaCliente() {
     loadTable();
     const interval = setInterval(loadTable, 15000);
     return () => clearInterval(interval);
-  }, [tableId]);
+  }, [tableKey]);
 
   // Check existing session
   useEffect(() => {
@@ -216,18 +223,16 @@ export default function MesaCliente() {
 
   // Load table orders
   const loadOrders = useCallback(async () => {
-    if (!tableName) return;
-    const { data } = await supabase
-      .from("orders")
-      .select("*, order_items(*, menu_items(name))")
-      .eq("table_name", tableName)
-      .in("status", ["novo", "preparando", "pronto", "entregue"])
-      .order("created_at", { ascending: false });
-    if (data) setTableOrders(data as OrderWithItems[]);
-  }, [tableName]);
+    if (!qrToken) return;
+    // Só os pedidos desta mesa, pela consulta controlada do QR Code
+    const { data } = await supabase.rpc("get_qr_orders", { _qr_token: qrToken });
+    if (data) setTableOrders(data as unknown as OrderWithItems[]);
+  }, [qrToken]);
 
   useEffect(() => {
     loadOrders();
+    const interval = setInterval(loadOrders, 10000);
+    return () => clearInterval(interval);
   }, [loadOrders]);
 
   // Check for active waiter call
@@ -251,12 +256,6 @@ export default function MesaCliente() {
     if (!tableName || !tableId) return;
     const channel = supabase
       .channel("mesa-cliente-orders")
-      .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => {
-        loadOrders();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "order_items" }, () => {
-        loadOrders();
-      })
       .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
         checkActiveCall();
       })
@@ -341,36 +340,20 @@ export default function MesaCliente() {
   };
 
   const handleSendOrder = async () => {
-    if (cart.length === 0 || !guest || !tableName) return;
+    if (cart.length === 0 || !guest || !tableName || !qrToken) return;
     setSending(true);
     try {
-      const total = cart.reduce((s, c) => s + c.price * c.quantity, 0);
-      const { data: newOrder, error } = await supabase
-        .from("orders")
-        .insert({ table_name: tableName, total, status: "novo" as const, ...(tableTenantId ? { tenant_id: tableTenantId } : {}) })
-        .select()
-        .single();
+      const items = cart.map((c) => ({ menu_item_id: c.id, quantity: c.quantity }));
+      // Reenviar o mesmo pedido (conexão caiu) não lança outro na cozinha
+      const { data, error } = await supabase.rpc("submit_qr_order", {
+        _qr_token: qrToken,
+        _items: items,
+        _client_request_id: requestIds.current.get(orderSignature(qrToken, items)),
+        _guest_token: guest.session_token,
+      });
       if (error) throw error;
-
-      const orderItems = cart.map((c) => ({
-        order_id: newOrder.id,
-        menu_item_id: c.id,
-        quantity: c.quantity,
-        unit_price: c.price,
-        guest_id: guest.id,
-      }));
-      const { error: itemsErr } = await supabase.from("order_items").insert(orderItems);
-      if (itemsErr) throw itemsErr;
-
-      // Update table status
-      if (tableId) {
-        await supabase.rpc("guest_update_table", {
-          _token: guest.session_token,
-          _table_id: tableId,
-          _status: "occupied",
-          _order_id: newOrder.id,
-        });
-      }
+      requestIds.current.reset();
+      const newOrder = data as { id: string; order_number: number };
 
       toast.success(`Pedido #${newOrder.order_number} enviado! 🎉`);
       setCart([]);
@@ -902,6 +885,7 @@ export default function MesaCliente() {
       {screen === "orders" && guest && tableId && (
         <ContaScreen
           tableId={tableId}
+          qrToken={qrToken}
           tableName={tableName}
           guest={guest}
           tableOrders={tableOrders}

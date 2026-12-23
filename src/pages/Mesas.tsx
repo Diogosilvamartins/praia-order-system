@@ -315,7 +315,7 @@ export default function Mesas() {
                   if (!printWindow) return;
                   const origin = window.location.origin;
                   const qrCards = tables.map((t) => {
-                    const url = `${origin}/mesa/${t.id}`;
+                    const url = `${origin}/mesa/${t.qr_token}`;
                     const fontSize = t.name.length > 6 ? 9 : t.name.length > 4 ? 11 : 14;
                     const svgData = encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><rect width='40' height='40' rx='6' fill='white'/><rect x='1' y='1' width='38' height='38' rx='5' fill='white' stroke='%23333' stroke-width='1.5'/><text x='50%25' y='54%25' dominant-baseline='central' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' font-size='${fontSize}' fill='%23333'>${t.name}</text></svg>`);
                     return `<div style="break-inside:avoid;display:flex;flex-direction:column;align-items:center;padding:16px;border:1px dashed #ccc;border-radius:8px;">
@@ -333,7 +333,7 @@ export default function Mesas() {
                     <script>
                       ${JSON.stringify(tables.map(t => ({id: t.id, name: t.name})))}.forEach(function(t) {
                         var el = document.getElementById('qr-' + t.id);
-                        if (el) QRCode.toCanvas(el.appendChild(document.createElement('canvas')), '${origin}/mesa/' + t.id, {width:150,margin:2,errorCorrectionLevel:'H'});
+                        if (el) QRCode.toCanvas(el.appendChild(document.createElement('canvas')), '${origin}/mesa/' + t.qr_token, {width:150,margin:2,errorCorrectionLevel:'H'});
                       });
                       setTimeout(function(){ window.print(); }, 800);
                     <\/script>
@@ -667,7 +667,7 @@ export default function Mesas() {
             <div className="flex flex-col items-center gap-4 py-4">
               <div id="qr-print-area" className="relative">
                 <QRCodeSVG
-                  value={`${window.location.origin}/mesa/${qrTable.id}`}
+                  value={`${window.location.origin}/mesa/${qrTable.qr_token}`}
                   size={200}
                   level="H"
                   includeMargin
@@ -682,14 +682,14 @@ export default function Mesas() {
                 />
               </div>
               <p className="text-xs text-muted-foreground text-center break-all">
-                {window.location.origin}/mesa/{qrTable.id}
+                {window.location.origin}/mesa/{qrTable.qr_token}
               </p>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}/mesa/${qrTable.id}`);
+                    navigator.clipboard.writeText(`${window.location.origin}/mesa/${qrTable.qr_token}`);
                     toast.success("Link copiado!");
                   }}
                 >

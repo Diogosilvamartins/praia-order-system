@@ -508,6 +508,7 @@ export type Database = {
       }
       orders: {
         Row: {
+          client_request_id: string | null
           created_at: string
           id: string
           order_number: number
@@ -520,6 +521,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          client_request_id?: string | null
           created_at?: string
           id?: string
           order_number?: number
@@ -531,6 +533,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          client_request_id?: string | null
           created_at?: string
           id?: string
           order_number?: number
@@ -780,6 +783,7 @@ export type Database = {
           name: string
           position_x: number
           position_y: number
+          qr_token: string
           status: string
           tenant_id: string
           updated_at: string
@@ -794,6 +798,7 @@ export type Database = {
           name: string
           position_x?: number
           position_y?: number
+          qr_token?: string
           status?: string
           tenant_id?: string
           updated_at?: string
@@ -807,6 +812,7 @@ export type Database = {
           name?: string
           position_x?: number
           position_y?: number
+          qr_token?: string
           status?: string
           tenant_id?: string
           updated_at?: string
@@ -878,6 +884,7 @@ export type Database = {
           document: string | null
           id: string
           is_active: boolean
+          logo_url: string | null
           name: string
           phone: string | null
           plan_tier: string | null
@@ -897,6 +904,7 @@ export type Database = {
           document?: string | null
           id?: string
           is_active?: boolean
+          logo_url?: string | null
           name: string
           phone?: string | null
           plan_tier?: string | null
@@ -915,6 +923,7 @@ export type Database = {
           document?: string | null
           id?: string
           is_active?: boolean
+          logo_url?: string | null
           name?: string
           phone?: string | null
           plan_tier?: string | null
@@ -1012,12 +1021,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      _place_order: {
+        Args: {
+          _client_request_id: string
+          _guest_id?: string
+          _items: Json
+          _table_name: string
+          _tenant: string
+        }
+        Returns: Json
+      }
+      active_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       create_tenant_with_owner: {
         Args: { _name: string; _service_fee_percent?: number; _slug: string }
         Returns: string
       }
+      get_order_public: { Args: { _id: string }; Returns: Json }
       get_payment_session: { Args: { _session_id: string }; Returns: string }
+      get_qr_orders: { Args: { _qr_token: string }; Returns: Json }
+      get_qr_splits: { Args: { _qr_token: string }; Returns: Json }
       get_table_public: { Args: { _id: string }; Returns: Json }
+      get_tenant_public: { Args: { _slug?: string }; Returns: Json }
       get_user_tenant_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
@@ -1029,6 +1053,15 @@ export type Database = {
       guest_join: {
         Args: { _name: string; _phone: string; _table_id: string }
         Returns: Json
+      }
+      guest_toggle_split: {
+        Args: {
+          _guest_id: string
+          _order_item_id: string
+          _table_id: string
+          _token: string
+        }
+        Returns: boolean
       }
       guest_update_table: {
         Args: {
@@ -1047,6 +1080,33 @@ export type Database = {
         Returns: boolean
       }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      submit_order: {
+        Args: {
+          _client_request_id: string
+          _items: Json
+          _table_name: string
+          _tenant_id: string
+        }
+        Returns: Json
+      }
+      submit_public_order: {
+        Args: {
+          _client_request_id: string
+          _items: Json
+          _slug: string
+          _table_name?: string
+        }
+        Returns: Json
+      }
+      submit_qr_order: {
+        Args: {
+          _client_request_id: string
+          _guest_token?: string
+          _items: Json
+          _qr_token: string
+        }
+        Returns: Json
+      }
       tenant_peer_user_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]

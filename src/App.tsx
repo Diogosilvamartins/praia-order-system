@@ -45,6 +45,8 @@ const App = () => (
             {/* Public routes */}
             <Route path="/loja" element={<LandingPage />} />
             <Route path="/menu" element={<MenuPublico />} />
+            <Route path="/menu/:slug" element={<MenuPublico />} />
+            <Route path="/loja/:slug" element={<LandingPage />} />
             <Route path="/mesa/:tableId" element={<MesaCliente />} />
             <Route path="/rastreio/:orderId" element={<Rastreio />} />
             <Route path="/pagamento-sucesso" element={<PagamentoSucesso />} />

@@ -5,6 +5,7 @@ import { useEffect } from "react";
 
 export type DbTable = {
   id: string;
+  qr_token: string;
   name: string;
   capacity: number;
   status: string;

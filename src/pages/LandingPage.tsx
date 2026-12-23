@@ -1,3 +1,5 @@
+import { useParams } from "react-router-dom";
+import { usePublicTenant } from "@/hooks/useTenant";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useMenuItems } from "@/hooks/use-menu-items";
@@ -7,10 +9,13 @@ import { Waves, UtensilsCrossed, MapPin, Phone, Clock, ChevronRight } from "luci
 import { Button } from "@/components/ui/button";
 
 export default function LandingPage() {
+  const { slug } = useParams<{ slug: string }>();
+  const { publicTenant } = usePublicTenant(slug);
+  const menuPath = slug ? `/menu/${slug}` : "/menu";
   const { menuItems, categoryLabels } = useMenuItems();
   const { getSetting } = useAppSettings();
 
-  const storeName = getSetting("store_name") || "BeachServe";
+  const storeName = getSetting("store_name") || publicTenant?.name || "BeachServe";
   const whatsapp = getSetting("whatsapp_number");
 
   const availableItems = useMemo(() => menuItems.filter((i) => i.available), [menuItems]);
@@ -41,7 +46,7 @@ export default function LandingPage() {
               Sabor à beira-mar. Peça direto do celular! 🏖️
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/menu">
+              <Link to={menuPath}>
                 <Button size="lg" className="text-lg px-8 h-14 gap-2 bg-coral text-white hover:bg-coral/90">
                   <UtensilsCrossed className="h-5 w-5" />
                   Ver Cardápio
@@ -78,7 +83,7 @@ export default function LandingPage() {
             {categories.map((cat) => (
               <Link
                 key={cat}
-                to="/menu"
+                to={menuPath}
                 className="px-4 py-2.5 rounded-full bg-card border border-border text-sm font-medium text-foreground hover:bg-primary hover:text-primary-foreground transition-all"
               >
                 {categoryLabels[cat] || cat}
@@ -108,7 +113,7 @@ export default function LandingPage() {
               ))}
             </div>
             <div className="text-center mt-6">
-              <Link to="/menu">
+              <Link to={menuPath}>
                 <Button variant="outline" className="gap-2">
                   Ver cardápio completo <ChevronRight className="h-4 w-4" />
                 </Button>

@@ -71,6 +71,13 @@
       "when": 1798035697708,
       "tag": "0009_tenant_onboarding_and_scoping",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798036228138,
+      "tag": "0010_qr_orders_and_idempotency",
+      "breakpoints": true
     }
   ]
 }

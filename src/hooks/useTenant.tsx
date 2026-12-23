@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useMemo, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
@@ -102,3 +102,33 @@ export function TenantProvider({ children }: { children: ReactNode }) {
 }
 
 export const useTenant = () => useContext(TenantContext);
+
+export type PublicTenant = {
+  id: string;
+  name: string;
+  slug: string;
+  logo_url: string | null;
+  service_fee_percent: number;
+};
+
+/**
+ * Estabelecimento das telas públicas (cardápio e página inicial), pelo endereço amigável.
+ * Sem endereço, vale o estabelecimento mais antigo, para os links antigos continuarem abrindo.
+ */
+export function usePublicTenant(slug?: string) {
+  const { setPublicTenantId } = useTenant();
+  const { data, isLoading } = useQuery({
+    queryKey: ["public-tenant", slug ?? null],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_tenant_public", slug ? { _slug: slug } : {});
+      if (error) throw error;
+      return (data ?? null) as PublicTenant | null;
+    },
+  });
+  const id = data?.id ?? null;
+  useEffect(() => {
+    setPublicTenantId(id);
+    return () => setPublicTenantId(null);
+  }, [id, setPublicTenantId]);
+  return { publicTenant: data ?? null, isLoading };
+}

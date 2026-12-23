@@ -1,16 +1,17 @@
 import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { useAppSettings } from "@/hooks/use-app-settings";
-import { useOrders } from "@/hooks/use-orders";
+import { usePublicTenant } from "@/hooks/useTenant";
+import { createRequestIdTracker, orderSignature } from "@/lib/request-id";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2, MapPin, Store, CreditCard, Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { startPix } from "@/lib/pix";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 type CategoryFilter = string;
 
@@ -31,7 +32,9 @@ export default function MenuPublico() {
       .map(([name, emoji]) => ({ key: name, label: name, emoji })),
   ];
   const { getSetting } = useAppSettings();
-  const { addOrder } = useOrders();
+  const { slug } = useParams<{ slug: string }>();
+  const { publicTenant, isLoading: tenantLoading } = usePublicTenant(slug);
+  const requestIds = useRef(createRequestIdTracker());
   const navigate = useNavigate();
 
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("todos");
@@ -137,15 +140,18 @@ export default function MenuPublico() {
     setSending(true);
     try {
       // Save order to database
-      const newOrder = await addOrder.mutateAsync({
-        table_name: orderType === "mesa" ? (customerTable || "Não informada") : "Delivery",
-        items: cart.map((c) => ({
-          menu_item_id: c.id,
-          quantity: c.quantity,
-          unit_price: c.price,
-        })),
-        order_type: orderType,
+      const orderTarget = orderType === "mesa" ? (customerTable || "Não informada") : "Delivery";
+      const orderItems = cart.map((c) => ({ menu_item_id: c.id, quantity: c.quantity }));
+      // Reenviar o mesmo pedido (conexão caiu) não cria outro
+      const { data: placed, error: placeError } = await supabase.rpc("submit_public_order", {
+        _slug: slug ?? publicTenant?.slug ?? null,
+        _items: orderItems,
+        _client_request_id: requestIds.current.get(orderSignature(orderTarget, orderItems)),
+        _table_name: orderTarget,
       });
+      if (placeError) throw placeError;
+      requestIds.current.reset();
+      const newOrder = placed as { id: string; order_number: number };
 
       // Build WhatsApp message
       const whatsappNumber = getSetting("whatsapp_number") || "5533999799138";
@@ -197,6 +203,17 @@ export default function MenuPublico() {
   };
 
   const inputClass = "w-full px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition";
+
+  if (slug && !tenantLoading && !publicTenant) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6 text-center">
+        <div className="space-y-2">
+          <h1 className="text-xl font-display font-bold text-foreground">Cardápio não encontrado</h1>
+          <p className="text-sm text-muted-foreground">Este estabelecimento não existe ou não está ativo.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -644,6 +661,7 @@ export default function MenuPublico() {
                             await startPix("infinitepay", {
                               action: "checkout",
                               kind: "pedido",
+                              ...(publicTenant ? { tenantId: publicTenant.id } : {}),
                               items: cart.map((c) => ({ id: c.id, quantity: c.quantity })),
                               tableName: orderType === "mesa" ? (customerTable || "Não informada") : "Delivery",
                               orderType,

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/hooks/useTenant";
+import { createRequestIdTracker, orderSignature } from "@/lib/request-id";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useRef, useCallback } from "react";
 
@@ -42,6 +43,7 @@ export type DbOrderItem = {
 export function useOrders(options?: { muted?: boolean }) {
   const queryClient = useQueryClient();
   const { tenantId } = useTenant();
+  const requestIds = useRef(createRequestIdTracker());
   const muted = options?.muted ?? false;
   const knownOrderIds = useRef<Set<string>>(new Set());
   const isInitialLoad = useRef(true);
@@ -133,24 +135,19 @@ export function useOrders(options?: { muted?: boolean }) {
       items: { menu_item_id: string; quantity: number; unit_price: number; notes?: string }[];
       order_type?: "mesa" | "delivery";
     }) => {
-      const total = order.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
-      const { data: newOrder, error } = await supabase
-        .from("orders")
-        .insert({
-          table_name: order.table_name,
-          total,
-          status: "novo" as const,
-          ...(tenantId ? { tenant_id: tenantId } : {}),
-        })
-        .select()
-        .single();
+      if (!tenantId) throw new Error("Sem estabelecimento ativo");
+      const items = order.items.map((i) => ({ menu_item_id: i.menu_item_id, quantity: i.quantity, notes: i.notes ?? null }));
+      // Reenviar o mesmo pedido (conexão caiu) não lança outro na cozinha
+      const requestId = requestIds.current.get(orderSignature(`${tenantId}:${order.table_name}`, items));
+      const { data, error } = await supabase.rpc("submit_order", {
+        _tenant_id: tenantId,
+        _table_name: order.table_name,
+        _items: items,
+        _client_request_id: requestId,
+      });
       if (error) throw error;
-
-      const orderItems = order.items.map((i) => ({ ...i, order_id: newOrder.id }));
-      const { error: itemsError } = await supabase.from("order_items").insert(orderItems);
-      if (itemsError) throw itemsError;
-
-      return newOrder;
+      requestIds.current.reset();
+      return data as { id: string; order_number: number; duplicate: boolean };
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["orders"] }),
   });
