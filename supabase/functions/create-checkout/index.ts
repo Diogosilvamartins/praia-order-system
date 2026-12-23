@@ -1,7 +1,7 @@
 // Cartão (Stripe) legado, sem tela. O valor cobrado sai sempre do banco, nunca do que a tela envia.
 // deno-lint-ignore-file no-explicit-any
 import Stripe from "https://esm.sh/stripe@18.5.0";
-import { createClient } from "npm:@supabase/supabase-js@2.57.2";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import { getPaymentConfig, resolveTenantId } from "../_shared/payments.ts";
