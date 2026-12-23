@@ -99,6 +99,13 @@
       "when": 1798037167778,
       "tag": "0013_tenant_payment_credentials",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798037536609,
+      "tag": "0014_categories_read_own_tenant",
+      "breakpoints": true
     }
   ]
 }
