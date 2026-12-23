@@ -11,6 +11,7 @@ import { Save, Truck, QrCode, Copy, Check, Bell, CreditCard } from "lucide-react
 import { QRCodeSVG } from "qrcode.react";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { PlanPricesCard } from "@/components/PlanPricesCard";
+import { publicOrigin } from "@/lib/public-url";
 
 export default function Configuracoes() {
   const { getSetting, updateSetting, isLoading } = useAppSettings();
@@ -20,7 +21,7 @@ export default function Configuracoes() {
   const [copied, setCopied] = useState(false);
   const [waiterCallMode, setWaiterCallMode] = useState("broadcast");
 
-  const garcomUrl = `${window.location.origin}/garcom`;
+  const garcomUrl = `${publicOrigin()}/garcom`;
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(garcomUrl);
@@ -89,13 +90,14 @@ export default function Configuracoes() {
               />
             </div>
             <p className="text-sm text-muted-foreground text-center">
-              Escaneie com a câmera do celular para abrir o app
+              Escaneie para abrir o BeachServe. Use o acesso fornecido pelo estabelecimento; não precisa de conta no Lovable.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <input
               type="text"
+              aria-label="Link de acesso do garçom"
               value={garcomUrl}
               readOnly
               className={cn(inputClass, "font-mono text-sm")}
