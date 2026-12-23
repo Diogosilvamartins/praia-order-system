@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
@@ -665,7 +665,12 @@ export default function Mesas() {
           <DialogContent className="sm:max-w-xs">
             <DialogHeader><DialogTitle>QR Code - {qrTable.name}</DialogTitle></DialogHeader>
             <div className="flex flex-col items-center gap-4 py-4">
-              <div id="qr-print-area" className="relative">
+              <Link
+                id="qr-print-area"
+                to={`/mesa/${qrTable.qr_token}`}
+                aria-label={`Abrir módulo do cliente - ${qrTable.name}`}
+                className="relative rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 <QRCodeSVG
                   value={`${window.location.origin}/mesa/${qrTable.qr_token}`}
                   size={200}
@@ -680,7 +685,10 @@ export default function Mesas() {
                     excavate: true,
                   }}
                 />
-              </div>
+              </Link>
+              <p className="text-sm text-muted-foreground text-center">
+                Toque no QR Code para abrir o módulo do cliente.
+              </p>
               <p className="text-xs text-muted-foreground text-center break-all">
                 {window.location.origin}/mesa/{qrTable.qr_token}
               </p>
