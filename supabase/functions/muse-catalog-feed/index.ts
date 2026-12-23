@@ -24,6 +24,8 @@ Deno.serve(async (req) => {
       .select("id, name, slug, description, logo_url, banner_url, phone, address, address_reference, opening_hours, prep_time_minutes, min_order_amount")
       .eq("slug", slug.data).eq("is_active", true).maybeSingle();
     if (!tenant) return json({ error: "Estabelecimento não encontrado" }, 404);
+    const { data: inPlan } = await admin.rpc("tenant_has_feature", { _tenant_id: tenant.id, _feature: "instagram" });
+    if (!inPlan) return json({ error: "A divulgação não faz parte do plano deste estabelecimento" }, 403);
 
     const [products, events, open] = await Promise.all([
       admin.from("menu_items").select("name, description, price, image, categories(name, is_active, display_order)")

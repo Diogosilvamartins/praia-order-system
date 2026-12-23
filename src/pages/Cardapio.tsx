@@ -9,6 +9,9 @@ import { Search, Plus, Pencil, Trash2, Check, Tags, Sparkles, Loader2, Calculato
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/hooks/useTenant";
 import { PricingSection } from "@/components/PricingSection";
+import { FeatureGate } from "@/components/FeatureGate";
+import { usePlan, useAiUsage } from "@/hooks/use-plan";
+import { Link } from "react-router-dom";
 import { IngredientCostsDialog } from "@/components/IngredientCostsDialog";
 import { saveProductCosts, type ProductCosts } from "@/hooks/use-product-costs";
 import { useQueryClient } from "@tanstack/react-query";
@@ -72,6 +75,9 @@ export default function Cardapio() {
   const { menuItems, isLoading, toggleAvailability, createItem, updateItem, deleteItem } = useMenuItems();
   const { categories: tenantCategories } = useCategories();
   const { tenantId } = useTenant();
+  const plan = usePlan();
+  const hasAi = plan.has("ai");
+  const aiUsage = useAiUsage(hasAi);
   const [generatingDescription, setGeneratingDescription] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [ingredientsOpen, setIngredientsOpen] = useState(false);
@@ -171,7 +177,7 @@ export default function Cardapio() {
       return;
     }
     try {
-      if (productId && costs) {
+      if (productId && costs && plan.has("stock")) {
         await saveProductCosts(productId, costs);
         queryClient.invalidateQueries({ queryKey: ["product-costs", productId] });
         queryClient.invalidateQueries({ queryKey: ["recipe-costs"] });
@@ -196,10 +202,20 @@ export default function Cardapio() {
           previous_description: form.description.trim() || null,
         },
       });
-      if (error) throw error;
+      if (error) {
+        // O motivo (plano ou limite do mês) vem no corpo da resposta
+        const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        if (body?.code === "plan_required" || body?.code === "ai_limit") {
+          toast.error(body.error, { duration: 10000 });
+          aiUsage.refetch();
+          return;
+        }
+        throw error;
+      }
       const description = (data as { description?: string } | null)?.description;
       if (!description) throw new Error("Descrição vazia");
       setForm((current) => ({ ...current, description }));
+      aiUsage.refetch();
       toast.success("Descrição gerada! Você pode editá-la antes de salvar.");
     } catch {
       toast.error("Não foi possível gerar a descrição. Tente novamente.");
@@ -228,9 +244,11 @@ export default function Cardapio() {
             <p className="text-muted-foreground mt-1">Gerencie os itens do cardápio 🌴</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setIngredientsOpen(true)} className="gap-2">
-              <Calculator className="h-4 w-4" /> Insumos / Custos
-            </Button>
+            {plan.has("stock") && (
+              <Button variant="outline" onClick={() => setIngredientsOpen(true)} className="gap-2">
+                <Calculator className="h-4 w-4" /> Insumos / Custos
+              </Button>
+            )}
             <Button variant="outline" onClick={() => setCategoriesOpen(true)} className="gap-2">
               <Tags className="h-4 w-4" /> Categorias
             </Button>
@@ -379,17 +397,33 @@ export default function Cardapio() {
                   <Loader2 aria-label="Gerando descrição" className="absolute right-3 top-4 h-4 w-4 animate-spin text-primary" />
                 )}
               </div>
+              {!plan.isLoading && !hasAi ? (
+                <p className="mt-1.5 text-xs text-muted-foreground flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-primary" />
+                  Descrições com IA fazem parte do plano Profissional.
+                  <Link to="/assinatura" className="text-primary font-medium underline">Fazer Upgrade de Plano</Link>
+                </p>
+              ) : (
+              <>
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={handleGenerateDescription}
-                disabled={!form.name.trim() || !tenantId || generatingDescription}
+                disabled={!form.name.trim() || !tenantId || generatingDescription || aiUsage.left === 0}
                 className="mt-1 gap-2 px-0 text-primary hover:text-primary"
               >
                 {generatingDescription ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                 {generatingDescription ? "Gerando descrição..." : "Gerar descrição com IA"}
               </Button>
+              {aiUsage.limit !== null && (
+                <p className="text-xs text-muted-foreground">
+                  {aiUsage.used} de {aiUsage.limit} usos de IA neste mês.
+                  {aiUsage.left === 0 && <> <Link to="/assinatura" className="text-primary font-medium underline">Fazer Upgrade de Plano</Link></>}
+                </p>
+              )}
+              </>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -433,13 +467,15 @@ export default function Cardapio() {
             </div>
 
             <div className="border-t border-border pt-4">
-              <PricingSection
-                key={editingItem?.id ?? "new"}
-                productId={editingItem?.id ?? null}
-                price={parseFloat(form.price) || 0}
-                onApplyPrice={(value) => setForm((current) => ({ ...current, price: value.toFixed(2) }))}
-                onChange={setCosts}
-              />
+              <FeatureGate feature="stock">
+                <PricingSection
+                  key={editingItem?.id ?? "new"}
+                  productId={editingItem?.id ?? null}
+                  price={parseFloat(form.price) || 0}
+                  onApplyPrice={(value) => setForm((current) => ({ ...current, price: value.toFixed(2) }))}
+                  onChange={setCosts}
+                />
+              </FeatureGate>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">

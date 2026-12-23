@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/hooks/useTenant";
 import { ImageField } from "@/components/TenantImageField";
 import { InstagramSettings } from "@/components/InstagramSettings";
+import { FeatureGate } from "@/components/FeatureGate";
 
 const DAYS = [
   ["mon", "Segunda"], ["tue", "Terça"], ["wed", "Quarta"], ["thu", "Quinta"],
@@ -310,7 +311,9 @@ export function EstablishmentSettings() {
         </TabsContent>
 
         <TabsContent value="instagram" className="space-y-6 pt-2">
-          <InstagramSettings tenantId={tenantId} tenantName={form.name} slug={tenant?.slug ?? ""} />
+          <FeatureGate feature="instagram">
+            <InstagramSettings tenantId={tenantId} tenantName={form.name} slug={tenant?.slug ?? ""} />
+          </FeatureGate>
         </TabsContent>
       </Tabs>
     </div>

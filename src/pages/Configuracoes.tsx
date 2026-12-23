@@ -9,20 +9,13 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Save, Truck, QrCode, Copy, Check, Bell, CreditCard } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useUserRoles } from "@/hooks/useUserRoles";
-import { getMonthlyPriceCents, MONTHLY_PRICE_SETTING, parseMonthlyPrice } from "../../supabase/functions/subscription/rules";
+import { PlanPricesCard } from "@/components/PlanPricesCard";
 
 export default function Configuracoes() {
   const { getSetting, updateSetting, isLoading } = useAppSettings();
   const { isOwner } = useUserRoles();
   const { tenantRole } = useTenant();
-  const queryClient = useQueryClient();
-  const [monthlyPrice, setMonthlyPrice] = useState("");
-  const savedMonthlyPrice = getSetting(MONTHLY_PRICE_SETTING);
-  useEffect(() => {
-    if (!isLoading) setMonthlyPrice((getMonthlyPriceCents(savedMonthlyPrice) / 100).toFixed(2).replace(".", ","));
-  }, [savedMonthlyPrice, isLoading]);
   const [deliveryFee, setDeliveryFee] = useState("");
   const [copied, setCopied] = useState(false);
   const [waiterCallMode, setWaiterCallMode] = useState("broadcast");
@@ -41,22 +34,6 @@ export default function Configuracoes() {
     const savedMode = getSetting("waiter_call_mode");
     if (savedMode) setWaiterCallMode(savedMode);
   }, [getSetting("delivery_fee"), getSetting("waiter_call_mode")]);
-
-  const handleSaveMonthlyPrice = async () => {
-    const cents = parseMonthlyPrice(monthlyPrice);
-    if (cents === null) {
-      toast.error("Informe um valor maior que zero, com até duas casas decimais.");
-      return;
-    }
-    try {
-      await updateSetting.mutateAsync({ key: MONTHLY_PRICE_SETTING, value: String(cents) });
-      setMonthlyPrice((cents / 100).toFixed(2).replace(".", ","));
-      await queryClient.invalidateQueries({ queryKey: ["subscription-status"] });
-      toast.success("Valor da mensalidade salvo!");
-    } catch {
-      toast.error("Não foi possível salvar o valor da mensalidade.");
-    }
-  };
 
   const handleSaveDeliveryFee = async () => {
     const fee = parseFloat(deliveryFee);
@@ -86,38 +63,7 @@ export default function Configuracoes() {
           <p className="text-muted-foreground mt-1">Ajustes gerais do sistema ⚙️</p>
         </div>
 
-        {isOwner && (
-        <div className="glass rounded-xl p-6 max-w-lg space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-lg bg-primary/10">
-              <CreditCard className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <h2 className="font-semibold text-foreground">Mensalidade do sistema</h2>
-              <p className="text-sm text-muted-foreground">Só o desenvolvedor vê este campo</p>
-            </div>
-          </div>
-          <div>
-            <label htmlFor="monthly-price" className="text-sm font-medium text-foreground">Valor da mensalidade (R$)</label>
-            <input
-              id="monthly-price"
-              type="text"
-              inputMode="decimal"
-              value={monthlyPrice}
-              onChange={(e) => setMonthlyPrice(e.target.value)}
-              disabled={isLoading}
-              aria-describedby="monthly-price-help"
-              className={inputClass}
-            />
-            <p id="monthly-price-help" className="text-xs text-muted-foreground mt-1.5">
-              Aplica-se aos novos links Pix e às novas assinaturas com cartão. Não altera links já gerados nem assinaturas já contratadas no Stripe.
-            </p>
-          </div>
-          <Button onClick={handleSaveMonthlyPrice} disabled={updateSetting.isPending || isLoading} className="gap-2">
-            <Save className="h-4 w-4" /> Salvar mensalidade
-          </Button>
-        </div>
-        )}
+        {isOwner && <PlanPricesCard />}
 
         <EstablishmentSettings />
 

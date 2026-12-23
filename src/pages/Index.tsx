@@ -8,6 +8,8 @@ import { DollarSign, ShoppingBag, TrendingUp, Users, QrCode, Copy, ExternalLink 
 import { SalesReport } from "@/components/dashboard/SalesReport";
 import { ProfitabilityReport } from "@/components/dashboard/ProfitabilityReport";
 import { LowStockAlert } from "@/components/dashboard/LowStockAlert";
+import { FeatureGate } from "@/components/FeatureGate";
+import { usePlan } from "@/hooks/use-plan";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { cn } from "@/lib/utils";
 import { QRCodeSVG } from "qrcode.react";
@@ -43,6 +45,7 @@ export default function Dashboard() {
   const { tables } = useTables();
   const [qrOpen, setQrOpen] = useState(false);
   const { activeTenant } = useTenant();
+  const plan = usePlan();
   const { isAdmin } = useUserRoles();
   const menuUrl = `${window.location.origin}/menu${activeTenant ? `/${activeTenant.slug}` : ""}`;
 
@@ -61,7 +64,7 @@ export default function Dashboard() {
           <p className="text-muted-foreground mt-1">Visão geral do dia ☀️</p>
         </motion.div>
 
-        {isAdmin && (
+        {isAdmin && plan.has("stock") && (
           <motion.div variants={item}>
             <LowStockAlert />
           </motion.div>
@@ -122,7 +125,7 @@ export default function Dashboard() {
         {/* Lucratividade e CMV: só dono e gerente */}
         {isAdmin && (
           <motion.div variants={item}>
-            <ProfitabilityReport />
+            <FeatureGate feature="stock"><ProfitabilityReport /></FeatureGate>
           </motion.div>
         )}
 

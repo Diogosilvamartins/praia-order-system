@@ -1,21 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { isTrialExpired, trialEndsAt, TRIAL_DAYS, countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, getMonthlyPriceCents, parseMonthlyPrice, MONTHLY_PRICE_CENTS, shouldBlock } from "../../supabase/functions/subscription/rules";
+import { isTrialExpired, trialEndsAt, TRIAL_DAYS, countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, parseMonthlyPrice, shouldBlock, effectivePlanId, planAllows, aiUsesLeft } from "../../supabase/functions/subscription/rules";
 
 const now = 1_800_000_000;
 const day = 86400;
 
 describe("mensalidade do sistema", () => {
-  it("usa o valor salvo para a mensalidade", () => {
-    expect(getMonthlyPriceCents("19990")).toBe(19990);
-    expect(getMonthlyPriceCents("100")).toBe(100);
-  });
-
-  it("mantém o valor de teste enquanto não há configuração válida", () => {
-    for (const value of [null, undefined, "", "0", "-100", "abc", "100.5"]) {
-      expect(getMonthlyPriceCents(value)).toBe(100);
-    }
-  });
-
   it("converte reais com vírgula ou ponto para centavos", () => {
     expect(parseMonthlyPrice("199,90")).toBe(19990);
     expect(parseMonthlyPrice("1.00")).toBe(100);
@@ -26,9 +15,6 @@ describe("mensalidade do sistema", () => {
     for (const value of ["", "0", "-1", "1,001", "abc", "1.000,00"]) {
       expect(parseMonthlyPrice(value)).toBeNull();
     }
-  });
-  it("custa R$ 1,00 (valor de teste; o real é R$ 199,90)", () => {
-    expect(MONTHLY_PRICE_CENTS).toBe(100);
   });
 
   it("não bloqueia com uma mensalidade atrasada", () => {
@@ -84,5 +70,43 @@ describe("período grátis do estabelecimento novo", () => {
   });
   it("quem já paga não é bloqueado pelo fim do período grátis", () => {
     expect(isTrialExpired(true, trialEndsAt(now), now + 400 * day)).toBe(false);
+  });
+});
+
+describe("planos e recursos", () => {
+  const essencial = { has_ai: false, has_instagram: false, has_stock: false, ai_monthly_limit: 0 };
+  const profissional = { has_ai: true, has_instagram: true, has_stock: false, ai_monthly_limit: 30 };
+  const completo = { has_ai: true, has_instagram: true, has_stock: true, ai_monthly_limit: 150 };
+
+  it("Essencial não tem IA, Instagram nem Estoque/CMV", () => {
+    for (const f of ["ai", "instagram", "stock"] as const) expect(planAllows(essencial, f)).toBe(false);
+  });
+
+  it("Profissional tem IA e Instagram, sem Estoque/CMV", () => {
+    expect(planAllows(profissional, "ai")).toBe(true);
+    expect(planAllows(profissional, "instagram")).toBe(true);
+    expect(planAllows(profissional, "stock")).toBe(false);
+  });
+
+  it("Completo tem tudo", () => {
+    for (const f of ["ai", "instagram", "stock"] as const) expect(planAllows(completo, f)).toBe(true);
+  });
+
+  it("sem plano conhecido, nada é liberado", () => {
+    expect(planAllows(null, "ai")).toBe(false);
+  });
+
+  it("conta os usos de IA que restam no mês", () => {
+    expect(aiUsesLeft(profissional, 0)).toBe(30);
+    expect(aiUsesLeft(profissional, 30)).toBe(0);
+    expect(aiUsesLeft(profissional, 45)).toBe(0);
+    expect(aiUsesLeft(completo, 30)).toBe(120);
+    expect(aiUsesLeft(essencial, 0)).toBe(0);
+  });
+
+  it("no período grátis vale o plano completo", () => {
+    expect(effectivePlanId(null)).toBe("completo");
+    expect(effectivePlanId("essencial")).toBe("essencial");
+    expect(effectivePlanId("qualquer")).toBe("completo");
   });
 });

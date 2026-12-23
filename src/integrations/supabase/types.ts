@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_usage: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_settings: {
         Row: {
           created_at: string
@@ -742,6 +775,49 @@ export type Database = {
           },
         ]
       }
+      plans: {
+        Row: {
+          ai_monthly_limit: number
+          created_at: string
+          description: string
+          has_ai: boolean
+          has_instagram: boolean
+          has_stock: boolean
+          id: string
+          name: string
+          price_cents: number
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_monthly_limit?: number
+          created_at?: string
+          description?: string
+          has_ai?: boolean
+          has_instagram?: boolean
+          has_stock?: boolean
+          id: string
+          name: string
+          price_cents: number
+          sort_order: number
+          updated_at?: string
+        }
+        Update: {
+          ai_monthly_limit?: number
+          created_at?: string
+          description?: string
+          has_ai?: boolean
+          has_instagram?: boolean
+          has_stock?: boolean
+          id?: string
+          name?: string
+          price_cents?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       platform_subscription: {
         Row: {
           blocked: boolean
@@ -1362,7 +1438,15 @@ export type Database = {
           updated_at?: string
           zip_code?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "tenants_plan_tier_fkey"
+            columns: ["plan_tier"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -1462,10 +1546,17 @@ export type Database = {
       }
       active_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       admin_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      ai_month_start: { Args: Record<PropertyKey, never>; Returns: string }
+      consume_ai_use: {
+        Args: { _kind: string; _tenant_id: string; _user_id: string }
+        Returns: Json
+      }
       create_tenant_with_owner: {
         Args: { _name: string; _service_fee_percent?: number; _slug: string }
         Returns: string
       }
+      feature_tenant_ids: { Args: { _feature: string }; Returns: string[] }
+      get_ai_usage: { Args: { _tenant_id: string }; Returns: Json }
       get_order_public: { Args: { _id: string }; Returns: Json }
       get_payment_session: { Args: { _session_id: string }; Returns: string }
       get_profitability_report: {
@@ -1595,6 +1686,10 @@ export type Database = {
           _qr_token: string
         }
         Returns: Json
+      }
+      tenant_has_feature: {
+        Args: { _feature: string; _tenant_id: string }
+        Returns: boolean
       }
       tenant_is_open: { Args: { _tenant_id: string }; Returns: boolean }
       tenant_peer_user_ids: {

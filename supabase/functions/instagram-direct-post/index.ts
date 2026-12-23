@@ -151,6 +151,9 @@ async function runAutoPosts(admin: any) {
   for (const row of rows ?? []) {
     if (!row.tenants?.is_active || !isAutoPostDue(row.preferred_post_time, row.last_auto_post_on, now)) continue;
     try {
+      // Só publica para quem tem o Instagram no plano
+      const { data: inPlan } = await admin.rpc("tenant_has_feature", { _tenant_id: row.tenant_id, _feature: "instagram" });
+      if (!inPlan) continue;
       const pick = await pickDailyHighlight(admin, row.tenant_id, now);
       if (!pick) continue;
       // Marca o dia antes de publicar: uma falha não gera post repetido na próxima hora
@@ -197,6 +200,8 @@ Deno.serve(async (req) => {
     if (!tenant) return json({ error: "Estabelecimento não encontrado" }, 404);
     if (!isDev && !ids.includes(body.tenant_id)) return json({ error: "Só o dono ou o gerente pode publicar no Instagram" }, 403);
     if (!tenant.is_active) return json({ error: "Estabelecimento inativo" }, 403);
+    const { data: inPlan } = await admin.rpc("tenant_has_feature", { _tenant_id: body.tenant_id, _feature: "instagram" });
+    if (!inPlan) return json({ code: "plan_required", error: "A divulgação no Instagram não faz parte do seu plano. Faça upgrade para usar." }, 403);
 
     const item = await loadHighlight(admin, body.tenant_id, body.kind, body.item_id);
     if (body.action === "caption") return json({ caption: await generateCaption(tenant, item) });

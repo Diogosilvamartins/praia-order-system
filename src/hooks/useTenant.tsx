@@ -11,6 +11,8 @@ export type Tenant = {
   slug: string;
   service_fee_percent: number;
   document: string | null;
+  /** Plano pago; null = período grátis. */
+  plan_tier: string | null;
   role: TenantRole;
 };
 
@@ -52,7 +54,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       const [members, dev] = await Promise.all([
         supabase
           .from("tenant_members")
-          .select("role, tenants(id, name, slug, service_fee_percent, document)")
+          .select("role, tenants(id, name, slug, service_fee_percent, document, plan_tier)")
           .eq("user_id", user!.id),
         supabase.from("user_roles").select("role").eq("user_id", user!.id).eq("role", "owner"),
       ]);
@@ -68,7 +70,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       // Desenvolvedor: enxerga todos os estabelecimentos.
       const { data: all, error } = await supabase
         .from("tenants")
-        .select("id, name, slug, service_fee_percent, document")
+        .select("id, name, slug, service_fee_percent, document, plan_tier")
         .order("name");
       if (error) throw error;
       return all.map((t) => ({

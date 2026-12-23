@@ -3,7 +3,10 @@ import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CreditCard, CheckCircle2, AlertTriangle, Lock, QrCode } from "lucide-react";
+import { CreditCard, CheckCircle2, AlertTriangle, Lock, QrCode, Check, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { usePlan, type Plan } from "@/hooks/use-plan";
+import type { PlanId } from "../../supabase/functions/subscription/rules";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +15,23 @@ import { startPix, pixReturnParams } from "@/lib/pix";
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const date = (d: string | number) => new Date(typeof d === "number" ? d * 1000 : d).toLocaleDateString("pt-BR");
+
+// O que cada plano mostra na comparação
+const BASE_FEATURES = [
+  "Cardápio digital com QR Code",
+  "Pedidos na mesa / guarda-sol",
+  "Chamado de garçom",
+  "Painel de cozinha e pedidos",
+  "Configurações da loja",
+];
+const planFeatures = (p: Plan) => [
+  ...BASE_FEATURES.map((label) => ({ label, on: true })),
+  { label: p.has_ai ? `IA no Cardápio (${p.ai_monthly_limit} usos por mês)` : "IA no Cardápio", on: p.has_ai },
+  { label: "Divulgação no Instagram (Meta Muse e publicação direta)", on: p.has_instagram },
+  { label: "Ficha Técnica e cálculo de CMV", on: p.has_stock },
+  { label: "Estoque automático", on: p.has_stock },
+  { label: "Relatório de Lucratividade", on: p.has_stock },
+];
 
 const statusInfo = {
   sem_assinatura: { label: "Sem assinatura", icon: CreditCard, tone: "text-muted-foreground" },
@@ -23,7 +43,8 @@ const statusInfo = {
 
 export default function Assinatura() {
   const { data, isLoading, isError, refetch } = useSubscription();
-  const { tenantId, activeTenant } = useTenant();
+  const { tenantId, activeTenant, refetch: refetchTenants } = useTenant();
+  const { plans, plan: currentPlan, isTrial } = usePlan();
   const [params] = useSearchParams();
   const payTab = useRef<Window | null>(null);
 
@@ -44,15 +65,16 @@ export default function Assinatura() {
         if (data?.paid) toast.success("Pix recebido! Mensalidade paga por mais um mês.");
         else toast.warning("Ainda não recebemos a confirmação do Pix. A situação é atualizada assim que o pagamento for confirmado.");
         refetch();
+        refetchTenants(); // o plano pago passa a valer na hora
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pixNsu]);
 
-  const pix = useMutation({ mutationFn: () => startPix("subscription", { action: "pix_checkout", tenant_id: tenantId }) });
+  const pix = useMutation({ mutationFn: (plan: PlanId) => startPix("subscription", { action: "pix_checkout", tenant_id: tenantId, plan }) });
 
   const subscribe = useMutation({
-    mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("subscription", { body: { action: "checkout", tenant_id: tenantId } });
+    mutationFn: async (plan: PlanId) => {
+      const { data, error } = await supabase.functions.invoke("subscription", { body: { action: "checkout", tenant_id: tenantId, plan } });
       if (error || !data?.url) {
         // Em erro, o motivo vem no corpo da resposta da função.
         const body = error ? await (error as { context?: Response }).context?.json?.().catch(() => null) : data;
@@ -79,11 +101,11 @@ export default function Assinatura() {
     },
   });
 
-  const startCheckout = () => {
+  const startCheckout = (plan: PlanId) => {
     const embedded = window.self !== window.top;
     // A aba precisa ser aberta no próprio clique, senão o navegador bloqueia.
     payTab.current = embedded ? window.open("", "_blank") : null;
-    subscribe.mutate();
+    subscribe.mutate(plan);
   };
 
   const info = statusInfo[data?.status ?? "sem_assinatura"];
@@ -91,7 +113,7 @@ export default function Assinatura() {
 
   return (
     <AppLayout>
-      <div className="max-w-2xl space-y-6">
+      <div className="max-w-5xl space-y-6">
         <h1 className="text-2xl font-display font-bold text-foreground">Assinatura{activeTenant ? ` — ${activeTenant.name}` : ""}</h1>
 
         {isLoading ? (
@@ -106,8 +128,8 @@ export default function Assinatura() {
               <div className={`flex items-center gap-2 font-semibold ${info.tone}`}>
                 <Icon className="h-5 w-5" /> {info.label}
               </div>
-              <p className="text-3xl font-bold text-foreground">
-                {brl(data.priceCents ?? 19990)} <span className="text-base font-normal text-muted-foreground">/ mês</span>
+              <p className="text-foreground">
+                {isTrial ? "Você está no período grátis, com todos os recursos do plano Completo liberados." : <>Plano atual: <strong>{currentPlan?.name ?? "—"}</strong> — {brl(data.priceCents ?? 0)} / mês</>}
               </p>
               {data.nextDueAt && <p className="text-sm text-muted-foreground">{data.status === "teste" ? "Grátis até" : data.hasCardSubscription ? "Próxima cobrança" : "Pago até"}: {date(data.nextDueAt)}</p>}
               {data.status === "atrasada" && (
@@ -115,25 +137,61 @@ export default function Assinatura() {
                   Atenção: com duas mensalidades atrasadas o sistema é bloqueado para toda a equipe e para os clientes.
                 </p>
               )}
-              <div className="flex flex-wrap gap-2">
-                {data.status === "sem_assinatura" && (
-                  <Button onClick={startCheckout} disabled={subscribe.isPending}>
-                    <CreditCard className="h-4 w-4 mr-2" />
-                    {subscribe.isPending ? "Abrindo..." : "Assinar com cartão"}
-                  </Button>
-                )}
-                {!data.hasCardSubscription && (
-                  <Button variant="outline" onClick={() => pix.mutate()} disabled={pix.isPending}>
-                    <QrCode className="h-4 w-4 mr-2" />
-                    {pix.isPending ? "Abrindo..." : "Pagar mensalidade com Pix"}
-                  </Button>
-                )}
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-xl font-display font-bold text-foreground">Planos</h2>
+              <div className="grid gap-4 md:grid-cols-3">
+                {plans.map((p) => {
+                  const isCurrent = !isTrial && currentPlan?.id === p.id;
+                  const isUpgrade = !isTrial && !!currentPlan && p.price_cents > currentPlan.price_cents;
+                  return (
+                    <div
+                      key={p.id}
+                      data-testid={`plan-${p.id}`}
+                      className={cn("rounded-2xl border bg-card p-5 flex flex-col gap-4", isCurrent ? "border-primary ring-2 ring-primary/30" : "border-border")}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="text-lg font-display font-bold text-foreground">{p.name}</h3>
+                          {isCurrent && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary text-primary-foreground">Plano atual</span>}
+                        </div>
+                        <p className="text-sm text-muted-foreground">{p.description}</p>
+                      </div>
+                      <p className="text-3xl font-bold text-foreground">
+                        {brl(p.price_cents)} <span className="text-base font-normal text-muted-foreground">/ mês</span>
+                      </p>
+                      <ul className="space-y-1.5 text-sm flex-1">
+                        {planFeatures(p).map((f) => (
+                          <li key={f.label} className={cn("flex items-start gap-2", f.on ? "text-foreground" : "text-muted-foreground line-through")}>
+                            {f.on ? <Check className="h-4 w-4 mt-0.5 shrink-0 text-primary" /> : <X className="h-4 w-4 mt-0.5 shrink-0" />}
+                            <span>{f.label}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      {!data.hasCardSubscription && (
+                        <div className="space-y-2">
+                          <Button className="w-full" variant={isCurrent || isUpgrade || isTrial ? "default" : "outline"} onClick={() => pix.mutate(p.id)} disabled={pix.isPending}>
+                            <QrCode className="h-4 w-4 mr-2" />
+                            {pix.isPending && pix.variables === p.id ? "Abrindo..." : isCurrent ? "Pagar mensalidade com Pix" : isUpgrade ? "Fazer upgrade com Pix" : isTrial ? "Assinar com Pix" : "Mudar para este plano"}
+                          </Button>
+                          {data.status === "sem_assinatura" && (
+                            <Button className="w-full" variant="ghost" onClick={() => startCheckout(p.id)} disabled={subscribe.isPending}>
+                              <CreditCard className="h-4 w-4 mr-2" />
+                              {subscribe.isPending && subscribe.variables === p.id ? "Abrindo..." : "Assinar com cartão"}
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-              {!data.hasCardSubscription && (
-                <p className="text-xs text-muted-foreground">
-                  No Pix, cada pagamento vale um mês: é preciso pagar de novo a cada mensalidade.
-                </p>
-              )}
+              <p className="text-xs text-muted-foreground">
+                {data.hasCardSubscription
+                  ? "Sua mensalidade é cobrada no cartão. Para trocar de plano, fale com o suporte."
+                  : "No Pix, cada pagamento vale um mês e o plano escolhido passa a valer assim que o pagamento é confirmado."}
+              </p>
             </div>
 
             {!!data.overdueInvoices?.length && (

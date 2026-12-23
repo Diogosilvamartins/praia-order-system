@@ -20,6 +20,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Método não permitido" }, 405);
 
+  // Uso de IA já descontado do mês; devolvido se a geração falhar
+  let refund: (() => Promise<unknown>) | null = null;
   try {
     const parsed = Body.safeParse(await req.json().catch(() => ({})));
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
@@ -50,6 +52,21 @@ Deno.serve(async (req) => {
       categoryName = category.name;
     }
 
+    // Plano: a IA precisa estar incluída e ainda ter usos no mês
+    const { data: quota, error: quotaError } = await admin.rpc("consume_ai_use", {
+      _tenant_id: tenant_id, _user_id: authData.user.id, _kind: "menu_description",
+    });
+    if (quotaError) throw quotaError;
+    if (!quota?.allowed) {
+      return json({
+        code: quota?.reason === "limit" ? "ai_limit" : "plan_required",
+        error: quota?.reason === "limit"
+          ? `Você já usou os ${quota.limit} usos de IA deste mês. Faça upgrade de plano para ter mais.`
+          : "A IA no cardápio não faz parte do seu plano. Faça upgrade para usar.",
+      }, 403);
+    }
+    refund = async () => { await admin.from("ai_usage").delete().eq("id", quota.id); };
+
     const stream = await streamResponse({
       model: "openai/gpt-6-astra",
       reasoning: { effort: "low" },
@@ -75,13 +92,17 @@ Deno.serve(async (req) => {
       else if (event.type === "response.refusal.delta" || event.type === "response.refusal.done") refused = true;
       else if (event.type === "response.completed") completed = true;
     }
-    if (refused) return json({ error: "Não foi possível criar uma descrição para este produto" }, 422);
+    if (refused) {
+      await refund();
+      return json({ error: "Não foi possível criar uma descrição para este produto" }, 422);
+    }
     if (!completed) throw new Error("Resposta da IA incompleta");
 
     const description = normalizeDescription(text);
     if (!description) throw new Error("Resposta da IA vazia");
-    return json({ description });
+    return json({ description, usage: { used: quota.used, limit: quota.limit } });
   } catch (error) {
+    await refund?.().catch(() => null);
     if (error instanceof GatewayError) {
       if (error.remote?.code === "content_filter") {
         return json({ error: "Não foi possível criar uma descrição para este produto" }, 422);

@@ -4,7 +4,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import {
   countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, isInvoiceOverdue,
-  getMonthlyPriceCents, isTrialExpired, MONTHLY_PRICE_SETTING, PLATFORM_INFINITEPAY_HANDLE, shouldBlock, trialEndsAt,
+  effectivePlanId, isPlanId, isTrialExpired, PLAN_IDS, PLATFORM_INFINITEPAY_HANDLE, shouldBlock, trialEndsAt,
 } from "./rules.ts";
 import { adminTenants } from "../_shared/tenant.ts";
 import { claimPaid, createPixLink, unclaim, webhookUrl } from "../_shared/infinitepay.ts";
@@ -12,6 +12,7 @@ import { claimPaid, createPixLink, unclaim, webhookUrl } from "../_shared/infini
 const Body = z.object({
   action: z.enum(["status", "checkout", "pix_checkout", "pix_confirm"]),
   tenant_id: z.string().uuid().optional(),
+  plan: z.enum(PLAN_IDS).optional(),
   order_nsu: z.string().uuid().optional(),
   transaction_nsu: z.string().max(200).optional().nullable(),
   slug: z.string().max(200).optional().nullable(),
@@ -44,6 +45,12 @@ Deno.serve(async (req) => {
             .update({ pix_paid_until: new Date(extendPaidUntil(until, now) * 1000).toISOString(), checked_at: null })
             .eq("tenant_id", row.tenant_id);
           if (error) throw error;
+          // O plano pago passa a valer na hora (upgrade ou troca)
+          const paidPlan = (row.payload as { plan?: unknown } | null)?.plan;
+          if (isPlanId(paidPlan)) {
+            const { error: planError } = await admin.from("tenants").update({ plan_tier: paidPlan }).eq("id", row.tenant_id);
+            if (planError) throw planError;
+          }
         } catch (e) {
           await unclaim(admin, row.order_nsu);
           throw e;
@@ -76,7 +83,7 @@ Deno.serve(async (req) => {
     // A mensalidade é de cada estabelecimento
     const tenantId = parsed.data.tenant_id ?? null;
     const { data: tenant } = tenantId
-      ? await admin.from("tenants").select("id, name, is_active, created_at, trial_ends_at").eq("id", tenantId).maybeSingle()
+      ? await admin.from("tenants").select("id, name, is_active, created_at, trial_ends_at, plan_tier").eq("id", tenantId).maybeSingle()
       : { data: null };
     if (!tenant) {
       if (action === "status") return json({ enabled: true, blocked: false });
@@ -96,10 +103,13 @@ Deno.serve(async (req) => {
       }
     }
 
-    const { data: priceSetting, error: priceError } = await admin.from("app_settings")
-      .select("value").eq("key", MONTHLY_PRICE_SETTING).order("updated_at", { ascending: false }).limit(1).maybeSingle();
-    if (priceError) throw priceError;
-    const monthlyPriceCents = getMonthlyPriceCents(priceSetting?.value);
+    // Preço do plano: o escolhido agora ou o que o estabelecimento já usa
+    const { data: plans, error: plansError } = await admin.from("plans").select("id, name, price_cents");
+    if (plansError) throw plansError;
+    const planOf = (id: string) => (plans ?? []).find((p) => p.id === id);
+    const chosenPlan = planOf(parsed.data.plan ?? effectivePlanId(tenant.plan_tier));
+    if (!chosenPlan) return json({ error: "Plano não encontrado" }, 400);
+    const monthlyPriceCents = chosenPlan.price_cents as number;
 
     await admin.from("tenant_subscriptions").upsert({ tenant_id: tenant.id }, { onConflict: "tenant_id", ignoreDuplicates: true });
     const { data: row } = await admin.from("tenant_subscriptions").select("*").eq("tenant_id", tenant.id).maybeSingle();
@@ -140,6 +150,12 @@ Deno.serve(async (req) => {
       };
       await admin.from("tenant_subscriptions").update(update).eq("tenant_id", tenant.id);
       state = { ...state, ...update };
+      // Assinatura no cartão: o plano é o que foi contratado no Stripe
+      const cardPlan = live?.metadata?.plan;
+      if (isPlanId(cardPlan) && cardPlan !== tenant.plan_tier) {
+        await admin.from("tenants").update({ plan_tier: cardPlan }).eq("id", tenant.id);
+        tenant.plan_tier = cardPlan;
+      }
     };
 
     if (action === "status") {
@@ -152,7 +168,8 @@ Deno.serve(async (req) => {
         status: state.status,
         overdueCount: state.overdue_count,
         nextDueAt: state.next_due_at,
-        priceCents: monthlyPriceCents,
+        priceCents: planOf(effectivePlanId(tenant.plan_tier))?.price_cents ?? monthlyPriceCents,
+        planId: tenant.plan_tier ?? null,
         overdueInvoices,
         hasCardSubscription: !!state.stripe_subscription_id,
       });
@@ -169,7 +186,8 @@ Deno.serve(async (req) => {
           kind: "mensalidade",
           tenantId: tenant.id,
           handle: Deno.env.get("PLATFORM_INFINITEPAY_HANDLE") || PLATFORM_INFINITEPAY_HANDLE,
-          items: [{ quantity: 1, price: monthlyPriceCents, description: "Mensalidade do sistema" }],
+          items: [{ quantity: 1, price: monthlyPriceCents, description: `Mensalidade do sistema - Plano ${chosenPlan.name}` }],
+          payload: { plan: chosenPlan.id },
           redirectUrl: `${origin}/assinatura`,
           webhookUrl: webhookUrl("subscription"),
         });
@@ -201,9 +219,10 @@ Deno.serve(async (req) => {
           currency: "brl",
           unit_amount: monthlyPriceCents,
           recurring: { interval: "month" as const },
-          product_data: { name: "Mensalidade do sistema" },
+          product_data: { name: `Mensalidade do sistema - Plano ${chosenPlan.name}` },
         },
       }],
+      subscription_data: { metadata: { plan: chosenPlan.id, tenant_id: tenant.id } },
       success_url: `${origin}/assinatura?ok=1`,
       cancel_url: `${origin}/assinatura`,
     };

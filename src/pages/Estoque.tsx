@@ -4,6 +4,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { useIngredients, Ingredient } from "@/hooks/use-ingredients";
 import { cn } from "@/lib/utils";
 import { Search, Plus, Pencil, Trash2, Check, AlertTriangle, Package, PackagePlus } from "lucide-react";
+import { FeatureGate } from "@/components/FeatureGate";
 import { StockEntryDialog } from "@/components/StockEntryDialog";
 import { isLowStock } from "@/lib/stock";
 import { Button } from "@/components/ui/button";
@@ -48,7 +49,7 @@ const emptyForm: FormData = {
   expiry_date: "",
 };
 
-export default function Estoque() {
+function EstoqueContent() {
   const { ingredients, isLoading, createIngredient, updateIngredient, deleteIngredient } = useIngredients();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"todos" | "baixo" | "vencido">("todos");
@@ -377,4 +378,8 @@ export default function Estoque() {
       </AlertDialog>
     </AppLayout>
   );
+}
+
+export default function Estoque() {
+  return <FeatureGate feature="stock" layout><EstoqueContent /></FeatureGate>;
 }

@@ -1,7 +1,8 @@
 
 ## Mensalidade do sistema (billing)
 - The system subscription uses `PLATFORM_STRIPE_SECRET_KEY` (system owner's Stripe); table/order payments never use a global key (see payment credentials below). Why: each restaurant receives its own sales, the owner receives the subscription.
-- Subscription price is stored in `app_settings.subscription_price_cents`; its validation/default and overdue/block rules live in `supabase/functions/subscription/rules.ts`, dependency-free and tested from `src/test`. Why: new Pix and card checkouts use the same saved price without changing existing contracts.
+- Plans live in the global `plans` table; `tenants.plan_tier` is set only by the `subscription` function after a confirmed payment, and NULL (trial) counts as the top plan. Plan and overdue/block rules live in `supabase/functions/subscription/rules.ts`, dependency-free and tested from `src/test`. Why: checkouts charge the chosen plan's saved price.
+- A plan-limited feature is gated in the UI (`FeatureGate`), by a RESTRICTIVE policy on `feature_tenant_ids(<feature>)`, and by `tenant_has_feature` in RPCs/edge functions (`consume_ai_use` for AI). Why: hiding a screen does not stop a direct call.
 - Pix goes through InfinitePay Checkout links via `supabase/functions/_shared/infinitepay.ts`; a payment counts only after `payment_check` returns paid for a link recorded in `infinitepay_payments`. Why: InfinitePay webhooks are unsigned and links are one-off.
 - The subscription Pix uses the owner's handle (`PLATFORM_INFINITEPAY_HANDLE`, default in `rules.ts`); table/order Pix uses the establishment's handle in `tenant_payment_credentials`. Why: same split as the Stripe keys.
 - Role `owner` (system owner) sits above `admin` (restaurant owner); an owner account also keeps `admin`, so existing admin policies apply, and owner-only rules add a `has_role(..., 'owner')` check. Why: the restaurant must not change its own subscription terms or touch the owner account.

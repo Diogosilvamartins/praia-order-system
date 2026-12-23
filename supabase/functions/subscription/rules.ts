@@ -1,11 +1,28 @@
 // Regras da mensalidade do sistema (sem dependências, para poder ser testado).
 
-export const MONTHLY_PRICE_CENTS = 100; // R$ 1,00 — valor de TESTE; o preço real é 19990 (R$ 199,90)
-export const MONTHLY_PRICE_SETTING = "subscription_price_cents";
+// ---- Planos ----
+// Os planos (preço, recursos e limite de IA) ficam na tabela `plans`; aqui só as regras.
+export const PLAN_IDS = ["essencial", "profissional", "completo"] as const;
+export type PlanId = typeof PLAN_IDS[number];
+export type PlanFeature = "ai" | "instagram" | "stock";
 
-export function getMonthlyPriceCents(saved: string | null | undefined): number {
-  const cents = Number(saved);
-  return Number.isSafeInteger(cents) && cents > 0 ? cents : MONTHLY_PRICE_CENTS;
+/** No período grátis (sem plano escolhido) o estabelecimento usa o plano completo. */
+export const TRIAL_PLAN: PlanId = "completo";
+
+export const isPlanId = (v: unknown): v is PlanId => PLAN_IDS.includes(v as PlanId);
+export const effectivePlanId = (tier: string | null | undefined): PlanId => (isPlanId(tier) ? tier : TRIAL_PLAN);
+
+export interface PlanLike { has_ai: boolean; has_instagram: boolean; has_stock: boolean; ai_monthly_limit: number }
+
+export function planAllows(plan: PlanLike | null | undefined, feature: PlanFeature): boolean {
+  if (!plan) return false;
+  return feature === "ai" ? plan.has_ai : feature === "instagram" ? plan.has_instagram : plan.has_stock;
+}
+
+/** Usos de IA que ainda restam no mês. */
+export function aiUsesLeft(plan: PlanLike | null | undefined, used: number): number {
+  if (!planAllows(plan, "ai")) return 0;
+  return Math.max(0, plan!.ai_monthly_limit - used);
 }
 
 export function parseMonthlyPrice(value: string): number | null {
