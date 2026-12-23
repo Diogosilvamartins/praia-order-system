@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
+import { publicOrigin } from "@/lib/public-url";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import CloseTableDialog from "@/components/garcom/CloseTableDialog";
@@ -313,7 +314,7 @@ export default function Mesas() {
                 onClick={() => {
                   const printWindow = window.open("", "_blank", "width=800,height=900");
                   if (!printWindow) return;
-                  const origin = window.location.origin;
+                  const origin = publicOrigin();
                   const qrCards = tables.map((t) => {
                     const url = `${origin}/mesa/${t.qr_token}`;
                     const fontSize = t.name.length > 6 ? 9 : t.name.length > 4 ? 11 : 14;
@@ -672,7 +673,7 @@ export default function Mesas() {
                 className="relative rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <QRCodeSVG
-                  value={`${window.location.origin}/mesa/${qrTable.qr_token}`}
+                  value={`${publicOrigin()}/mesa/${qrTable.qr_token}`}
                   size={200}
                   level="H"
                   includeMargin
@@ -690,14 +691,14 @@ export default function Mesas() {
                 Toque no QR Code para abrir o módulo do cliente.
               </p>
               <p className="text-xs text-muted-foreground text-center break-all">
-                {window.location.origin}/mesa/{qrTable.qr_token}
+                {publicOrigin()}/mesa/{qrTable.qr_token}
               </p>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    navigator.clipboard.writeText(`${window.location.origin}/mesa/${qrTable.qr_token}`);
+                    navigator.clipboard.writeText(`${publicOrigin()}/mesa/${qrTable.qr_token}`);
                     toast.success("Link copiado!");
                   }}
                 >

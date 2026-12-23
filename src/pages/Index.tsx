@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-url";
 import { useTenant } from "@/hooks/useTenant";
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -47,7 +48,7 @@ export default function Dashboard() {
   const { activeTenant } = useTenant();
   const plan = usePlan();
   const { isAdmin } = useUserRoles();
-  const menuUrl = `${window.location.origin}/menu${activeTenant ? `/${activeTenant.slug}` : ""}`;
+  const menuUrl = `${publicOrigin()}/menu${activeTenant ? `/${activeTenant.slug}` : ""}`;
 
   const stats = [
     { label: "Vendas Hoje", value: `R$ ${todayTotal.toFixed(2)}`, icon: DollarSign, accent: "bg-ocean/10 text-ocean" },

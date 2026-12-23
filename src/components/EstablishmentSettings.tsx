@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/public-url";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -154,7 +155,7 @@ export function EstablishmentSettings() {
     save({ is_open: form.is_open, opening_hours: form.opening_hours, prep_time_minutes: prep, min_order_amount: min, service_fee_percent: fee });
   };
 
-  const publicLink = `${window.location.origin}/menu/${tenant?.slug ?? ""}`;
+  const publicLink = `${publicOrigin()}/menu/${tenant?.slug ?? ""}`;
   const SaveButton = ({ onClick }: { onClick: () => void }) => (
     <Button onClick={onClick} disabled={saving} className="gap-2">
       <Save className="h-4 w-4" /> Salvar
