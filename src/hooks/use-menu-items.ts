@@ -13,6 +13,8 @@ export type DbMenuItem = {
   category_id: string | null;
   category_emoji: string;
   category_order: number;
+  /** Categoria desativada: o item some do cardápio de venda. */
+  category_active: boolean;
   image: string | null;
   available: boolean;
   created_at: string;
@@ -45,7 +47,7 @@ export function useMenuItems() {
   const { data: menuItems = [], isLoading } = useQuery({
     queryKey: ["menu-items", tenantId],
     queryFn: async () => {
-      let query = supabase.from("menu_items").select("*, categories(name, emoji, sort_order)");
+      let query = supabase.from("menu_items").select("*, categories(name, emoji, display_order, is_active)");
       if (tenantId) query = query.eq("tenant_id", tenantId);
       const { data, error } = await query.order("name");
       if (error) throw error;
@@ -54,7 +56,8 @@ export function useMenuItems() {
           ...mi,
           category: categories?.name ?? "Outros",
           category_emoji: categories?.emoji ?? "🍴",
-          category_order: categories?.sort_order ?? 9999,
+          category_order: categories?.display_order ?? 9999,
+          category_active: categories?.is_active ?? true,
         }))
         .sort((a, b) => a.category_order - b.category_order || a.name.localeCompare(b.name)) as DbMenuItem[];
     },

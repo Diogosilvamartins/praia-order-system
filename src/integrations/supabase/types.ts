@@ -191,8 +191,10 @@ export type Database = {
       categories: {
         Row: {
           created_at: string
+          display_order: number
           emoji: string
           id: string
+          is_active: boolean
           name: string
           preparation_area: string
           sort_order: number
@@ -202,8 +204,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          display_order?: number
           emoji?: string
           id?: string
+          is_active?: boolean
           name: string
           preparation_area?: string
           sort_order?: number
@@ -212,8 +216,10 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          display_order?: number
           emoji?: string
           id?: string
+          is_active?: boolean
           name?: string
           preparation_area?: string
           sort_order?: number
@@ -1080,6 +1086,7 @@ export type Database = {
         Returns: Json
       }
       active_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      admin_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       create_tenant_with_owner: {
         Args: { _name: string; _service_fee_percent?: number; _slug: string }
         Returns: string

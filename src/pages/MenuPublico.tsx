@@ -29,7 +29,7 @@ export default function MenuPublico() {
   const { menuItems, isLoading } = useMenuItems();
   const categories = [
     { key: "todos", label: "Todos", emoji: "🏖️" },
-    ...[...new Map(menuItems.filter((mi) => mi.available).map((mi) => [mi.category, mi.category_emoji])).entries()]
+    ...[...new Map(menuItems.filter((mi) => mi.available && mi.category_active).map((mi) => [mi.category, mi.category_emoji])).entries()]
       .map(([name, emoji]) => ({ key: name, label: name, emoji })),
   ];
   const { getSetting } = useAppSettings();
@@ -94,7 +94,7 @@ export default function MenuPublico() {
   const deliveryFee = parseFloat(getSetting("delivery_fee") || "5.00");
 
   const filtered = menuItems
-    .filter((mi) => mi.available)
+    .filter((mi) => mi.available && mi.category_active)
     .filter((mi) => {
       const matchCategory = activeCategory === "todos" || mi.category === activeCategory;
       const matchSearch = mi.name.toLowerCase().includes(search.toLowerCase());

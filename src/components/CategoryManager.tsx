@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Check, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Category, CategoryInput, PreparationArea, useCategories } from "@/hooks/use-categories";
@@ -58,8 +59,8 @@ function CategoryFields({
   );
 }
 
-function CategoryRow({ category }: { category: Category }) {
-  const { updateCategory, deleteCategory } = useCategories();
+function CategoryRow({ category, isFirst, isLast }: { category: Category; isFirst: boolean; isLast: boolean }) {
+  const { updateCategory, setCategoryActive, moveCategory, deleteCategory } = useCategories();
   const [draft, setDraft] = useState<CategoryInput>(category);
 
   useEffect(() => {
@@ -86,6 +87,23 @@ function CategoryRow({ category }: { category: Category }) {
     }
   };
 
+  const toggleActive = async (is_active: boolean) => {
+    try {
+      await setCategoryActive.mutateAsync({ id: category.id, is_active });
+      toast.success(is_active ? "Categoria ativada!" : "Categoria desativada!");
+    } catch (error) {
+      toast.error(saveError(error));
+    }
+  };
+
+  const move = async (direction: -1 | 1) => {
+    try {
+      await moveCategory.mutateAsync({ id: category.id, direction });
+    } catch (error) {
+      toast.error(saveError(error));
+    }
+  };
+
   const remove = async () => {
     try {
       await deleteCategory.mutateAsync(category.id);
@@ -96,8 +114,36 @@ function CategoryRow({ category }: { category: Category }) {
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className={`flex flex-wrap items-center gap-2 ${category.is_active ? "" : "opacity-60"}`}>
+      <div className="flex shrink-0">
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={`Subir ${category.name}`}
+          disabled={isFirst || moveCategory.isPending}
+          onClick={() => move(-1)}
+          className="h-9 w-7"
+        >
+          <ArrowUp className="h-4 w-4" />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={`Descer ${category.name}`}
+          disabled={isLast || moveCategory.isPending}
+          onClick={() => move(1)}
+          className="h-9 w-7"
+        >
+          <ArrowDown className="h-4 w-4" />
+        </Button>
+      </div>
       <CategoryFields value={draft} onChange={setDraft} label={category.name} />
+      <Switch
+        aria-label={`Ativa ${category.name}`}
+        checked={category.is_active}
+        disabled={setCategoryActive.isPending}
+        onCheckedChange={toggleActive}
+      />
       <Button
         size="icon"
         variant="outline"
@@ -142,16 +188,16 @@ export function CategoryManager({ open, onOpenChange }: { open: boolean; onOpenC
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Categorias do cardápio</DialogTitle>
           <DialogDescription>
-            Cada categoria vale só para este estabelecimento. O preparo define se os itens vão para a Cozinha ou para o Balcão.
+            Cada categoria vale só para este estabelecimento. Use as setas para mudar a ordem e a chave para ativar ou desativar: categoria desativada some do cardápio do cliente e da venda. O preparo define se os itens vão para a Cozinha ou para o Balcão.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          {categories.map((c) => (
-            <CategoryRow key={c.id} category={c} />
+          {categories.map((c, index) => (
+            <CategoryRow key={c.id} category={c} isFirst={index === 0} isLast={index === categories.length - 1} />
           ))}
           {categories.length === 0 && (
             <p className="text-sm text-muted-foreground py-4 text-center">Nenhuma categoria cadastrada.</p>

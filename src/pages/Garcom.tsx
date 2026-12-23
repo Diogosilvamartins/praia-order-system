@@ -253,7 +253,7 @@ export default function Garcom() {
   }, [orders, selectedTable]);
 
   const availableItems = useMemo(
-    () => menuItems.filter((i) => i.available),
+    () => menuItems.filter((i) => i.available && i.category_active),
     [menuItems]
   );
 

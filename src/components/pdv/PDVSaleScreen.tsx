@@ -51,7 +51,7 @@ export function PDVSaleScreen() {
   const pixDone = useRef(false);
 
   const availableItems = useMemo(
-    () => menuItems.filter((i) => i.available),
+    () => menuItems.filter((i) => i.available && i.category_active),
     [menuItems]
   );
 

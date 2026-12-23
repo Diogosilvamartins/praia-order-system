@@ -18,7 +18,7 @@ export default function LandingPage() {
   const storeName = getSetting("store_name") || publicTenant?.name || "BeachServe";
   const whatsapp = getSetting("whatsapp_number");
 
-  const availableItems = useMemo(() => menuItems.filter((i) => i.available), [menuItems]);
+  const availableItems = useMemo(() => menuItems.filter((i) => i.available && i.category_active), [menuItems]);
   const categories = useMemo(() => [...new Set(availableItems.map((i) => i.category))].sort(), [availableItems]);
   const featuredItems = useMemo(() => availableItems.filter((i) => i.image).slice(0, 6), [availableItems]);
 

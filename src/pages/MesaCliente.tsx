@@ -300,7 +300,7 @@ export default function MesaCliente() {
     }
   };
 
-  const availableItems = useMemo(() => menuItems.filter((i) => i.available), [menuItems]);
+  const availableItems = useMemo(() => menuItems.filter((i) => i.available && i.category_active), [menuItems]);
 
   const categories = useMemo(() => {
     const cats = [...new Set(availableItems.map((i) => i.category))].sort();

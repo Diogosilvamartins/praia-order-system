@@ -85,6 +85,13 @@
       "when": 1798036545064,
       "tag": "0011_tenant_subscriptions",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798036767015,
+      "tag": "0012_categories_order_active_roles",
+      "breakpoints": true
     }
   ]
 }
