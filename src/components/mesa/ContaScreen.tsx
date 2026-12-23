@@ -72,12 +72,11 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
 
   // Load guests for this table
   const loadGuests = useCallback(async () => {
-    const { data } = await supabase
-      .from("table_guests")
-      .select("id, name")
-      .eq("table_id", tableId);
-    if (data) setTableGuests(data.map((g) => ({ ...g, phone: "" })));
-  }, [tableId]);
+    if (!qrToken) return;
+    // Só os nomes de quem está nesta mesa, pela consulta controlada do QR Code
+    const { data } = await supabase.rpc("get_qr_guests", { _qr_token: qrToken });
+    if (data) setTableGuests((data as { id: string; name: string }[]).map((g) => ({ ...g, phone: "" })));
+  }, [qrToken]);
 
   // Load all splits
   const loadSplits = useCallback(async () => {

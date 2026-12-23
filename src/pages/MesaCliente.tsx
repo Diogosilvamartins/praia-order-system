@@ -237,33 +237,18 @@ export default function MesaCliente() {
 
   // Check for active waiter call
   const checkActiveCall = useCallback(async () => {
-    if (!tableId) return;
-    const { data } = await supabase
-      .from("waiter_calls")
-      .select("id")
-      .eq("table_id", tableId)
-      .eq("status", "pending")
-      .maybeSingle();
-    setActiveCall(data?.id ?? null);
-  }, [tableId]);
+    if (!qrToken) return;
+    // Só o chamado desta mesa, pela consulta controlada do QR Code
+    const { data, error } = await supabase.rpc("get_qr_waiter_call", { _qr_token: qrToken });
+    if (!error) setActiveCall((data as string | null) ?? null);
+  }, [qrToken]);
 
+  // O cliente não tem acesso direto aos chamados: confere de tempos em tempos
   useEffect(() => {
     checkActiveCall();
+    const interval = setInterval(checkActiveCall, 10000);
+    return () => clearInterval(interval);
   }, [checkActiveCall]);
-
-  // Realtime for orders, waiter calls and table status
-  useEffect(() => {
-    if (!tableName || !tableId) return;
-    const channel = supabase
-      .channel("mesa-cliente-orders")
-      .on("postgres_changes", { event: "*", schema: "public", table: "waiter_calls" }, () => {
-        checkActiveCall();
-      })
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [tableName, loadOrders, checkActiveCall]);
 
   const handleIdentify = async () => {
     if (!guestName.trim()) {
@@ -367,26 +352,16 @@ export default function MesaCliente() {
   };
 
   const handleCallWaiter = async () => {
-    if (!tableId || !guest || !tableName || activeCall) return;
+    if (!qrToken || !guest || activeCall) return;
     setCallingWaiter(true);
     try {
-      // Get table's assigned waiter
-      const { data: rawTable } = await supabase.rpc("get_table_public", { _id: tableId });
-      const tableData = rawTable as { assigned_waiter_id: string | null } | null;
-
-      const { data, error } = await supabase
-        .from("waiter_calls")
-        .insert({
-          table_id: tableId,
-          table_name: tableName,
-          guest_id: guest.id,
-          guest_name: guest.name,
-          assigned_waiter_id: tableData?.assigned_waiter_id || null,
-        })
-        .select("id")
-        .single();
-      if (error) throw error;
-      setActiveCall(data.id);
+      // O chamado é criado para esta mesa, com o garçom dela, a partir do QR Code
+      const { data, error } = await supabase.rpc("qr_call_waiter", {
+        _qr_token: qrToken,
+        _guest_token: guest.session_token,
+      });
+      if (error || !data) throw error ?? new Error("qr_call_waiter failed");
+      setActiveCall(data as string);
       toast.success("Garçom chamado! Aguarde... 🙋");
     } catch {
       toast.error("Erro ao chamar garçom");
@@ -396,12 +371,13 @@ export default function MesaCliente() {
   };
 
   const handleCancelCall = async () => {
-    if (!activeCall) return;
+    if (!activeCall || !qrToken || !guest) return;
     try {
-      await supabase
-        .from("waiter_calls")
-        .update({ status: "cancelled", resolved_at: new Date().toISOString() })
-        .eq("id", activeCall);
+      const { data: ok, error } = await supabase.rpc("qr_cancel_waiter_call", {
+        _qr_token: qrToken,
+        _guest_token: guest.session_token,
+      });
+      if (error || !ok) throw error ?? new Error("qr_cancel_waiter_call failed");
       setActiveCall(null);
       toast.info("Chamado cancelado");
     } catch {

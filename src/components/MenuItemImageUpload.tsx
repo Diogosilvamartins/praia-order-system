@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ImagePlus, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useTenant } from "@/hooks/useTenant";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -13,6 +14,7 @@ type Props = {
 
 export function MenuItemImageUpload({ value, onChange }: Props) {
   const [uploading, setUploading] = useState(false);
+  const { tenantId } = useTenant();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const getPublicUrl = (path: string) =>
@@ -34,11 +36,13 @@ export function MenuItemImageUpload({ value, onChange }: Props) {
     setUploading(true);
     try {
       const ext = file.name.split(".").pop();
-      const fileName = `${crypto.randomUUID()}.${ext}`;
+      if (!tenantId) throw new Error("Sem estabelecimento ativo");
+      // Cada estabelecimento só grava na própria pasta
+      const fileName = `${tenantId}/${crypto.randomUUID()}.${ext}`;
 
       const { error } = await supabase.storage
         .from("menu-images")
-        .upload(fileName, file, { upsert: true });
+        .upload(fileName, file);
 
       if (error) throw error;
 

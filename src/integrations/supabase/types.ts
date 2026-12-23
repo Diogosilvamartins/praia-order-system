@@ -1189,8 +1189,11 @@ export type Database = {
       }
       get_order_public: { Args: { _id: string }; Returns: Json }
       get_payment_session: { Args: { _session_id: string }; Returns: string }
+      get_public_settings: { Args: { _tenant_id: string }; Returns: Json }
+      get_qr_guests: { Args: { _qr_token: string }; Returns: Json }
       get_qr_orders: { Args: { _qr_token: string }; Returns: Json }
       get_qr_splits: { Args: { _qr_token: string }; Returns: Json }
+      get_qr_waiter_call: { Args: { _qr_token: string }; Returns: string }
       get_table_public: { Args: { _id: string }; Returns: Json }
       get_tenant_payment_methods: {
         Args: { _tenant_id: string }
@@ -1236,6 +1239,14 @@ export type Database = {
       }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       owner_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      qr_call_waiter: {
+        Args: { _guest_token: string; _qr_token: string }
+        Returns: string
+      }
+      qr_cancel_waiter_call: {
+        Args: { _guest_token: string; _qr_token: string }
+        Returns: boolean
+      }
       set_tenant_payment_methods: {
         Args: {
           _card?: boolean

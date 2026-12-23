@@ -1,19 +1,34 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/hooks/useTenant";
+import { useAuth } from "@/hooks/useAuth";
+
+type Setting = { key: string; value: string };
 
 export function useAppSettings() {
   const queryClient = useQueryClient();
   const { tenantId } = useTenant();
 
+  const { user } = useAuth();
+
   const { data: settings = [], isLoading } = useQuery({
-    queryKey: ["app-settings", tenantId],
-    queryFn: async () => {
-      let query = supabase.from("app_settings").select("*");
-      if (tenantId) query = query.eq("tenant_id", tenantId);
-      const { data, error } = await query.order("created_at");
+    queryKey: ["app-settings", tenantId, user?.id ?? null],
+    enabled: !!tenantId,
+    queryFn: async (): Promise<Setting[]> => {
+      // Equipe logada lê as configurações do próprio estabelecimento
+      if (user) {
+        const { data, error } = await supabase
+          .from("app_settings")
+          .select("key, value")
+          .eq("tenant_id", tenantId!)
+          .order("created_at");
+        if (error) throw error;
+        if (data.length > 0) return data;
+      }
+      // Cliente: só os dados públicos do estabelecimento que está acessando
+      const { data, error } = await supabase.rpc("get_public_settings", { _tenant_id: tenantId! });
       if (error) throw error;
-      return data;
+      return (data ?? []) as Setting[];
     },
   });
 

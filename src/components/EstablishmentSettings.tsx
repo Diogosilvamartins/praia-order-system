@@ -64,7 +64,7 @@ function ImageField({
     setUploading(true);
     try {
       const ext = (file.name.split(".").pop() || "png").toLowerCase().replace(/[^a-z0-9]/g, "");
-      const path = `tenants/${tenantId}/${kind}-${Date.now()}.${ext}`;
+      const path = `${tenantId}/${kind}-${Date.now()}.${ext}`;
       const { error } = await supabase.storage.from("menu-images").upload(path, file, { contentType: file.type });
       if (error) throw error;
       onChange(supabase.storage.from("menu-images").getPublicUrl(path).data.publicUrl);
