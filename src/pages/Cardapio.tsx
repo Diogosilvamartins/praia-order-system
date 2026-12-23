@@ -5,10 +5,13 @@ import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useCategories } from "@/hooks/use-categories";
 import { CategoryManager } from "@/components/CategoryManager";
 import { cn } from "@/lib/utils";
-import { Search, Plus, Pencil, Trash2, Check, Tags, Sparkles, Loader2 } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, Check, Tags, Sparkles, Loader2, Calculator } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useTenant } from "@/hooks/useTenant";
-import { RecipeEditor } from "@/components/RecipeEditor";
+import { PricingSection } from "@/components/PricingSection";
+import { IngredientCostsDialog } from "@/components/IngredientCostsDialog";
+import { saveProductCosts, type ProductCosts } from "@/hooks/use-product-costs";
+import { useQueryClient } from "@tanstack/react-query";
 import { MenuItemImageUpload } from "@/components/MenuItemImageUpload";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -71,6 +74,10 @@ export default function Cardapio() {
   const { tenantId } = useTenant();
   const [generatingDescription, setGeneratingDescription] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [ingredientsOpen, setIngredientsOpen] = useState(false);
+  const queryClient = useQueryClient();
+  // Ficha técnica em edição no formulário; null enquanto a salva ainda carrega
+  const [costs, setCosts] = useState<ProductCosts | null>(null);
   const categories = [
     { key: "todos", label: "Todos", emoji: "🏖️" },
     ...tenantCategories.map((c) => ({ key: c.id, label: c.name, emoji: c.emoji })),
@@ -137,6 +144,7 @@ export default function Cardapio() {
       return;
     }
 
+    let productId = editingItem?.id ?? null;
     try {
       if (editingItem) {
         await updateItem.mutateAsync({
@@ -148,9 +156,8 @@ export default function Cardapio() {
           available: form.available,
           image: form.image,
         });
-        toast.success("Item atualizado!");
       } else {
-        await createItem.mutateAsync({
+        productId = await createItem.mutateAsync({
           name: trimmedName,
           description: trimmedDesc,
           price,
@@ -158,11 +165,22 @@ export default function Cardapio() {
           available: form.available,
           image: form.image,
         });
-        toast.success("Item criado!");
       }
-      setDialogOpen(false);
     } catch {
       toast.error("Erro ao salvar item");
+      return;
+    }
+    try {
+      if (productId && costs) {
+        await saveProductCosts(productId, costs);
+        queryClient.invalidateQueries({ queryKey: ["product-costs", productId] });
+        queryClient.invalidateQueries({ queryKey: ["recipe-costs"] });
+      }
+      toast.success(editingItem ? "Item atualizado!" : "Item criado!");
+      setDialogOpen(false);
+    } catch {
+      toast.error("O item foi salvo, mas os custos não. Abra o item e confira a ficha técnica.");
+      setDialogOpen(false);
     }
   };
 
@@ -209,7 +227,10 @@ export default function Cardapio() {
             <h1 className="text-3xl font-display font-bold text-foreground">Cardápio</h1>
             <p className="text-muted-foreground mt-1">Gerencie os itens do cardápio 🌴</p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setIngredientsOpen(true)} className="gap-2">
+              <Calculator className="h-4 w-4" /> Insumos / Custos
+            </Button>
             <Button variant="outline" onClick={() => setCategoriesOpen(true)} className="gap-2">
               <Tags className="h-4 w-4" /> Categorias
             </Button>
@@ -320,7 +341,7 @@ export default function Cardapio() {
 
       {/* Create / Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingItem ? "Editar Item" : "Novo Item"}</DialogTitle>
           </DialogHeader>
@@ -372,8 +393,9 @@ export default function Cardapio() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-foreground">Preço (R$) *</label>
+                <label htmlFor="menu-item-price" className="text-sm font-medium text-foreground">Preço de Venda (R$) *</label>
                 <input
+                  id="menu-item-price"
                   type="number"
                   step="0.01"
                   min="0"
@@ -410,12 +432,15 @@ export default function Cardapio() {
               <span className="text-sm text-foreground">Disponível</span>
             </div>
 
-            {/* Recipe editor - only in edit mode */}
-            {editingItem && (
-              <div className="border-t border-border pt-4">
-                <RecipeEditor menuItemId={editingItem.id} currentPrice={parseFloat(form.price) || 0} />
-              </div>
-            )}
+            <div className="border-t border-border pt-4">
+              <PricingSection
+                key={editingItem?.id ?? "new"}
+                productId={editingItem?.id ?? null}
+                price={parseFloat(form.price) || 0}
+                onApplyPrice={(value) => setForm((current) => ({ ...current, price: value.toFixed(2) }))}
+                onChange={setCosts}
+              />
+            </div>
 
             <div className="flex justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setDialogOpen(false)}>
@@ -435,6 +460,7 @@ export default function Cardapio() {
       </Dialog>
 
       <CategoryManager open={categoriesOpen} onOpenChange={setCategoriesOpen} />
+      <IngredientCostsDialog open={ingredientsOpen} onOpenChange={setIngredientsOpen} />
 
       {/* Delete Confirmation */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>

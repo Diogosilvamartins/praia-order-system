@@ -3,32 +3,26 @@ import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import { useMemo } from "react";
 
-/**
- * Fetches all recipe_items with ingredient costs and returns
- * a map of menu_item_id -> total cost per unit.
- */
+/** Custo por unidade de cada produto (da ficha técnica): menu_item_id -> custo. */
 export function useRecipeCosts() {
   const { tenantId } = useTenant();
-  const { data: recipeItems = [] } = useQuery({
+  const { data: rows = [] } = useQuery({
     queryKey: ["recipe-costs", tenantId],
     queryFn: async () => {
-      let query = supabase.from("recipe_items").select("menu_item_id, quantity_used, ingredients(cost_per_unit)");
+      let query = supabase.from("product_pricing").select("product_id, cost_price");
       if (tenantId) query = query.eq("tenant_id", tenantId);
-      const { data, error } = await query;
+      const { data, error } = await query.limit(1000);
       if (error) throw error;
-      return data as { menu_item_id: string; quantity_used: number; ingredients: { cost_per_unit: number } | null }[];
+      return data;
     },
     staleTime: 60_000,
   });
 
   const costByMenuItem = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const ri of recipeItems) {
-      const cost = (ri.ingredients?.cost_per_unit ?? 0) * ri.quantity_used;
-      map[ri.menu_item_id] = (map[ri.menu_item_id] || 0) + cost;
-    }
+    for (const row of rows) map[row.product_id] = Number(row.cost_price);
     return map;
-  }, [recipeItems]);
+  }, [rows]);
 
   return { costByMenuItem };
 }

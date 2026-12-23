@@ -141,6 +141,13 @@
       "when": 1798039150585,
       "tag": "0019_events_and_instagram",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798039822397,
+      "tag": "0020_product_costs_and_pricing",
+      "breakpoints": true
     }
   ]
 }

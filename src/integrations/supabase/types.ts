@@ -748,6 +748,108 @@ export type Database = {
         }
         Relationships: []
       }
+      product_ingredients: {
+        Row: {
+          created_at: string
+          custom_name: string | null
+          id: string
+          ingredient_id: string | null
+          product_id: string
+          quantity: number
+          tenant_id: string
+          total_cost: number | null
+          unit_cost: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          custom_name?: string | null
+          id?: string
+          ingredient_id?: string | null
+          product_id: string
+          quantity: number
+          tenant_id: string
+          total_cost?: never
+          unit_cost?: number
+        }
+        Update: {
+          created_at?: string
+          custom_name?: string | null
+          id?: string
+          ingredient_id?: string | null
+          product_id?: string
+          quantity?: number
+          tenant_id?: string
+          total_cost?: never
+          unit_cost?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_ingredients_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_ingredients_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_ingredients_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_pricing: {
+        Row: {
+          cost_price: number
+          product_id: string
+          profit_margin_percent: number | null
+          target_cmv_percent: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost_price?: number
+          product_id: string
+          profit_margin_percent?: number | null
+          target_cmv_percent?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          cost_price?: number
+          product_id?: string
+          profit_margin_percent?: number | null
+          target_cmv_percent?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_pricing_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: true
+            referencedRelation: "menu_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_pricing_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -1342,6 +1444,18 @@ export type Database = {
       qr_cancel_waiter_call: {
         Args: { _guest_token: string; _qr_token: string }
         Returns: boolean
+      }
+      refresh_product_pricing: {
+        Args: { _product_id: string }
+        Returns: undefined
+      }
+      save_product_recipe: {
+        Args: {
+          _items: Json
+          _product_id: string
+          _target_cmv_percent?: number
+        }
+        Returns: Json
       }
       set_tenant_payment_methods: {
         Args: {

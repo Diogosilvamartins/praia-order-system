@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Ficha técnica e precificação (CMV, preço sugerido, lucro) no cadastro de produtos, com cadastro de insumos e custos.
 - [x] Aba "Instagram e Divulgação": eventos e promoções, link de dados para o Meta Muse e publicação direta no Instagram.
 - [ ] Publicação direta no Instagram com conta real — aguarda o ID e o token de uma conta Instagram Business para testar.
 - [ ] Botão "Conectar com Instagram" (login pela Meta) — aguarda um aplicativo Meta do dono do sistema (App ID e chave secreta).

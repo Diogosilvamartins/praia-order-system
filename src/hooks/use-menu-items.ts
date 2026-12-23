@@ -92,7 +92,7 @@ export function useMenuItems() {
   const createItem = useMutation({
     mutationFn: async (input: MenuItemInput) => {
       const cat = await getCategory(input.category_id);
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from("menu_items")
         .insert({
           name: input.name,
@@ -103,8 +103,11 @@ export function useMenuItems() {
           preparation_area: cat.preparation_area,
           image: input.image ?? null,
           available: input.available ?? true,
-        });
+        })
+        .select("id")
+        .single();
       if (error) throw error;
+      return data.id as string;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu-items"] }),
   });
