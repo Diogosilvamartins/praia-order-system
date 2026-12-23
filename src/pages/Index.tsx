@@ -7,6 +7,7 @@ import { useOrders } from "@/hooks/use-orders";
 import { useTables } from "@/hooks/use-tables";
 import { DollarSign, ShoppingBag, TrendingUp, Users, QrCode, Copy, ExternalLink } from "lucide-react";
 import { SalesReport } from "@/components/dashboard/SalesReport";
+import { WaiterReport } from "@/components/dashboard/WaiterReport";
 import { ProfitabilityReport } from "@/components/dashboard/ProfitabilityReport";
 import { LowStockAlert } from "@/components/dashboard/LowStockAlert";
 import { FeatureGate } from "@/components/FeatureGate";
@@ -124,6 +125,11 @@ export default function Dashboard() {
         </motion.div>
 
         {/* Lucratividade e CMV: só dono e gerente */}
+        {isAdmin && (
+          <motion.div variants={item}>
+            <WaiterReport />
+          </motion.div>
+        )}
         {isAdmin && (
           <motion.div variants={item}>
             <FeatureGate feature="stock"><ProfitabilityReport /></FeatureGate>

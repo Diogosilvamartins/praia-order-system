@@ -267,6 +267,27 @@
       "when": 1798069054909,
       "tag": "0037_cancellation_read_policy_initplan",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798069280312,
+      "tag": "0038_waiter_attendance_and_service_fee_report",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798069379621,
+      "tag": "0039_waiter_report_testable_allocation",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798069447872,
+      "tag": "0040_verify_waiter_fee_allocation_rules",
+      "breakpoints": true
     }
   ]
 }

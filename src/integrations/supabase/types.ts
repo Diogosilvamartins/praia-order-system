@@ -600,6 +600,7 @@ export type Database = {
           paid_at: string | null
           payload: NonNullable<Json>
           scope: string
+          service_fee_breakdown: Json | null
           status: string
           tenant_id: string
         }
@@ -615,6 +616,7 @@ export type Database = {
           paid_at?: string | null
           payload?: NonNullable<Json>
           scope: string
+          service_fee_breakdown?: Json | null
           status?: string
           tenant_id: string
         }
@@ -629,6 +631,7 @@ export type Database = {
           paid_at?: string | null
           payload?: NonNullable<Json>
           scope?: string
+          service_fee_breakdown?: Json | null
           status?: string
           tenant_id?: string
         }
@@ -876,6 +879,8 @@ export type Database = {
           id: string
           order_number: number
           payment_method: string | null
+          served_by: string | null
+          service_fee_rate: number
           status: Database["public"]["Enums"]["order_status"]
           table_name: string
           tenant_id: string
@@ -889,6 +894,8 @@ export type Database = {
           id?: string
           order_number?: number
           payment_method?: string | null
+          served_by?: string | null
+          service_fee_rate?: number
           status?: Database["public"]["Enums"]["order_status"]
           table_name: string
           tenant_id?: string
@@ -901,6 +908,8 @@ export type Database = {
           id?: string
           order_number?: number
           payment_method?: string | null
+          served_by?: string | null
+          service_fee_rate?: number
           status?: Database["public"]["Enums"]["order_status"]
           table_name?: string
           tenant_id?: string
@@ -908,6 +917,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_served_by_fkey"
+            columns: ["served_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -1823,6 +1839,10 @@ export type Database = {
       active_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       admin_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       ai_month_start: { Args: Record<PropertyKey, never>; Returns: string }
+      allocate_service_fee: {
+        Args: { _fee: number; _weights: Json }
+        Returns: Json
+      }
       consume_ai_use: {
         Args: { _kind: string; _tenant_id: string; _user_id: string }
         Returns: Json
@@ -1864,6 +1884,10 @@ export type Database = {
       get_user_tenant_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      get_waiter_report: {
+        Args: { _from: string; _tenant_id: string; _to: string }
+        Returns: Json
       }
       guest_by_token: {
         Args: { _table_id: string; _token: string }
@@ -1930,6 +1954,10 @@ export type Database = {
       order_cancellation_allowed: {
         Args: { _order_id: string; _table_id: string }
         Returns: boolean
+      }
+      order_waiter_id: {
+        Args: { _actor: string; _table_name: string; _tenant_id: string }
+        Returns: string
       }
       owner_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       public_order_block: {

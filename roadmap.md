@@ -40,7 +40,7 @@
 - [x] Reunir os registros atuais da Micheline na Mesa 1 mantendo os acessos existentes.
 
 ## Relatório de garçons
-- [ ] Relatório para o dono com ranking de atendimentos, quantidades, valores e taxa de serviço a repassar — aguarda definir a atribuição quando vários garçons atendem a mesa.
+- [x] Relatório de garçons no painel: ranking por pedidos atendidos, produtos, consumo, taxa prevista e recebida por garçom; identificação nos novos pedidos e divisão exata das cobranças, com testes e consulta autenticada.
 
 ## Cancelamento solicitado pelo cliente
 - [x] Cliente solicita cancelamento antes da entrega; garçom confere motivo, itens e valor e autoriza ou recusa. Pedidos pagos/em pagamento são protegidos; telas e regras testadas sem cancelar pedidos reais.
