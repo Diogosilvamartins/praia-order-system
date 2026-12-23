@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Baixa automática de estoque pela ficha técnica (com histórico e estorno no cancelamento), entrada de compra, alerta de estoque mínimo e relatório "Lucratividade e CMV".
 - [x] Ficha técnica e precificação (CMV, preço sugerido, lucro) no cadastro de produtos, com cadastro de insumos e custos.
 - [x] Aba "Instagram e Divulgação": eventos e promoções, link de dados para o Meta Muse e publicação direta no Instagram.
 - [ ] Publicação direta no Instagram com conta real — aguarda o ID e o token de uma conta Instagram Business para testar.

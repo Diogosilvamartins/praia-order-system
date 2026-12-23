@@ -3,7 +3,9 @@ import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useIngredients, Ingredient } from "@/hooks/use-ingredients";
 import { cn } from "@/lib/utils";
-import { Search, Plus, Pencil, Trash2, Check, AlertTriangle, Package } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, Check, AlertTriangle, Package, PackagePlus } from "lucide-react";
+import { StockEntryDialog } from "@/components/StockEntryDialog";
+import { isLowStock } from "@/lib/stock";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import {
@@ -54,17 +56,18 @@ export default function Estoque() {
   const [editingItem, setEditingItem] = useState<Ingredient | null>(null);
   const [form, setForm] = useState<FormData>(emptyForm);
   const [deleteTarget, setDeleteTarget] = useState<Ingredient | null>(null);
+  const [entryTarget, setEntryTarget] = useState<Ingredient | null>(null);
 
   const today = new Date().toISOString().split("T")[0];
 
   const filtered = ingredients.filter((ing) => {
     const matchSearch = ing.name.toLowerCase().includes(search.toLowerCase());
-    if (filter === "baixo") return matchSearch && ing.stock_quantity <= ing.min_stock;
+    if (filter === "baixo") return matchSearch && isLowStock(ing);
     if (filter === "vencido") return matchSearch && ing.expiry_date && ing.expiry_date <= today;
     return matchSearch;
   });
 
-  const lowStockCount = ingredients.filter((i) => i.stock_quantity <= i.min_stock).length;
+  const lowStockCount = ingredients.filter(isLowStock).length;
   const expiredCount = ingredients.filter((i) => i.expiry_date && i.expiry_date <= today).length;
 
   const openCreate = () => {
@@ -127,7 +130,6 @@ export default function Estoque() {
   };
 
   const isExpired = (d: string | null) => d && d <= today;
-  const isLowStock = (ing: Ingredient) => ing.stock_quantity <= ing.min_stock;
 
   return (
     <AppLayout>
@@ -135,7 +137,7 @@ export default function Estoque() {
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
             <h1 className="text-3xl font-display font-bold text-foreground">Estoque</h1>
-            <p className="text-muted-foreground mt-1">Ingredientes, custos e validade 📦</p>
+            <p className="text-muted-foreground mt-1">Insumos, custos e validade 📦 A baixa é automática quando o pedido entra em preparo.</p>
           </div>
           <Button onClick={openCreate} className="gap-2">
             <Plus className="h-4 w-4" /> Novo Ingrediente
@@ -204,7 +206,8 @@ export default function Estoque() {
                   <th className="px-4 py-3 font-medium text-muted-foreground">Nome</th>
                   <th className="px-4 py-3 font-medium text-muted-foreground">Unidade</th>
                   <th className="px-4 py-3 font-medium text-muted-foreground text-right">Custo/Un</th>
-                  <th className="px-4 py-3 font-medium text-muted-foreground text-right">Estoque</th>
+                  <th className="px-4 py-3 font-medium text-muted-foreground text-right">Estoque Atual</th>
+                  <th className="px-4 py-3 font-medium text-muted-foreground text-right">Estoque Mínimo</th>
                   <th className="px-4 py-3 font-medium text-muted-foreground">Validade</th>
                   <th className="px-4 py-3 font-medium text-muted-foreground">Status</th>
                   <th className="px-4 py-3 font-medium text-muted-foreground text-right">Ações</th>
@@ -222,7 +225,10 @@ export default function Estoque() {
                     <td className="px-4 py-3 text-muted-foreground">{ing.unit}</td>
                     <td className="px-4 py-3 text-right text-foreground">R$ {Number(ing.cost_per_unit).toFixed(2)}</td>
                     <td className={cn("px-4 py-3 text-right font-medium", isLowStock(ing) ? "text-yellow-500" : "text-foreground")}>
-                      {Number(ing.stock_quantity).toFixed(1)}
+                      {Number(ing.stock_quantity).toLocaleString("pt-BR", { maximumFractionDigits: 3 })}
+                    </td>
+                    <td className="px-4 py-3 text-right text-muted-foreground">
+                      {Number(ing.min_stock).toLocaleString("pt-BR", { maximumFractionDigits: 3 })}
                     </td>
                     <td className="px-4 py-3">
                       {ing.expiry_date ? (
@@ -242,6 +248,9 @@ export default function Estoque() {
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex justify-end gap-1">
+                        <Button variant="outline" size="sm" className="gap-1" aria-label={`Entrada de estoque de ${ing.name}`} onClick={() => setEntryTarget(ing)}>
+                          <PackagePlus className="h-4 w-4" /> Entrada
+                        </Button>
                         <button onClick={() => openEdit(ing)} className="p-2 rounded-lg hover:bg-secondary transition text-muted-foreground hover:text-foreground">
                           <Pencil className="h-4 w-4" />
                         </button>
@@ -253,7 +262,7 @@ export default function Estoque() {
                   </motion.tr>
                 ))}
                 {filtered.length === 0 && (
-                  <tr><td colSpan={7} className="text-center py-10 text-muted-foreground">Nenhum ingrediente encontrado.</td></tr>
+                  <tr><td colSpan={8} className="text-center py-10 text-muted-foreground">Nenhum ingrediente encontrado.</td></tr>
                 )}
               </tbody>
             </table>
@@ -305,7 +314,7 @@ export default function Estoque() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-foreground">Quantidade em estoque</label>
+                <label className="text-sm font-medium text-foreground">Estoque atual</label>
                 <input
                   type="number"
                   step="0.1"
@@ -348,6 +357,8 @@ export default function Estoque() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <StockEntryDialog ingredient={entryTarget} onClose={() => setEntryTarget(null)} />
 
       {/* Delete */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>

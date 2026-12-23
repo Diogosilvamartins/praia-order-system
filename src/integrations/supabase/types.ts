@@ -489,6 +489,40 @@ export type Database = {
           },
         ]
       }
+      order_item_costs: {
+        Row: {
+          order_item_id: string
+          tenant_id: string
+          unit_cost: number
+        }
+        ComputedFields: never
+        Insert: {
+          order_item_id: string
+          tenant_id: string
+          unit_cost: number
+        }
+        Update: {
+          order_item_id?: string
+          tenant_id?: string
+          unit_cost?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_item_costs_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: true
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_item_costs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_item_splits: {
         Row: {
           created_at: string
@@ -915,6 +949,62 @@ export type Database = {
           },
           {
             foreignKeyName: "recipe_items_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stock_movements: {
+        Row: {
+          created_at: string
+          id: string
+          ingredient_id: string
+          order_id: string | null
+          quantity: number
+          reason: string | null
+          tenant_id: string
+          type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          ingredient_id: string
+          order_id?: string | null
+          quantity: number
+          reason?: string | null
+          tenant_id: string
+          type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ingredient_id?: string
+          order_id?: string | null
+          quantity?: number
+          reason?: string | null
+          tenant_id?: string
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_movements_ingredient_id_fkey"
+            columns: ["ingredient_id"]
+            isOneToOne: false
+            referencedRelation: "ingredients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stock_movements_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
             referencedRelation: "tenants"
@@ -1378,6 +1468,10 @@ export type Database = {
       }
       get_order_public: { Args: { _id: string }; Returns: Json }
       get_payment_session: { Args: { _session_id: string }; Returns: string }
+      get_profitability_report: {
+        Args: { _from: string; _tenant_id: string; _to: string }
+        Returns: Json
+      }
       get_public_events: { Args: { _tenant_id: string }; Returns: Json }
       get_public_settings: { Args: { _tenant_id: string }; Returns: Json }
       get_qr_guests: { Args: { _qr_token: string }; Returns: Json }
@@ -1448,6 +1542,15 @@ export type Database = {
       refresh_product_pricing: {
         Args: { _product_id: string }
         Returns: undefined
+      }
+      register_stock_entry: {
+        Args: {
+          _ingredient_id: string
+          _quantity: number
+          _reason?: string
+          _unit_cost?: number
+        }
+        Returns: number
       }
       save_product_recipe: {
         Args: {

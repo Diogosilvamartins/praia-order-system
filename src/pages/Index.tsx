@@ -6,6 +6,9 @@ import { useOrders } from "@/hooks/use-orders";
 import { useTables } from "@/hooks/use-tables";
 import { DollarSign, ShoppingBag, TrendingUp, Users, QrCode, Copy, ExternalLink } from "lucide-react";
 import { SalesReport } from "@/components/dashboard/SalesReport";
+import { ProfitabilityReport } from "@/components/dashboard/ProfitabilityReport";
+import { LowStockAlert } from "@/components/dashboard/LowStockAlert";
+import { useUserRoles } from "@/hooks/useUserRoles";
 import { cn } from "@/lib/utils";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button";
@@ -40,6 +43,7 @@ export default function Dashboard() {
   const { tables } = useTables();
   const [qrOpen, setQrOpen] = useState(false);
   const { activeTenant } = useTenant();
+  const { isAdmin } = useUserRoles();
   const menuUrl = `${window.location.origin}/menu${activeTenant ? `/${activeTenant.slug}` : ""}`;
 
   const stats = [
@@ -56,6 +60,12 @@ export default function Dashboard() {
           <h1 className="text-3xl font-display font-bold text-foreground">Dashboard</h1>
           <p className="text-muted-foreground mt-1">Visão geral do dia ☀️</p>
         </motion.div>
+
+        {isAdmin && (
+          <motion.div variants={item}>
+            <LowStockAlert />
+          </motion.div>
+        )}
 
         <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
           {stats.map((stat) => (
@@ -108,6 +118,13 @@ export default function Dashboard() {
         <motion.div variants={item}>
           <SalesReport />
         </motion.div>
+
+        {/* Lucratividade e CMV: só dono e gerente */}
+        {isAdmin && (
+          <motion.div variants={item}>
+            <ProfitabilityReport />
+          </motion.div>
+        )}
 
         {/* QR Code Card */}
         <motion.div variants={item} className="glass rounded-xl p-5">

@@ -148,6 +148,13 @@
       "when": 1798039822397,
       "tag": "0020_product_costs_and_pricing",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798040190875,
+      "tag": "0021_stock_movements_and_profitability",
+      "breakpoints": true
     }
   ]
 }
