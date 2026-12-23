@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import CloseTableDialog from "@/components/garcom/CloseTableDialog";
+import BillReview from "@/components/garcom/BillReview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -44,7 +45,7 @@ type Screen = "tables" | "table-detail" | "order";
 export default function Garcom() {
   const { user, signOut } = useAuth();
   const { tables, updateTable } = useTables();
-  const { tenantId } = useTenant();
+  const { tenantId, activeTenant } = useTenant();
   const { menuItems, categoryLabels } = useMenuItems();
   const { addOrder, updateOrderStatus, orders } = useOrders({ muted: true });
   const { getSetting } = useAppSettings();
@@ -282,7 +283,7 @@ export default function Garcom() {
 
   const openTableDetail = (tableId: string) => {
     setSelectedTableId(tableId);
-    setShowOrders(false);
+    setShowOrders(tables.find((table) => table.id === tableId)?.status === "bill_requested");
     setScreen("table-detail");
   };
 
@@ -493,7 +494,7 @@ export default function Garcom() {
 
   // ─── TABLES SCREEN ───
   if (screen === "tables") {
-    const myTables = tables.filter((t) => isTableInService(t, user.id));
+    const myTables = tables.filter((t) => t.status !== "bill_requested" && isTableInService(t, user.id));
     const freeTables = tables.filter(
       (t) => t.status === "free" && t.assigned_waiter_id !== user.id
     );
@@ -501,7 +502,7 @@ export default function Garcom() {
       (t) => t.status === "reserved" && t.assigned_waiter_id !== user.id
     );
     const billRequestedTables = tables.filter(
-      (t) => t.status === "bill_requested" && t.assigned_waiter_id !== user.id
+      (t) => t.status === "bill_requested"
     );
     const tablesWithCalls = new Set(waiterCalls.map((c) => c.table_name));
 
@@ -926,7 +927,7 @@ export default function Garcom() {
                 {billRequestedTables.map((t) => {
                   const hasCall = tablesWithCalls.has(t.name);
                   const billTableOrders = orders.filter(
-                    (o) => doesOrderBelongToTable(o, t) && o.status !== "cancelado" && o.status !== "entregue"
+                    (o) => o.table_name === t.name && o.status !== "cancelado"
                   );
                   const billItems = billTableOrders.flatMap((o) =>
                     (o.order_items || []).map((oi) => ({ id: oi.id, qty: oi.quantity, name: oi.menu_items?.name || "Item", isReady: o.status === "pronto" }))
@@ -934,7 +935,8 @@ export default function Garcom() {
                   return (
                     <button
                       key={t.id}
-                      onClick={() => (billItems.length > 0 ? openTableOrders(t.id) : openTableDetail(t.id))}
+                      onClick={() => openTableOrders(t.id)}
+                      aria-label={`Conferir consumo da ${t.name}`}
                       className={cn(
                         "relative flex flex-col items-center p-3 rounded-2xl border-2 active:scale-95 transition-transform",
                         hasCall
@@ -962,7 +964,7 @@ export default function Garcom() {
                       <Receipt className="h-5 w-5 text-destructive mb-1" />
                       <span className="text-sm font-bold text-foreground">{t.name}</span>
                       <span className="text-xs text-destructive">
-                        {hasCall ? "🔔 Chamando!" : "Conta pedida"}
+                        {hasCall ? "🔔 Chamando!" : "Conta pedida — conferir consumo"}
                       </span>
                       {billItems.length > 0 && (
                         <div className="w-full mt-2 space-y-1.5">
@@ -1077,11 +1079,13 @@ export default function Garcom() {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div className="flex-1">
-              <h1 className="text-base font-bold">Pedidos — {selectedTable.name}</h1>
+              <h1 className="text-base font-bold">{selectedTable.status === "bill_requested" ? "Conferir consumo" : "Pedidos"} — {selectedTable.name}</h1>
             </div>
           </div>
           <div className="flex-1 p-4 space-y-3">
-            {activeTableOrders.length > 0 ? (
+            {selectedTable.status === "bill_requested" ? (
+              <BillReview orders={tableOrders} feePercent={activeTenant?.service_fee_percent ?? 0} />
+            ) : activeTableOrders.length > 0 ? (
               <>
                 {activeTableOrders.map((order) => {
                   const statusConfig: Record<string, { label: string; emoji: string; color: string; step: number }> = {
