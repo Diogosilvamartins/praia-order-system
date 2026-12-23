@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 
-export default function WaitlistForm({ slug, tenantId, onSuccess }: { slug?: string; tenantId?: string; onSuccess: () => void }) {
+export default function WaitlistForm({ slug, tenantId, onSuccess }: { slug?: string; tenantId?: string; onSuccess: (requestId: string) => void }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [people, setPeople] = useState("2");
@@ -23,7 +23,7 @@ export default function WaitlistForm({ slug, tenantId, onSuccess }: { slug?: str
         : await supabase.rpc("join_waitlist", { ...args, _slug: slug! });
       if (result.error) throw new Error("Não foi possível salvar. Confira os dados e tente novamente.");
     },
-    onSuccess: () => { toast.success("Cadastro incluído na lista de espera!"); onSuccess(); },
+    onSuccess: () => { toast.success("Cadastro incluído na lista de espera!"); onSuccess(requestId); },
     onError: (e: Error) => setError(e.message),
   });
   const changed = () => { setError(""); setRequestId(crypto.randomUUID()); };

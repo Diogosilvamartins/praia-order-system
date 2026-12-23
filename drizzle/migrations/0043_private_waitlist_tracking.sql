@@ -1,0 +1,3 @@
+CREATE FUNCTION public.get_waitlist_entry(_slug text,_request_id uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT jsonb_build_object('name',w.name,'party_size',w.party_size,'status',w.status,'updated_at',w.updated_at) FROM public.waitlist_entries w JOIN public.tenants t ON t.id=w.tenant_id WHERE t.slug=lower(btrim(_slug)) AND t.is_active AND w.client_request_id=_request_id; $$;
+REVOKE ALL ON FUNCTION public.get_waitlist_entry(text,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_waitlist_entry(text,uuid) TO anon,authenticated,service_role;

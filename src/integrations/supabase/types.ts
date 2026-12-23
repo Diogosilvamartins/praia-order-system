@@ -1830,6 +1830,9 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          notified_at: string | null
+          notified_table_id: string | null
+          notified_table_name: string | null
           party_size: number
           phone: string
           status: string
@@ -1842,6 +1845,9 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          notified_at?: string | null
+          notified_table_id?: string | null
+          notified_table_name?: string | null
           party_size: number
           phone: string
           status?: string
@@ -1853,6 +1859,9 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          notified_at?: string | null
+          notified_table_id?: string | null
+          notified_table_name?: string | null
           party_size?: number
           phone?: string
           status?: string
@@ -1860,6 +1869,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "waitlist_entries_notified_table_id_fkey"
+            columns: ["notified_table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "waitlist_entries_tenant_id_fkey"
             columns: ["tenant_id"]
@@ -1935,6 +1951,10 @@ export type Database = {
       }
       get_waiter_report: {
         Args: { _from: string; _tenant_id: string; _to: string }
+        Returns: Json
+      }
+      get_waitlist_entry: {
+        Args: { _request_id: string; _slug: string }
         Returns: Json
       }
       guest_by_token: {

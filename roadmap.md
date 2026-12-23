@@ -52,3 +52,4 @@
 - [x] Escolha no carrinho do cliente, envio nas observações da cozinha e testes.
 
 - [x] Marcação de produtos pela equipe para exibir o ponto somente nos itens escolhidos.
+- [x] Aviso automático na página privada da espera ao liberar mesa com lugares suficientes, chamando o primeiro grupo compatível; testes de privacidade e capacidade.

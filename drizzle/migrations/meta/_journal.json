@@ -302,6 +302,27 @@
       "when": 1798069851858,
       "tag": "0042_menu_meat_doneness_option",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798070163842,
+      "tag": "0043_private_waitlist_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798070196927,
+      "tag": "0044_automatic_waitlist_table_notice",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798070260400,
+      "tag": "0045_verify_waitlist_notification_rules",
+      "breakpoints": true
     }
   ]
 }
