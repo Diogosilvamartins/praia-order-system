@@ -769,6 +769,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          role: string
           tenant_id: string
           user_id: string
         }
@@ -776,12 +777,14 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          role: string
           tenant_id: string
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
+          role?: string
           tenant_id?: string
           user_id?: string
         }
@@ -809,9 +812,14 @@ export type Database = {
           asaas_subscription_id: string | null
           asaas_wallet_id: string | null
           created_at: string
+          document: string | null
           id: string
+          is_active: boolean
           name: string
+          phone: string | null
           plan_tier: string | null
+          service_fee_percent: number
+          slug: string
           subscription_status: string
           trial_ends_at: string | null
           updated_at: string
@@ -823,9 +831,14 @@ export type Database = {
           asaas_subscription_id?: string | null
           asaas_wallet_id?: string | null
           created_at?: string
+          document?: string | null
           id?: string
+          is_active?: boolean
           name: string
+          phone?: string | null
           plan_tier?: string | null
+          service_fee_percent?: number
+          slug: string
           subscription_status?: string
           trial_ends_at?: string | null
           updated_at?: string
@@ -836,9 +849,14 @@ export type Database = {
           asaas_subscription_id?: string | null
           asaas_wallet_id?: string | null
           created_at?: string
+          document?: string | null
           id?: string
+          is_active?: boolean
           name?: string
+          phone?: string | null
           plan_tier?: string | null
+          service_fee_percent?: number
+          slug?: string
           subscription_status?: string
           trial_ends_at?: string | null
           updated_at?: string
@@ -933,6 +951,10 @@ export type Database = {
     Functions: {
       get_payment_session: { Args: { _session_id: string }; Returns: string }
       get_table_public: { Args: { _id: string }; Returns: Json }
+      get_user_tenant_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       guest_by_token: {
         Args: { _table_id: string; _token: string }
         Returns: Json
