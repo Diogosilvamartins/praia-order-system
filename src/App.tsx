@@ -4,6 +4,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
+import { TenantProvider } from "@/hooks/useTenant";
+import Onboarding from "./pages/Onboarding";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import LandingPage from "./pages/LandingPage";
 import Index from "./pages/Index";
@@ -33,6 +35,7 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
+    <TenantProvider>
       <TooltipProvider>
         <Toaster />
         <Sonner />
@@ -48,6 +51,7 @@ const App = () => (
             <Route path="/pedido-confirmado" element={<PedidoConfirmado />} />
             <Route path="/garcom" element={<ProtectedRoute><Garcom /></ProtectedRoute>} />
             <Route path="/login" element={<Login />} />
+            <Route path="/onboarding" element={<Onboarding />} />
 
             {/* Protected admin routes */}
             <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
@@ -68,6 +72,7 @@ const App = () => (
           </SubscriptionGate>
         </BrowserRouter>
       </TooltipProvider>
+    </TenantProvider>
     </AuthProvider>
   </QueryClientProvider>
 );

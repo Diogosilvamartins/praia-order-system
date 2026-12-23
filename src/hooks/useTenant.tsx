@@ -1,0 +1,104 @@
+import { createContext, useCallback, useContext, useMemo, useState, ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "./useAuth";
+
+export type TenantRole = "owner" | "manager" | "waiter" | "kitchen" | "cashier";
+
+export type Tenant = {
+  id: string;
+  name: string;
+  slug: string;
+  service_fee_percent: number;
+  role: TenantRole;
+};
+
+type TenantContextType = {
+  /** Estabelecimentos do usuário logado (o desenvolvedor vê todos). */
+  tenants: Tenant[];
+  activeTenant: Tenant | null;
+  /** Estabelecimento em uso: o da mesa nas telas do cliente, senão o escolhido pelo usuário logado. */
+  tenantId: string | null;
+  tenantRole: TenantRole | null;
+  isLoading: boolean;
+  setActiveTenant: (id: string) => void;
+  setPublicTenantId: (id: string | null) => void;
+  refetch: () => Promise<unknown>;
+};
+
+const STORAGE_KEY = "active-tenant-id";
+
+const TenantContext = createContext<TenantContextType>({
+  tenants: [],
+  activeTenant: null,
+  tenantId: null,
+  tenantRole: null,
+  isLoading: false,
+  setActiveTenant: () => {},
+  setPublicTenantId: () => {},
+  refetch: async () => {},
+});
+
+export function TenantProvider({ children }: { children: ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
+  const [activeId, setActiveId] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
+  const [publicTenantId, setPublicTenantId] = useState<string | null>(null);
+
+  const { data: tenants = [], isLoading: tenantsLoading, refetch } = useQuery({
+    queryKey: ["my-tenants", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const [members, dev] = await Promise.all([
+        supabase
+          .from("tenant_members")
+          .select("role, tenants(id, name, slug, service_fee_percent)")
+          .eq("user_id", user!.id),
+        supabase.from("user_roles").select("role").eq("user_id", user!.id).eq("role", "owner"),
+      ]);
+      if (members.error) throw members.error;
+      if (dev.error) throw dev.error;
+
+      const mine = (members.data as any[])
+        .filter((m) => m.tenants)
+        .map((m) => ({ ...m.tenants, service_fee_percent: Number(m.tenants.service_fee_percent), role: m.role as TenantRole }));
+
+      if (dev.data.length === 0) return (mine as Tenant[]).sort((a, b) => a.name.localeCompare(b.name));
+
+      // Desenvolvedor: enxerga todos os estabelecimentos.
+      const { data: all, error } = await supabase
+        .from("tenants")
+        .select("id, name, slug, service_fee_percent")
+        .order("name");
+      if (error) throw error;
+      return all.map((t) => ({
+        ...t,
+        service_fee_percent: Number(t.service_fee_percent),
+        role: (mine.find((m) => m.id === t.id)?.role ?? "owner") as TenantRole,
+      })) as Tenant[];
+    },
+  });
+
+  const setActiveTenant = useCallback((id: string) => {
+    localStorage.setItem(STORAGE_KEY, id);
+    setActiveId(id);
+  }, []);
+
+  const value = useMemo<TenantContextType>(() => {
+    const list = user ? tenants : [];
+    const activeTenant = list.find((t) => t.id === activeId) ?? list[0] ?? null;
+    return {
+      tenants: list,
+      activeTenant,
+      tenantId: publicTenantId ?? activeTenant?.id ?? null,
+      tenantRole: activeTenant?.role ?? null,
+      isLoading: authLoading || (!!user && tenantsLoading),
+      setActiveTenant,
+      setPublicTenantId,
+      refetch,
+    };
+  }, [user, tenants, activeId, publicTenantId, authLoading, tenantsLoading, setActiveTenant, refetch]);
+
+  return <TenantContext.Provider value={value}>{children}</TenantContext.Provider>;
+}
+
+export const useTenant = () => useContext(TenantContext);

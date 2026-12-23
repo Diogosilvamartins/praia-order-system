@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useRef, useCallback } from "react";
 
@@ -40,6 +41,7 @@ export type DbOrderItem = {
 
 export function useOrders(options?: { muted?: boolean }) {
   const queryClient = useQueryClient();
+  const { tenantId } = useTenant();
   const muted = options?.muted ?? false;
   const knownOrderIds = useRef<Set<string>>(new Set());
   const isInitialLoad = useRef(true);
@@ -68,11 +70,13 @@ export function useOrders(options?: { muted?: boolean }) {
   }, []);
 
   const { data: orders = [], isLoading } = useQuery({
-    queryKey: ["orders"],
+    queryKey: ["orders", tenantId],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("orders")
-        .select("*, order_items(*, menu_items(id, name, description, price, preparation_area, categories(name)))")
+        .select("*, order_items(*, menu_items(id, name, description, price, preparation_area, categories(name)))");
+      if (tenantId) query = query.eq("tenant_id", tenantId);
+      const { data, error } = await query
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as DbOrder[];
@@ -136,6 +140,7 @@ export function useOrders(options?: { muted?: boolean }) {
           table_name: order.table_name,
           total,
           status: "novo" as const,
+          ...(tenantId ? { tenant_id: tenantId } : {}),
         })
         .select()
         .single();

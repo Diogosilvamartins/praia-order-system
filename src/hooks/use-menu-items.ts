@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 
 export type DbMenuItem = {
@@ -39,14 +40,14 @@ async function getCategory(id: string) {
 
 export function useMenuItems() {
   const queryClient = useQueryClient();
+  const { tenantId } = useTenant();
 
   const { data: menuItems = [], isLoading } = useQuery({
-    queryKey: ["menu-items"],
+    queryKey: ["menu-items", tenantId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("menu_items")
-        .select("*, categories(name, emoji, sort_order)")
-        .order("name");
+      let query = supabase.from("menu_items").select("*, categories(name, emoji, sort_order)");
+      if (tenantId) query = query.eq("tenant_id", tenantId);
+      const { data, error } = await query.order("name");
       if (error) throw error;
       return (data as any[])
         .map(({ categories, ...mi }) => ({

@@ -31,12 +31,16 @@ serve(async (req) => {
       .from("app_settings")
       .select("value")
       .eq("key", "stripe_webhook_secret")
+      .order("created_at", { ascending: true })
+      .limit(1)
       .maybeSingle();
     const webhookSecret = secretData?.value;
 
     let event: Stripe.Event;
 
-    if (webhookSecret && sig) {
+    if (webhookSecret) {
+      // Com o segredo configurado, aviso sem assinatura não é aceito
+      if (!sig) throw new Error("Assinatura do Stripe ausente");
       event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
     } else {
       event = JSON.parse(body);

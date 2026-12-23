@@ -1,3 +1,4 @@
+import { adminTenants } from "../_shared/tenant.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
@@ -41,7 +42,10 @@ serve(async (req) => {
 
     if (!roleData) throw new Error("Acesso negado: apenas admins");
 
-    const { secret } = await req.json();
+    const { secret, tenant_id } = await req.json();
+    const { isDev, ids } = await adminTenants(supabaseAdmin, user.id);
+    const tenantId = typeof tenant_id === "string" ? tenant_id : ids[0];
+    if (!tenantId || (!isDev && !ids.includes(tenantId))) throw new Error("Acesso negado: estabelecimento inválido");
     if (!secret || !secret.startsWith("whsec_")) {
       throw new Error("Secret inválido");
     }
@@ -51,8 +55,8 @@ serve(async (req) => {
     await supabaseAdmin
       .from("app_settings")
       .upsert(
-        { key: "stripe_webhook_secret", value: secret },
-        { onConflict: "key" }
+        { key: "stripe_webhook_secret", value: secret, tenant_id: tenantId },
+        { onConflict: "tenant_id,key" }
       );
 
     return new Response(JSON.stringify({ success: true }), {

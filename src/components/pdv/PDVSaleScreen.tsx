@@ -1,3 +1,4 @@
+import { useTenant } from "@/hooks/useTenant";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders } from "@/hooks/use-orders";
@@ -31,6 +32,7 @@ const paymentMethods = [
 
 export function PDVSaleScreen() {
   const { menuItems, categoryLabels, isLoading } = useMenuItems();
+  const { tenantId } = useTenant();
   const { addOrder } = useOrders();
   const { activeSession, addMovement } = useCashSession();
   const { getSetting } = useAppSettings();
@@ -127,6 +129,7 @@ export function PDVSaleScreen() {
           body: {
             action: "checkout",
             kind: "pdv",
+            ...(tenantId ? { tenantId } : {}),
             tableName: tableName.trim(),
             items: cart.map((c) => ({ id: c.menuItem.id, quantity: c.quantity })),
           },

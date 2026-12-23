@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { UserPlus } from "lucide-react";
+import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
@@ -30,6 +31,7 @@ const roleLabels: Record<AppRole, string> = {
 };
 
 export function CreateUserDialog() {
+  const { tenantId } = useTenant();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
@@ -52,7 +54,7 @@ export function CreateUserDialog() {
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("admin-create-user", {
-        body: { action: "create", email, password, full_name: fullName, role },
+        body: { action: "create", email, password, full_name: fullName, role, tenant_id: tenantId },
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);

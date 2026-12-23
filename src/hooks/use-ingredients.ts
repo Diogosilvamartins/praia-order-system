@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect } from "react";
 
@@ -24,14 +25,14 @@ export type RecipeItem = {
 
 export function useIngredients() {
   const queryClient = useQueryClient();
+  const { tenantId } = useTenant();
 
   const { data: ingredients = [], isLoading } = useQuery({
-    queryKey: ["ingredients"],
+    queryKey: ["ingredients", tenantId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("ingredients")
-        .select("*")
-        .order("name");
+      let query = supabase.from("ingredients").select("*");
+      if (tenantId) query = query.eq("tenant_id", tenantId);
+      const { data, error } = await query.order("name");
       if (error) throw error;
       return data as Ingredient[];
     },
@@ -50,7 +51,7 @@ export function useIngredients() {
 
   const createIngredient = useMutation({
     mutationFn: async (data: Omit<Ingredient, "id" | "created_at" | "updated_at">) => {
-      const { error } = await supabase.from("ingredients").insert(data as any);
+      const { error } = await supabase.from("ingredients").insert({ ...data, ...(tenantId ? { tenant_id: tenantId } : {}) } as any);
       if (error) throw error;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["ingredients"] }),

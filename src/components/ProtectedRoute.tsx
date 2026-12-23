@@ -1,12 +1,14 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRoles } from "@/hooks/useUserRoles";
+import { useTenant } from "@/hooks/useTenant";
 import { canAccessRoute, getDefaultRoute } from "@/lib/access";
 import { Button } from "@/components/ui/button";
 
 export function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading, signOut } = useAuth();
-  const { roles, isLoading: rolesLoading } = useUserRoles();
+  const { roles, isOwner, isLoading: rolesLoading } = useUserRoles();
+  const { tenants } = useTenant();
   const location = useLocation();
 
   if (loading || rolesLoading) {
@@ -19,6 +21,11 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+
+  // A new account with no establishment registers one first
+  if (!isOwner && tenants.length === 0) {
+    return <Navigate to="/onboarding" replace />;
   }
 
   // An account with no profile opens nothing until an administrator assigns one

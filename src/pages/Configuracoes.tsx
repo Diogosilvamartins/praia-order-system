@@ -1,3 +1,4 @@
+import { useTenant } from "@/hooks/useTenant";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
@@ -13,6 +14,7 @@ import { getMonthlyPriceCents, MONTHLY_PRICE_SETTING, parseMonthlyPrice } from "
 export default function Configuracoes() {
   const { getSetting, updateSetting, isLoading } = useAppSettings();
   const { isOwner } = useUserRoles();
+  const { tenantId } = useTenant();
   const queryClient = useQueryClient();
   const [monthlyPrice, setMonthlyPrice] = useState("");
   const savedMonthlyPrice = getSetting(MONTHLY_PRICE_SETTING);
@@ -469,7 +471,7 @@ export default function Configuracoes() {
 
                 // Save actual secret via edge function
                 const { error } = await (await import("@/integrations/supabase/client")).supabase.functions.invoke("save-stripe-secret", {
-                  body: { secret },
+                  body: { secret, tenant_id: tenantId },
                 });
                 if (error) throw error;
 

@@ -3,6 +3,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
+import { getSetting } from "../_shared/tenant.ts";
 import { claimPaid, cleanHandle, createPixLinkWithNsu, unclaim, webhookUrl } from "../_shared/infinitepay.ts";
 
 const Confirm = z.object({
@@ -18,6 +19,7 @@ const Pedido = z.object({
   items: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).min(1).max(100),
   tableName: z.string().max(100).optional(),
   orderType: z.enum(["mesa", "delivery", "retirada", "balcao"]).catch("mesa"),
+  tenantId: z.string().uuid().optional(),
 });
 const Mesa = z.object({
   action: z.literal("checkout"),
@@ -41,7 +43,7 @@ async function settle(admin: any, row: any) {
   const items = row.payload.items as { menu_item_id: string; quantity: number; unit_price: number }[];
   const total = items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
   const { data: order, error } = await admin.from("orders")
-    .insert({ table_name: row.payload.tableName || "Online", total, status: "novo", payment_method: pm })
+    .insert({ table_name: row.payload.tableName || "Online", total, status: "novo", payment_method: pm, ...(row.payload.tenantId ? { tenant_id: row.payload.tenantId } : {}) })
     .select().single();
   if (error) throw error;
   const { error: itemsError } = await admin.from("order_items").insert(items.map((i) => ({ ...i, order_id: order.id })));
@@ -89,8 +91,13 @@ Deno.serve(async (req) => {
 
     const origin = req.headers.get("origin");
     if (!origin) return json({ error: "Origem do pedido não informada" }, 400);
-    const { data: setting } = await admin.from("app_settings").select("value").eq("key", "infinitepay_handle").maybeSingle();
-    const handle = cleanHandle(setting?.value);
+    // O Pix cai na conta do estabelecimento dono dos pedidos
+    let tenantId: string | null = body.kind === "mesa" ? null : body.tenantId ?? null;
+    if (body.kind === "mesa") {
+      const { data: owner } = await admin.from("orders").select("tenant_id").in("id", body.orderIds).limit(1).maybeSingle();
+      tenantId = owner?.tenant_id ?? null;
+    }
+    const handle = cleanHandle(await getSetting(admin, "infinitepay_handle", tenantId));
     if (!handle) return json({ error: "O Pix ainda não foi configurado neste restaurante" }, 400);
 
     let items: { quantity: number; price: number; description: string }[];
@@ -99,7 +106,8 @@ Deno.serve(async (req) => {
       // O valor vem dos pedidos gravados, não da tela.
       const { data: rows, error } = await admin.from("order_items")
         .select("quantity, unit_price, menu_items(name), orders!inner(id, status)")
-        .in("order_id", body.orderIds).neq("orders.status", "cancelado");
+        .in("order_id", body.orderIds).neq("orders.status", "cancelado")
+        .eq("tenant_id", tenantId ?? "00000000-0000-0000-0000-000000000000");
       if (error) throw error;
       items = (rows ?? []).map((r: any) => ({ quantity: r.quantity, price: cents(r.unit_price), description: r.menu_items?.name ?? "Item" }));
       payload = { orderIds: body.orderIds };
@@ -112,11 +120,11 @@ Deno.serve(async (req) => {
       items = body.items.map((i) => ({ quantity: i.quantity, price: cents(byId.get(i.id).price), description: byId.get(i.id).name }));
       payload = {
         tableName: body.tableName,
+        tenantId,
         items: body.items.map((i) => ({ menu_item_id: i.id, quantity: i.quantity, unit_price: Number(byId.get(i.id).price) })),
       };
       if (body.orderType === "delivery") {
-        const { data: fee } = await admin.from("app_settings").select("value").eq("key", "delivery_fee").maybeSingle();
-        const feeCents = cents(fee?.value ?? 0);
+        const feeCents = cents((await getSetting(admin, "delivery_fee", tenantId)) ?? 0);
         if (feeCents > 0) items.push({ quantity: 1, price: feeCents, description: "Taxa de entrega" });
       }
     }

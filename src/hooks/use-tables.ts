@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect } from "react";
 
@@ -22,14 +23,14 @@ export type TableInput = {
 
 export function useTables() {
   const queryClient = useQueryClient();
+  const { tenantId } = useTenant();
 
   const { data: tables = [], isLoading } = useQuery({
-    queryKey: ["tables"],
+    queryKey: ["tables", tenantId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tables")
-        .select("*")
-        .order("name");
+      let query = supabase.from("tables").select("*");
+      if (tenantId) query = query.eq("tenant_id", tenantId);
+      const { data, error } = await query.order("name");
       if (error) throw error;
       return data as DbTable[];
     },
@@ -51,6 +52,7 @@ export function useTables() {
       const { error } = await supabase.from("tables").insert({
         name: input.name,
         capacity: input.capacity,
+        ...(tenantId ? { tenant_id: tenantId } : {}),
       });
       if (error) throw error;
     },

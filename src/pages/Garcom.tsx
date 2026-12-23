@@ -4,6 +4,7 @@ import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders, DbOrder } from "@/hooks/use-orders";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { useAuth } from "@/hooks/useAuth";
+import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import CloseTableDialog from "@/components/garcom/CloseTableDialog";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ type Screen = "tables" | "table-detail" | "order";
 export default function Garcom() {
   const { user, signOut } = useAuth();
   const { tables, updateTable } = useTables();
+  const { tenantId } = useTenant();
   const { menuItems, categoryLabels } = useMenuItems();
   const { addOrder, updateOrderStatus, orders } = useOrders({ muted: true });
   const { getSetting } = useAppSettings();
@@ -108,6 +110,7 @@ export default function Garcom() {
       .select("id, table_name, guest_name, created_at, assigned_waiter_id")
       .eq("status", "pending")
       .order("created_at", { ascending: true });
+    if (tenantId) query = query.eq("tenant_id", tenantId);
 
     if (waiterCallMode === "assigned") {
       query = query.or(`assigned_waiter_id.eq.${user.id},assigned_waiter_id.is.null`);
@@ -115,7 +118,7 @@ export default function Garcom() {
 
     const { data } = await query;
     if (data) setWaiterCalls(data);
-  }, [user, waiterCallMode]);
+  }, [user, waiterCallMode, tenantId]);
 
   const playCallSound = useCallback(() => {
     try {

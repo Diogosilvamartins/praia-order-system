@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           id: string
           key: string
+          tenant_id: string
           updated_at: string
           value: string
         }
@@ -27,6 +28,7 @@ export type Database = {
           created_at?: string
           id?: string
           key: string
+          tenant_id?: string
           updated_at?: string
           value: string
         }
@@ -34,10 +36,19 @@ export type Database = {
           created_at?: string
           id?: string
           key?: string
+          tenant_id?: string
           updated_at?: string
           value?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "app_settings_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       asaas_webhook_events: {
         Row: {
@@ -1001,6 +1012,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_tenant_with_owner: {
+        Args: { _name: string; _service_fee_percent?: number; _slug: string }
+        Returns: string
+      }
       get_payment_session: { Args: { _session_id: string }; Returns: string }
       get_table_public: { Args: { _id: string }; Returns: Json }
       get_user_tenant_ids: {
@@ -1032,6 +1047,10 @@ export type Database = {
         Returns: boolean
       }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      tenant_peer_user_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       user_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
     }
     Enums: {

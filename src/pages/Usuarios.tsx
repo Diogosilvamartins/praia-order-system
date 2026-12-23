@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useUserRoles, AppRole } from "@/hooks/useUserRoles";
 import { useAuth } from "@/hooks/useAuth";
+import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -42,19 +43,31 @@ export default function Usuarios() {
   const [editUser, setEditUser] = useState<{ id: string; name: string } | null>(null);
   const [deleteUser, setDeleteUser] = useState<{ id: string; name: string } | null>(null);
 
+  const { tenantId } = useTenant();
   const { data: users = [], isLoading } = useQuery({
-    queryKey: ["admin-users"],
-    enabled: isAdmin,
+    queryKey: ["admin-users", tenantId],
+    enabled: isAdmin && !!tenantId,
     queryFn: async () => {
+      // Só a equipe do estabelecimento em uso
+      const { data: members, error: mErr } = await supabase
+        .from("tenant_members")
+        .select("user_id")
+        .eq("tenant_id", tenantId!);
+      if (mErr) throw mErr;
+      const ids = members.map((m) => m.user_id);
+      if (ids.length === 0) return [] as UserWithRoles[];
+
       const { data: profiles, error: pErr } = await supabase
         .from("profiles")
         .select("id, full_name")
+        .in("id", ids)
         .order("full_name");
       if (pErr) throw pErr;
 
       const { data: allRoles, error: rErr } = await supabase
         .from("user_roles")
-        .select("user_id, role");
+        .select("user_id, role")
+        .in("user_id", ids);
       if (rErr) throw rErr;
 
       return profiles.map((p) => ({

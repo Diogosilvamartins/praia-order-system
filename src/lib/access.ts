@@ -6,6 +6,18 @@ export const roleRoutes: Record<string, string[]> = {
   garcom: ["/garcom", "/pedidos"],
 };
 
+/** Papéis do estabelecimento que abrem as telas administrativas. */
+export const adminTenantRoles = ["owner", "manager"];
+
+/**
+ * Perfis que valem no estabelecimento em uso: o desenvolvedor mantém tudo;
+ * o perfil de administrador só vale para quem é dono ou gerente daquele estabelecimento.
+ */
+export function getEffectiveRoles(appRoles: string[], tenantRole: string | null): string[] {
+  if (appRoles.includes("owner")) return appRoles;
+  return appRoles.filter((r) => r !== "admin" || (!!tenantRole && adminTenantRoles.includes(tenantRole)));
+}
+
 export function getDefaultRoute(roles: string[]): string {
   if (roles.includes("owner") || roles.includes("admin")) return "/";
   if (roles.includes("garcom")) return "/garcom";

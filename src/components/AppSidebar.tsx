@@ -1,6 +1,8 @@
-import { NavLink as RouterNavLink } from "react-router-dom";
+import { NavLink as RouterNavLink, Link } from "react-router-dom";
+import { useTenant } from "@/hooks/useTenant";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair, GlassWater, ChefHat, Truck, Package, CreditCard } from "lucide-react";
+import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair, GlassWater, ChefHat, Truck, Package, CreditCard, Store } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRoles, AppRole } from "@/hooks/useUserRoles";
 
@@ -32,7 +34,8 @@ interface AppSidebarProps {
 
 export function AppSidebar({ onNavigate }: AppSidebarProps) {
   const { signOut, user } = useAuth();
-  const { roles, isAdmin } = useUserRoles();
+  const { roles, isAdmin, isOwner } = useUserRoles();
+  const { tenants, activeTenant, tenantRole, setActiveTenant } = useTenant();
 
   const visibleLinks = allLinks.filter((link) => {
     if (isAdmin) return true;
@@ -45,9 +48,24 @@ export function AppSidebar({ onNavigate }: AppSidebarProps) {
         <Waves className="h-8 w-8 text-seafoam animate-wave" />
         <div>
           <h1 className="text-lg font-display font-bold text-primary-foreground">BeachServe</h1>
-          <p className="text-xs text-ocean-light">Gestão de Praia</p>
+          <p className="text-xs text-ocean-light truncate">{activeTenant?.name ?? "Gestão de Praia"}</p>
         </div>
       </div>
+
+      {tenants.length > 1 && activeTenant && (
+        <div className="px-3 mb-3">
+          <Select value={activeTenant.id} onValueChange={setActiveTenant}>
+            <SelectTrigger aria-label="Estabelecimento" className="bg-sidebar-accent/40 border-sidebar-border text-sidebar-foreground">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {tenants.map((t) => (
+                <SelectItem key={t.id} value={t.id}>{t.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
 
       <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
         {visibleLinks.map((link) => (
@@ -72,6 +90,16 @@ export function AppSidebar({ onNavigate }: AppSidebarProps) {
       </nav>
 
       <div className="px-3 mb-2">
+        {(isOwner || tenantRole === "owner") && (
+          <Link
+            to="/onboarding?novo=1"
+            onClick={onNavigate}
+            className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-all duration-200 w-full"
+          >
+            <Store className="h-5 w-5" />
+            Novo estabelecimento
+          </Link>
+        )}
         <button
           onClick={() => { signOut(); onNavigate?.(); }}
           className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-all duration-200 w-full"

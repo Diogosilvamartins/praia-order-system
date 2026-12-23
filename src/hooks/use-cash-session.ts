@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 
@@ -30,15 +31,15 @@ export type CashMovement = {
 export function useCashSession() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const { tenantId } = useTenant();
 
   const { data: activeSession, isLoading: sessionLoading } = useQuery({
-    queryKey: ["cash-session-active"],
+    queryKey: ["cash-session-active", tenantId],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("cash_sessions")
-        .select("*")
-        .eq("status", "open")
+      let query = supabase.from("cash_sessions").select("*").eq("status", "open");
+      if (tenantId) query = query.eq("tenant_id", tenantId);
+      const { data, error } = await query
         .order("opened_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -67,6 +68,7 @@ export function useCashSession() {
         opened_by: user!.id,
         opening_amount: openingAmount,
         status: "open",
+        ...(tenantId ? { tenant_id: tenantId } : {}),
       });
       if (error) throw error;
     },

@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 
 export type PreparationArea = "cozinha" | "balcao";
@@ -18,24 +19,9 @@ export type CategoryInput = {
   preparation_area: PreparationArea;
 };
 
-/** Estabelecimento do usuário logado; novas categorias são sempre gravadas nele. */
-async function getMyTenantId(): Promise<string> {
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) throw new Error("Sessão expirada");
-  const { data, error } = await supabase
-    .from("tenant_members")
-    .select("tenant_id")
-    .eq("user_id", auth.user.id)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) throw new Error("Usuário sem estabelecimento");
-  return data.tenant_id;
-}
-
 export function useCategories() {
   const queryClient = useQueryClient();
+  const { tenantId } = useTenant();
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["categories"] });
     queryClient.invalidateQueries({ queryKey: ["menu-items"] });
@@ -43,11 +29,11 @@ export function useCategories() {
   };
 
   const { data: categories = [], isLoading } = useQuery({
-    queryKey: ["categories"],
+    queryKey: ["categories", tenantId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("categories")
-        .select("id, tenant_id, name, emoji, preparation_area, sort_order")
+      let query = supabase.from("categories").select("id, tenant_id, name, emoji, preparation_area, sort_order");
+      if (tenantId) query = query.eq("tenant_id", tenantId);
+      const { data, error } = await query
         .order("sort_order")
         .order("name");
       if (error) throw error;
@@ -57,7 +43,8 @@ export function useCategories() {
 
   const createCategory = useMutation({
     mutationFn: async (input: CategoryInput) => {
-      const tenant_id = await getMyTenantId();
+      if (!tenantId) throw new Error("Sem estabelecimento ativo");
+      const tenant_id = tenantId;
       const sort_order = categories.reduce((max, c) => Math.max(max, c.sort_order), 0) + 1;
       const { error } = await supabase.from("categories").insert({ ...input, tenant_id, sort_order });
       if (error) throw error;

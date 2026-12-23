@@ -84,7 +84,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: priceSetting, error: priceError } = await admin.from("app_settings")
-      .select("value").eq("key", MONTHLY_PRICE_SETTING).maybeSingle();
+      .select("value").eq("key", MONTHLY_PRICE_SETTING).order("updated_at", { ascending: false }).limit(1).maybeSingle();
     if (priceError) throw priceError;
     const monthlyPriceCents = getMonthlyPriceCents(priceSetting?.value);
 

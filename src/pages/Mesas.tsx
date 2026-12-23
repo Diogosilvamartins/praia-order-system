@@ -8,6 +8,7 @@ import { useTables, DbTable } from "@/hooks/use-tables";
 import { useOrders } from "@/hooks/use-orders";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { useAppSettings } from "@/hooks/use-app-settings";
+import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,6 +61,7 @@ export default function Mesas() {
   const { tables, isLoading, createTable, updateTable, deleteTable } = useTables();
   const { orders, updateOrderStatus } = useOrders();
   const { isAdmin } = useUserRoles();
+  const { tenantId } = useTenant();
   const { getSetting } = useAppSettings();
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -104,12 +106,14 @@ export default function Mesas() {
   const [waiterCalls, setWaiterCalls] = useState<WaiterCallInfo[]>([]);
 
   const loadWaiterCalls = useCallback(async () => {
-    const { data } = await supabase
+    let query = supabase
       .from("waiter_calls")
       .select("id, table_name")
       .eq("status", "pending");
+    if (tenantId) query = query.eq("tenant_id", tenantId);
+    const { data } = await query;
     if (data) setWaiterCalls(data);
-  }, []);
+  }, [tenantId]);
 
   useEffect(() => {
     loadWaiterCalls();

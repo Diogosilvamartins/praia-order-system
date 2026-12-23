@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useParams } from "react-router-dom";
+import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import ContaScreen from "@/components/mesa/ContaScreen";
 import { useMenuItems } from "@/hooks/use-menu-items";
@@ -78,6 +79,13 @@ export default function MesaCliente() {
   const [identifying, setIdentifying] = useState(false);
 
   const [tableName, setTableName] = useState("");
+  const [tableTenantId, setTableTenantId] = useState<string | null>(null);
+  const { setPublicTenantId } = useTenant();
+  // O cardápio e os pedidos desta tela são do estabelecimento da mesa
+  useEffect(() => {
+    setPublicTenantId(tableTenantId);
+    return () => setPublicTenantId(null);
+  }, [tableTenantId, setPublicTenantId]);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("todos");
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -174,8 +182,9 @@ export default function MesaCliente() {
     if (!tableId) return;
     const loadTable = () =>
       supabase.rpc("get_table_public", { _id: tableId }).then(({ data: raw }) => {
-        const data = raw as { name: string; status: string } | null;
+        const data = raw as { name: string; status: string; tenant_id?: string } | null;
         if (data) {
+          setTableTenantId(data.tenant_id ?? null);
           setTableName(data.name);
           setTableStatus(data.status);
         }
@@ -338,7 +347,7 @@ export default function MesaCliente() {
       const total = cart.reduce((s, c) => s + c.price * c.quantity, 0);
       const { data: newOrder, error } = await supabase
         .from("orders")
-        .insert({ table_name: tableName, total, status: "novo" as const })
+        .insert({ table_name: tableName, total, status: "novo" as const, ...(tableTenantId ? { tenant_id: tableTenantId } : {}) })
         .select()
         .single();
       if (error) throw error;
