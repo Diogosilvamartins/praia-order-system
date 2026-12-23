@@ -1,0 +1,2 @@
+ALTER TABLE public.menu_items ADD COLUMN allows_meat_doneness boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.menu_items.allows_meat_doneness IS 'Equipe habilita escolha do ponto da carne no carrinho do cliente.';

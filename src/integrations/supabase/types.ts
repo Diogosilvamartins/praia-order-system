@@ -463,6 +463,7 @@ export type Database = {
       }
       menu_items: {
         Row: {
+          allows_meat_doneness: boolean
           available: boolean
           category: Database["public"]["Enums"]["menu_category"]
           category_id: string | null
@@ -478,6 +479,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allows_meat_doneness?: boolean
           available?: boolean
           category?: Database["public"]["Enums"]["menu_category"]
           category_id?: string | null
@@ -492,6 +494,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          allows_meat_doneness?: boolean
           available?: boolean
           category?: Database["public"]["Enums"]["menu_category"]
           category_id?: string | null

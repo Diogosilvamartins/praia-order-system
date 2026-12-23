@@ -59,6 +59,7 @@ type FormData = {
   price: string;
   category_id: string;
   available: boolean;
+  allows_meat_doneness: boolean;
   image: string | null;
 };
 
@@ -68,6 +69,7 @@ const emptyForm: FormData = {
   price: "",
   category_id: "",
   available: true,
+  allows_meat_doneness: false,
   image: null,
 };
 
@@ -119,6 +121,7 @@ export default function Cardapio() {
       price: String(mi.price),
       category_id: mi.category_id ?? "",
       available: mi.available,
+      allows_meat_doneness: mi.allows_meat_doneness,
       image: mi.image,
     });
     setDialogOpen(true);
@@ -160,6 +163,7 @@ export default function Cardapio() {
           price,
           category_id: form.category_id,
           available: form.available,
+          allows_meat_doneness: form.allows_meat_doneness,
           image: form.image,
         });
       } else {
@@ -169,6 +173,7 @@ export default function Cardapio() {
           price,
           category_id: form.category_id,
           available: form.available,
+          allows_meat_doneness: form.allows_meat_doneness,
           image: form.image,
         });
       }
@@ -464,6 +469,10 @@ export default function Cardapio() {
                 onCheckedChange={(checked) => setForm({ ...form, available: checked })}
               />
               <span className="text-sm text-foreground">Disponível</span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Switch id="menu-meat-doneness" checked={form.allows_meat_doneness} onCheckedChange={checked => setForm({ ...form, allows_meat_doneness: checked })} />
+              <label htmlFor="menu-meat-doneness" className="text-sm text-foreground">Permitir escolha do ponto da carne</label>
             </div>
 
             <div className="border-t border-border pt-4">

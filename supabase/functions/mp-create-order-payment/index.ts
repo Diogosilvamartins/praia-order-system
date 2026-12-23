@@ -23,7 +23,7 @@ const GuestShare = z.object({ ...base, kind: z.literal("guest_share"), tableId: 
 const Pedido = z.object({
   ...base, kind: z.literal("pedido"),
   tenantId: z.string().uuid(),
-  items: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).min(1).max(100),
+  items: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99), notes: z.string().trim().max(300).nullable().optional() })).min(1).max(100),
   tableName: z.string().max(100).optional(),
   orderType: z.enum(["mesa", "delivery", "retirada", "balcao"]).catch("mesa"),
 });
@@ -179,7 +179,7 @@ Deno.serve(async (req) => {
         if (body.orderType === "delivery") amount += Math.max(0, cents((await getSetting(admin, "delivery_fee", tenantId)) ?? 0));
         payload = {
           tableName: body.tableName || "Online",
-          items: body.items.map((i) => ({ menu_item_id: i.id, quantity: i.quantity })),
+          items: body.items.map((i) => ({ menu_item_id: i.id, quantity: i.quantity, notes: i.notes ?? null })),
         };
       }
     }

@@ -295,6 +295,13 @@
       "when": 1798069566183,
       "tag": "0041_tenant_waitlist",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798069851858,
+      "tag": "0042_menu_meat_doneness_option",
+      "breakpoints": true
     }
   ]
 }

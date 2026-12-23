@@ -13,6 +13,8 @@ import { orderBlockMessage } from "@/lib/order-rules";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import MeatDonenessSelect from "@/components/menu/MeatDonenessSelect";
+import { customerOrderItem, MeatDoneness } from "@/lib/meat-doneness";
 
 import { toast } from "sonner";
 import {
@@ -42,6 +44,7 @@ type CartItem = {
   price: number;
   quantity: number;
   image?: string | null;
+  doneness?: MeatDoneness;
 };
 
 type GuestInfo = {
@@ -352,7 +355,7 @@ export default function MesaCliente() {
     if (isClosed) { toast.error("Estabelecimento fechado. Não é possível enviar pedidos agora."); return; }
     setSending(true);
     try {
-      const items = cart.map((c) => ({ menu_item_id: c.id, quantity: c.quantity }));
+      const items = cart.map(customerOrderItem);
       // Reenviar o mesmo pedido (conexão caiu) não lança outro na cozinha
       const { data, error } = await supabase.rpc("submit_qr_order", {
         _qr_token: qrToken,
@@ -779,6 +782,7 @@ export default function MesaCliente() {
                           <p className="text-xs text-muted-foreground">
                             R$ {(c.price * c.quantity).toFixed(2)}
                           </p>
+                          <MeatDonenessSelect enabled={!!menuItems.find(item => item.id === c.id)?.allows_meat_doneness} name={c.name} value={c.doneness} quantity={c.quantity} onChange={doneness => setCart(prev => prev.map(item => item.id === c.id ? { ...item, doneness } : item))} />
                         </div>
                         <div className="flex items-center gap-1">
                           <button

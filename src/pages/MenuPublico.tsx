@@ -16,6 +16,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2, MapPin, Store, CreditCard, Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import MeatDonenessSelect from "@/components/menu/MeatDonenessSelect";
+import { customerOrderItem, meatDonenessNotes, MeatDoneness } from "@/lib/meat-doneness";
 import { toast } from "sonner";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -26,6 +28,7 @@ type CartItem = {
   name: string;
   price: number;
   quantity: number;
+  doneness?: MeatDoneness;
 };
 
 type OrderType = "mesa" | "delivery";
@@ -163,7 +166,7 @@ export default function MenuPublico() {
     try {
       // Save order to database
       const orderTarget = orderType === "mesa" ? (customerTable || "Não informada") : "Delivery";
-      const orderItems = cart.map((c) => ({ menu_item_id: c.id, quantity: c.quantity }));
+      const orderItems = cart.map(customerOrderItem);
       // Reenviar o mesmo pedido (conexão caiu) não cria outro
       const { data: placed, error: placeError } = await supabase.rpc("submit_public_order", {
         _slug: slug ?? publicTenant?.slug ?? null,
@@ -197,6 +200,7 @@ export default function MenuPublico() {
       message += `\n📋 *Itens:*\n`;
       cart.forEach((item) => {
         message += `• ${item.quantity}x ${item.name} — R$ ${(item.price * item.quantity).toFixed(2)}\n`;
+        if (item.doneness) message += `  ${meatDonenessNotes(item.doneness)}\n`;
       });
 
       if (orderType === "delivery") {
@@ -556,6 +560,7 @@ export default function MenuPublico() {
                           <div className="flex-1 min-w-0">
                             <p className="font-medium text-foreground truncate">{item.name}</p>
                             <p className="text-sm text-muted-foreground">R$ {item.price.toFixed(2)} un.</p>
+                            <MeatDonenessSelect enabled={!!menuItems.find(mi => mi.id === item.id)?.allows_meat_doneness} name={item.name} value={item.doneness} quantity={item.quantity} onChange={doneness => setCart(prev => prev.map(c => c.id === item.id ? { ...c, doneness } : c))} />
                           </div>
                           <div className="flex items-center gap-2">
                             <button
@@ -658,7 +663,7 @@ export default function MenuPublico() {
                           buildBody={() => cart.length === 0 ? null : {
                             kind: "pedido",
                             ...(publicTenant ? { tenantId: publicTenant.id } : {}),
-                            items: cart.map((c) => ({ id: c.id, quantity: c.quantity })),
+                            items: cart.map((c) => ({ id: c.id, quantity: c.quantity, notes: meatDonenessNotes(c.doneness) })),
                             tableName: orderType === "mesa" ? (customerTable || "Não informada") : "Delivery",
                             orderType,
                           }}

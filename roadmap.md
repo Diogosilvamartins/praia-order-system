@@ -47,3 +47,8 @@
 
 ## Lista de espera
 - [x] Cadastro de nome, telefone e pessoas pelo cliente e pela equipe, acompanhamento em Mesas e QR/link público por estabelecimento; fluxo conferido no navegador.
+
+## Ponto da carne
+- [x] Escolha no carrinho do cliente, envio nas observações da cozinha e testes.
+
+- [x] Marcação de produtos pela equipe para exibir o ponto somente nos itens escolhidos.

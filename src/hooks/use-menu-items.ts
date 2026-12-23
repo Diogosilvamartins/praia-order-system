@@ -17,6 +17,7 @@ export type DbMenuItem = {
   category_active: boolean;
   image: string | null;
   available: boolean;
+  allows_meat_doneness: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -28,6 +29,7 @@ export type MenuItemInput = {
   category_id: string;
   image?: string | null;
   available?: boolean;
+  allows_meat_doneness?: boolean;
 };
 
 async function getCategory(id: string) {
@@ -103,6 +105,7 @@ export function useMenuItems() {
           preparation_area: cat.preparation_area,
           image: input.image ?? null,
           available: input.available ?? true,
+          allows_meat_doneness: input.allows_meat_doneness ?? false,
         })
         .select("id")
         .single();
@@ -125,6 +128,7 @@ export function useMenuItems() {
           preparation_area: cat.preparation_area,
           image: input.image ?? null,
           available: input.available,
+          allows_meat_doneness: input.allows_meat_doneness,
         })
         .eq("id", id);
       if (error) throw error;
