@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sortTablesByName } from "@/lib/table-order";
+import { isTableInService, sortTablesByName } from "@/lib/table-order";
 
 describe("ordem das mesas", () => {
   it("ordena pelo número, com a mesa 99 por último", () => {
@@ -11,5 +11,19 @@ describe("ordem das mesas", () => {
   it("deixa mesas sem número depois das numeradas", () => {
     const sorted = sortTablesByName([{ name: "Varanda" }, { name: "Mesa 2" }]).map((t) => t.name);
     expect(sorted).toEqual(["Mesa 2", "Varanda"]);
+  });
+});
+
+describe("mesas em atendimento do garçom", () => {
+  it("mostra mesa ocupada mesmo quando foi atribuída a outro usuário", () => {
+    expect(isTableInService({ status: "occupied", assigned_waiter_id: "outro-garcom" }, "garcom-logado")).toBe(true);
+  });
+
+  it("mostra mesa livre atribuída ao garçom logado", () => {
+    expect(isTableInService({ status: "free", assigned_waiter_id: "garcom-logado" }, "garcom-logado")).toBe(true);
+  });
+
+  it("não tira a mesa livre sem responsável da seção de mesas livres", () => {
+    expect(isTableInService({ status: "free", assigned_waiter_id: null }, "garcom-logado")).toBe(false);
   });
 });

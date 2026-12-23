@@ -31,6 +31,7 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isTableInService } from "@/lib/table-order";
 
 type CartItem = {
   menuItem: DbMenuItem;
@@ -492,9 +493,7 @@ export default function Garcom() {
 
   // ─── TABLES SCREEN ───
   if (screen === "tables") {
-    const myTables = tables.filter(
-      (t) => t.assigned_waiter_id === user.id || (t.status === "occupied" && !t.assigned_waiter_id)
-    );
+    const myTables = tables.filter((t) => isTableInService(t, user.id));
     const freeTables = tables.filter(
       (t) => t.status === "free" && t.assigned_waiter_id !== user.id
     );
@@ -596,7 +595,7 @@ export default function Garcom() {
             <div>
               <h2 className="text-sm font-semibold text-muted-foreground mb-2 flex items-center gap-1">
                 <UserCheck className="h-4 w-4" />
-                Minhas Mesas ({myTables.length})
+                Mesas em Atendimento ({myTables.length})
               </h2>
               <div className="grid grid-cols-3 gap-3">
                 {myTables.map((t) => {

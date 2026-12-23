@@ -16,3 +16,10 @@ export function compareTableNames(a: string, b: string) {
 export function sortTablesByName<T extends { name: string }>(tables: T[]): T[] {
   return [...tables].sort((x, y) => compareTableNames(x.name, y.name));
 }
+
+export function isTableInService(
+  table: { status: string; assigned_waiter_id: string | null },
+  waiterId: string,
+) {
+  return table.assigned_waiter_id === waiterId || table.status === "occupied";
+}
