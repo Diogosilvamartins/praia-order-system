@@ -134,6 +134,13 @@
       "when": 1798038559844,
       "tag": "0018_unify_tenant_contact_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798039150585,
+      "tag": "0019_events_and_instagram",
+      "breakpoints": true
     }
   ]
 }

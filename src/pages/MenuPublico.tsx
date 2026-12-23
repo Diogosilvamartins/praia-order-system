@@ -5,7 +5,8 @@ import { useMenuItems } from "@/hooks/use-menu-items";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
 import { useBrandColor } from "@/hooks/use-brand-color";
-import { StoreBanner, ClosedNotice } from "@/components/menu/StoreInfo";
+import { StoreBanner, ClosedNotice, EventsStrip } from "@/components/menu/StoreInfo";
+import { usePublicEvents } from "@/hooks/use-events";
 import { missingForMinimum, orderBlockMessage } from "@/lib/order-rules";
 import { usePublicTenant } from "@/hooks/useTenant";
 import { createRequestIdTracker, orderSignature } from "@/lib/request-id";
@@ -41,6 +42,7 @@ export default function MenuPublico() {
   const { slug } = useParams<{ slug: string }>();
   const { publicTenant, isLoading: tenantLoading } = usePublicTenant(slug);
   useBrandColor(publicTenant?.primary_color);
+  const publicEvents = usePublicEvents(publicTenant?.id);
   const isClosed = !!publicTenant && !publicTenant.open_now;
   const requestIds = useRef(createRequestIdTracker());
   // As telas de confirmação voltam para o cardápio deste estabelecimento
@@ -273,6 +275,7 @@ export default function MenuPublico() {
             prepTimeMinutes={publicTenant.prep_time_minutes}
           />
         )}
+        <EventsStrip events={publicEvents} />
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input

@@ -1,4 +1,5 @@
-import { Clock, DoorClosed } from "lucide-react";
+import { CalendarDays, Clock, DoorClosed } from "lucide-react";
+import { formatEventDate, type PublicEvent } from "@/hooks/use-events";
 
 type StoreBannerProps = {
   name: string;
@@ -42,5 +43,31 @@ export function ClosedNotice() {
         <p className="text-sm">Você pode ver o cardápio, mas não é possível enviar pedidos agora.</p>
       </div>
     </div>
+  );
+}
+
+/** Eventos e promoções ativos, no topo do cardápio do cliente. */
+export function EventsStrip({ events }: { events: PublicEvent[] }) {
+  if (events.length === 0) return null;
+  return (
+    <section aria-label="Eventos e promoções" className="space-y-2">
+      <h2 className="font-display font-bold text-foreground">Eventos e promoções</h2>
+      <div className="flex gap-3 overflow-x-auto pb-1">
+        {events.map((event) => (
+          <article key={event.id} className="w-64 shrink-0 overflow-hidden rounded-2xl border border-border bg-card">
+            {event.image_url && <img src={event.image_url} alt="" className="h-28 w-full object-cover" />}
+            <div className="space-y-1 p-3">
+              <h3 className="font-semibold leading-tight text-foreground">{event.title}</h3>
+              {event.event_date && (
+                <p className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                  <CalendarDays className="h-3.5 w-3.5" /> {formatEventDate(event.event_date)}
+                </p>
+              )}
+              {event.description && <p className="text-sm text-muted-foreground whitespace-pre-line">{event.description}</p>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }

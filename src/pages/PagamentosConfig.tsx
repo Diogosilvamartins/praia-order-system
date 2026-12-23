@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
+import { saveTenantSecretRow } from "@/lib/tenant-secrets";
 import { useTenant } from "@/hooks/useTenant";
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
 
@@ -111,17 +112,12 @@ export default function PagamentosConfig() {
     if (pixOn && !cleanHandle) return toast.error("Informe a InfiniteTag antes de ativar o Pix");
     setSaving("pix");
     try {
-      const { error } = await supabase.from("tenant_payment_credentials").upsert(
-        {
-          tenant_id: tenantId,
-          infinitepay_handle: cleanHandle || null,
-          infinitepay_client_id: clientId.trim() || null,
-          // Campo vazio mantém o segredo já salvo
-          ...(clientSecret.trim() ? { infinitepay_client_secret: clientSecret.trim() } : {}),
-        },
-        { onConflict: "tenant_id" },
-      );
-      if (error) throw error;
+      await saveTenantSecretRow("tenant_payment_credentials", tenantId, {
+        infinitepay_handle: cleanHandle || null,
+        infinitepay_client_id: clientId.trim() || null,
+        // Campo vazio mantém o segredo já salvo
+        ...(clientSecret.trim() ? { infinitepay_client_secret: clientSecret.trim() } : {}),
+      });
       const { error: flagError } = await supabase.rpc("set_tenant_payment_methods", { _tenant_id: tenantId, _pix: pixOn });
       if (flagError) throw flagError;
       await refresh();
@@ -145,16 +141,11 @@ export default function PagamentosConfig() {
     if (cardOn && !(wh || saved?.has_stripe_webhook_secret)) return toast.error("Informe o segredo do webhook antes de ativar o cartão");
     setSaving("card");
     try {
-      const { error } = await supabase.from("tenant_payment_credentials").upsert(
-        {
-          tenant_id: tenantId,
-          stripe_publishable_key: pk || null,
-          ...(sk ? { stripe_secret_key: sk } : {}),
-          ...(wh ? { stripe_webhook_secret: wh } : {}),
-        },
-        { onConflict: "tenant_id" },
-      );
-      if (error) throw error;
+      await saveTenantSecretRow("tenant_payment_credentials", tenantId, {
+        stripe_publishable_key: pk || null,
+        ...(sk ? { stripe_secret_key: sk } : {}),
+        ...(wh ? { stripe_webhook_secret: wh } : {}),
+      });
       const { error: flagError } = await supabase.rpc("set_tenant_payment_methods", { _tenant_id: tenantId, _card: cardOn });
       if (flagError) throw flagError;
       await refresh();

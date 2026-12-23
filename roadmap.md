@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Aba "Instagram e Divulgação": eventos e promoções, link de dados para o Meta Muse e publicação direta no Instagram.
+- [ ] Publicação direta no Instagram com conta real — aguarda o ID e o token de uma conta Instagram Business para testar.
+- [ ] Botão "Conectar com Instagram" (login pela Meta) — aguarda um aplicativo Meta do dono do sistema (App ID e chave secreta).
 - [x] Gerador de descrição de produtos com IA para dono/gerente, com até 200 caracteres e edição antes de salvar.
 - [x] Mensalidade do restaurante: R$ 199,90/mês, todos os meios de pagamento, na conta Stripe do desenvolvedor
 - [x] Bloqueio automático após a segunda mensalidade atrasada (admin, garçom e cliente)

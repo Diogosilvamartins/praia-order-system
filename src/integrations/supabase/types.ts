@@ -236,6 +236,48 @@ export type Database = {
           },
         ]
       }
+      establishment_events: {
+        Row: {
+          created_at: string
+          description: string
+          event_date: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          tenant_id: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          event_date?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          tenant_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          event_date?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          tenant_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "establishment_events_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       infinitepay_payments: {
         Row: {
           amount_cents: number
@@ -336,6 +378,51 @@ export type Database = {
             foreignKeyName: "ingredients_tenant_id_fkey"
             columns: ["tenant_id"]
             isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      instagram_integrations: {
+        Row: {
+          access_token: string | null
+          auto_post_enabled: boolean
+          created_at: string
+          has_access_token: boolean | null
+          instagram_business_account_id: string | null
+          last_auto_post_on: string | null
+          preferred_post_time: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token?: string | null
+          auto_post_enabled?: boolean
+          created_at?: string
+          has_access_token?: never
+          instagram_business_account_id?: string | null
+          last_auto_post_on?: string | null
+          preferred_post_time?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string | null
+          auto_post_enabled?: boolean
+          created_at?: string
+          has_access_token?: never
+          instagram_business_account_id?: string | null
+          last_auto_post_on?: string | null
+          preferred_post_time?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "instagram_integrations_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
             referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
@@ -1189,6 +1276,7 @@ export type Database = {
       }
       get_order_public: { Args: { _id: string }; Returns: Json }
       get_payment_session: { Args: { _session_id: string }; Returns: string }
+      get_public_events: { Args: { _tenant_id: string }; Returns: Json }
       get_public_settings: { Args: { _tenant_id: string }; Returns: Json }
       get_qr_guests: { Args: { _qr_token: string }; Returns: Json }
       get_qr_orders: { Args: { _qr_token: string }; Returns: Json }
