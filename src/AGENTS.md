@@ -1,0 +1,1 @@
+- Tables whose secret columns the browser cannot read (`tenant_payment_credentials`, `instagram_integrations`) are written with `saveTenantSecretRow` (`src/lib/tenant-secrets.ts`), never an `upsert` carrying a secret. Why: `ON CONFLICT DO UPDATE` needs SELECT on the secret column and fails with 403.

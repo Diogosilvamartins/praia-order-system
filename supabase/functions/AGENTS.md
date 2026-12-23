@@ -1,0 +1,2 @@
+- Instagram: credentials per establishment in `instagram_integrations` (owner/manager); `instagram-direct-post` publishes and its `auto` action runs from the hourly schedule `instagram-auto-post` (rules in its `rules.ts`); `muse-catalog-feed` serves only public data. Why: each establishment posts to its own account.
+- Check edge functions with `deno check` from a copy outside the project, never with `--node-modules-dir=auto` here. Why: it replaces packages in `node_modules` and breaks the preview.
