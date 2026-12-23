@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Gerador de descrição de produtos com IA para dono/gerente, com até 200 caracteres e edição antes de salvar.
 - [x] Mensalidade do restaurante: R$ 199,90/mês, todos os meios de pagamento, na conta Stripe do desenvolvedor
 - [x] Bloqueio automático após a segunda mensalidade atrasada (admin, garçom e cliente)
 - [x] Tela "Assinatura" para o administrador do restaurante

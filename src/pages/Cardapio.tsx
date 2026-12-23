@@ -5,7 +5,9 @@ import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useCategories } from "@/hooks/use-categories";
 import { CategoryManager } from "@/components/CategoryManager";
 import { cn } from "@/lib/utils";
-import { Search, Plus, Pencil, Trash2, Check, Tags } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, Check, Tags, Sparkles, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useTenant } from "@/hooks/useTenant";
 import { RecipeEditor } from "@/components/RecipeEditor";
 import { MenuItemImageUpload } from "@/components/MenuItemImageUpload";
 import { Button } from "@/components/ui/button";
@@ -66,6 +68,8 @@ const emptyForm: FormData = {
 export default function Cardapio() {
   const { menuItems, isLoading, toggleAvailability, createItem, updateItem, deleteItem } = useMenuItems();
   const { categories: tenantCategories } = useCategories();
+  const { tenantId } = useTenant();
+  const [generatingDescription, setGeneratingDescription] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const categories = [
     { key: "todos", label: "Todos", emoji: "🏖️" },
@@ -159,6 +163,30 @@ export default function Cardapio() {
       setDialogOpen(false);
     } catch {
       toast.error("Erro ao salvar item");
+    }
+  };
+
+  const handleGenerateDescription = async () => {
+    if (!form.name.trim() || !tenantId || generatingDescription) return;
+    setGeneratingDescription(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("generate-menu-description", {
+        body: {
+          tenant_id: tenantId,
+          name: form.name.trim(),
+          category_id: form.category_id || null,
+          previous_description: form.description.trim() || null,
+        },
+      });
+      if (error) throw error;
+      const description = (data as { description?: string } | null)?.description;
+      if (!description) throw new Error("Descrição vazia");
+      setForm((current) => ({ ...current, description }));
+      toast.success("Descrição gerada! Você pode editá-la antes de salvar.");
+    } catch {
+      toast.error("Não foi possível gerar a descrição. Tente novamente.");
+    } finally {
+      setGeneratingDescription(false);
     }
   };
 
@@ -313,15 +341,34 @@ export default function Cardapio() {
               />
             </div>
             <div>
-              <label className="text-sm font-medium text-foreground">Descrição</label>
-              <textarea
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-                maxLength={500}
-                rows={3}
-                className="w-full mt-1 px-3 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition resize-none"
-                placeholder="Descrição do item"
-              />
+              <label htmlFor="menu-item-description" className="text-sm font-medium text-foreground">Descrição</label>
+              <div className="relative">
+                <textarea
+                  id="menu-item-description"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  maxLength={500}
+                  rows={3}
+                  disabled={generatingDescription}
+                  aria-busy={generatingDescription}
+                  className="w-full mt-1 px-3 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition resize-none disabled:opacity-70"
+                  placeholder={generatingDescription ? "Gerando uma descrição apetitosa..." : "Descrição do item"}
+                />
+                {generatingDescription && (
+                  <Loader2 aria-label="Gerando descrição" className="absolute right-3 top-4 h-4 w-4 animate-spin text-primary" />
+                )}
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleGenerateDescription}
+                disabled={!form.name.trim() || !tenantId || generatingDescription}
+                className="mt-1 gap-2 px-0 text-primary hover:text-primary"
+              >
+                {generatingDescription ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                {generatingDescription ? "Gerando descrição..." : "Gerar descrição com IA"}
+              </Button>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
