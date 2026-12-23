@@ -28,19 +28,6 @@ import {
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
-const categoryLabels: Record<string, string> = {
-  bebidas: "🍹 Bebidas",
-  drinks: "🍸 Drinks",
-  petiscos: "🥨 Petiscos",
-  pratos: "🍽️ Pratos",
-  sobremesas: "🍰 Sobremesas",
-  hamburgueres: "🍔 Hambúrgueres",
-  pizzas: "🍕 Pizzas",
-  sorvetes: "🍦 Sorvetes",
-  doces: "🍬 Doces",
-  bolos: "🎂 Bolos",
-};
-
 type CartItem = {
   id: string;
   name: string;
@@ -82,7 +69,7 @@ const SESSION_KEY = "beachserve_guest_token";
 
 export default function MesaCliente() {
   const { tableId } = useParams<{ tableId: string }>();
-  const { menuItems } = useMenuItems();
+  const { menuItems, categoryLabels } = useMenuItems();
 
   const [screen, setScreen] = useState<Screen>("identify");
   const [guest, setGuest] = useState<GuestInfo | null>(null);

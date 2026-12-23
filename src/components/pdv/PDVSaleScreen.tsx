@@ -29,21 +29,8 @@ const paymentMethods = [
   { key: "debito", label: "💳 Débito" },
 ];
 
-const categoryLabels: Record<string, string> = {
-  bebidas: "🍹 Bebidas",
-  drinks: "🍸 Drinks",
-  petiscos: "🥨 Petiscos",
-  pratos: "🍽️ Pratos",
-  sobremesas: "🍰 Sobremesas",
-  hamburgueres: "🍔 Hambúrgueres",
-  pizzas: "🍕 Pizzas",
-  sorvetes: "🍦 Sorvetes",
-  doces: "🍬 Doces",
-  bolos: "🎂 Bolos",
-};
-
 export function PDVSaleScreen() {
-  const { menuItems, isLoading } = useMenuItems();
+  const { menuItems, categoryLabels, isLoading } = useMenuItems();
   const { addOrder } = useOrders();
   const { activeSession, addMovement } = useCashSession();
   const { getSetting } = useAppSettings();

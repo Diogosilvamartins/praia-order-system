@@ -1,14 +1,17 @@
+import { useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-
-export type MenuCategory = "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas" | "sorvetes" | "doces" | "bolos";
 
 export type DbMenuItem = {
   id: string;
   name: string;
   description: string;
   price: number;
-  category: MenuCategory;
+  /** Nome da categoria do estabelecimento (para exibir e agrupar). */
+  category: string;
+  category_id: string | null;
+  category_emoji: string;
+  category_order: number;
   image: string | null;
   available: boolean;
   created_at: string;
@@ -19,10 +22,20 @@ export type MenuItemInput = {
   name: string;
   description: string;
   price: number;
-  category: MenuCategory;
+  category_id: string;
   image?: string | null;
   available?: boolean;
 };
+
+async function getCategory(id: string) {
+  const { data, error } = await supabase
+    .from("categories")
+    .select("tenant_id, preparation_area")
+    .eq("id", id)
+    .single();
+  if (error) throw error;
+  return data;
+}
 
 export function useMenuItems() {
   const queryClient = useQueryClient();
@@ -32,13 +45,34 @@ export function useMenuItems() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("menu_items")
-        .select("*")
-        .order("category")
+        .select("*, categories(name, emoji, sort_order)")
         .order("name");
       if (error) throw error;
-      return data as DbMenuItem[];
+      return (data as any[])
+        .map(({ categories, ...mi }) => ({
+          ...mi,
+          category: categories?.name ?? "Outros",
+          category_emoji: categories?.emoji ?? "🍴",
+          category_order: categories?.sort_order ?? 9999,
+        }))
+        .sort((a, b) => a.category_order - b.category_order || a.name.localeCompare(b.name)) as DbMenuItem[];
     },
   });
+
+  /** Categorias que têm itens, na ordem do estabelecimento. */
+  const menuCategories = useMemo(() => {
+    const seen = new Map<string, { name: string; emoji: string }>();
+    menuItems.forEach((mi) => {
+      if (!seen.has(mi.category)) seen.set(mi.category, { name: mi.category, emoji: mi.category_emoji });
+    });
+    return [...seen.values()];
+  }, [menuItems]);
+
+  /** Nome da categoria -> "emoji Nome". */
+  const categoryLabels = useMemo(
+    () => Object.fromEntries(menuCategories.map((c) => [c.name, `${c.emoji} ${c.name}`])) as Record<string, string>,
+    [menuCategories]
+  );
 
   const toggleAvailability = useMutation({
     mutationFn: async ({ id, available }: { id: string; available: boolean }) => {
@@ -53,13 +87,16 @@ export function useMenuItems() {
 
   const createItem = useMutation({
     mutationFn: async (input: MenuItemInput) => {
+      const cat = await getCategory(input.category_id);
       const { error } = await supabase
         .from("menu_items")
         .insert({
           name: input.name,
           description: input.description,
           price: input.price,
-          category: input.category,
+          category_id: input.category_id,
+          tenant_id: cat.tenant_id,
+          preparation_area: cat.preparation_area,
           image: input.image ?? null,
           available: input.available ?? true,
         });
@@ -70,13 +107,15 @@ export function useMenuItems() {
 
   const updateItem = useMutation({
     mutationFn: async ({ id, ...input }: MenuItemInput & { id: string }) => {
+      const cat = await getCategory(input.category_id);
       const { error } = await supabase
         .from("menu_items")
         .update({
           name: input.name,
           description: input.description,
           price: input.price,
-          category: input.category,
+          category_id: input.category_id,
+          preparation_area: cat.preparation_area,
           image: input.image ?? null,
           available: input.available,
         })
@@ -97,5 +136,5 @@ export function useMenuItems() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["menu-items"] }),
   });
 
-  return { menuItems, isLoading, toggleAvailability, createItem, updateItem, deleteItem };
+  return { menuItems, menuCategories, categoryLabels, isLoading, toggleAvailability, createItem, updateItem, deleteItem };
 }

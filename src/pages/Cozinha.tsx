@@ -32,15 +32,13 @@ export default function Cozinha() {
     .filter((o) => o.status !== "entregue" && o.status !== "cancelado")
     .filter((o) =>
       o.order_items?.some(
-        (oi) => (oi.menu_items as any)?.preparation_area === "cozinha" ||
-                ["petiscos", "pratos", "hamburgueres", "pizzas"].includes((oi.menu_items as any)?.category)
+        (oi) => (oi.menu_items as any)?.preparation_area === "cozinha"
       )
     )
     .map((o) => ({
       ...o,
       order_items: o.order_items?.filter(
-        (oi) => (oi.menu_items as any)?.preparation_area === "cozinha" ||
-                ["petiscos", "pratos", "hamburgueres", "pizzas"].includes((oi.menu_items as any)?.category)
+        (oi) => (oi.menu_items as any)?.preparation_area === "cozinha"
       ),
     }));
 

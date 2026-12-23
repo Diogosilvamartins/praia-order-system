@@ -33,7 +33,8 @@ export type DbOrderItem = {
     name: string;
     description: string;
     price: number;
-    category: string;
+    preparation_area?: string;
+    categories?: { name: string } | null;
   };
 };
 
@@ -71,7 +72,7 @@ export function useOrders(options?: { muted?: boolean }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("*, order_items(*, menu_items(id, name, description, price, category, preparation_area))")
+        .select("*, order_items(*, menu_items(id, name, description, price, preparation_area, categories(name)))")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as DbOrder[];

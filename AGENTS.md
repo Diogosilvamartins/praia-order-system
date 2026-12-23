@@ -11,4 +11,5 @@
 - `tenant_members.role` (owner/manager/waiter/kitchen/cashier) is the per-establishment function; screen access still comes from `user_roles`, and the `user_roles` trigger maps the app role to it. Why: keeps the published access checks working while establishment roles are introduced.
 - `tenant_id` columns currently default to the first tenant so existing code keeps working; new code must set `tenant_id` explicitly, and the default is dropped only after every insert path does. Why: the published app must not break during the migration.
 - New tables with business data get `tenant_id NOT NULL`, an index starting with `tenant_id`, and the same restrictive policy. Why: keeps isolation uniform.
+- Menu categories live in `categories` (per tenant) and items point to them through `menu_items.category_id`; the enum column `menu_items.category` is deprecated. Kitchen/counter routing reads only `menu_items.preparation_area`, copied from the category on save. Why: each establishment defines its own categories.
 

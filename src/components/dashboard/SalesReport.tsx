@@ -102,7 +102,7 @@ export function SalesReport() {
     const cats: Record<string, { receita: number; custo: number }> = {};
     filteredOrders.forEach((o) => {
       o.order_items?.forEach((item) => {
-        const cat = item.menu_items?.category || "outros";
+        const cat = item.menu_items?.categories?.name || "Outros";
         if (!cats[cat]) cats[cat] = { receita: 0, custo: 0 };
         const itemReceita = Number(item.unit_price) * item.quantity;
         const itemCusto = (costByMenuItem[item.menu_item_id] || 0) * item.quantity;

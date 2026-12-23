@@ -12,21 +12,7 @@ import { toast } from "sonner";
 import { startPix } from "@/lib/pix";
 import { useNavigate } from "react-router-dom";
 
-type CategoryFilter = "bebidas" | "drinks" | "petiscos" | "pratos" | "sobremesas" | "hamburgueres" | "pizzas" | "sorvetes" | "doces" | "bolos" | "todos";
-
-const categories: { key: CategoryFilter; label: string; emoji: string }[] = [
-  { key: "todos", label: "Todos", emoji: "🏖️" },
-  { key: "bebidas", label: "Bebidas", emoji: "🥤" },
-  { key: "bolos", label: "Bolos", emoji: "🎂" },
-  { key: "doces", label: "Doces", emoji: "🍫" },
-  { key: "drinks", label: "Drinks", emoji: "🍹" },
-  { key: "hamburgueres", label: "Hambúrgueres", emoji: "🍔" },
-  { key: "petiscos", label: "Petiscos", emoji: "🍤" },
-  { key: "pizzas", label: "Pizzas", emoji: "🍕" },
-  { key: "pratos", label: "Pratos", emoji: "🐟" },
-  { key: "sobremesas", label: "Sobremesas", emoji: "🍨" },
-  { key: "sorvetes", label: "Sorvetes", emoji: "🍦" },
-];
+type CategoryFilter = string;
 
 type CartItem = {
   id: string;
@@ -39,6 +25,11 @@ type OrderType = "mesa" | "delivery";
 
 export default function MenuPublico() {
   const { menuItems, isLoading } = useMenuItems();
+  const categories = [
+    { key: "todos", label: "Todos", emoji: "🏖️" },
+    ...[...new Map(menuItems.filter((mi) => mi.available).map((mi) => [mi.category, mi.category_emoji])).entries()]
+      .map(([name, emoji]) => ({ key: name, label: name, emoji })),
+  ];
   const { getSetting } = useAppSettings();
   const { addOrder } = useOrders();
   const navigate = useNavigate();

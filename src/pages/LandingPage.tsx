@@ -6,21 +6,8 @@ import { motion } from "framer-motion";
 import { Waves, UtensilsCrossed, MapPin, Phone, Clock, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const categoryEmojis: Record<string, string> = {
-  bebidas: "🍹",
-  drinks: "🍸",
-  petiscos: "🥨",
-  pratos: "🍽️",
-  sobremesas: "🍰",
-  hamburgueres: "🍔",
-  pizzas: "🍕",
-  sorvetes: "🍦",
-  doces: "🍬",
-  bolos: "🎂",
-};
-
 export default function LandingPage() {
-  const { menuItems } = useMenuItems();
+  const { menuItems, categoryLabels } = useMenuItems();
   const { getSetting } = useAppSettings();
 
   const storeName = getSetting("store_name") || "BeachServe";
@@ -94,7 +81,7 @@ export default function LandingPage() {
                 to="/menu"
                 className="px-4 py-2.5 rounded-full bg-card border border-border text-sm font-medium text-foreground hover:bg-primary hover:text-primary-foreground transition-all"
               >
-                {categoryEmojis[cat] || "🍴"} {cat.charAt(0).toUpperCase() + cat.slice(1)}
+                {categoryLabels[cat] || cat}
               </Link>
             ))}
           </div>

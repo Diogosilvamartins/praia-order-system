@@ -57,6 +57,13 @@
       "when": 1798034572302,
       "tag": "0007_tenant_profile_roles_isolation",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798035335124,
+      "tag": "0008_tenant_categories",
+      "breakpoints": true
     }
   ]
 }

@@ -32,15 +32,13 @@ export default function Balcao() {
     .filter((o) => o.status !== "entregue" && o.status !== "cancelado")
     .filter((o) =>
       o.order_items?.some(
-        (oi) => (oi.menu_items as any)?.preparation_area === "balcao" || 
-                ["bebidas", "drinks", "sobremesas", "sorvetes", "doces", "bolos"].includes((oi.menu_items as any)?.category)
+        (oi) => (oi.menu_items as any)?.preparation_area === "balcao"
       )
     )
     .map((o) => ({
       ...o,
       order_items: o.order_items?.filter(
-        (oi) => (oi.menu_items as any)?.preparation_area === "balcao" ||
-                ["bebidas", "drinks", "sobremesas", "sorvetes", "doces", "bolos"].includes((oi.menu_items as any)?.category)
+        (oi) => (oi.menu_items as any)?.preparation_area === "balcao"
       ),
     }));
 

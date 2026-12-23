@@ -177,6 +177,48 @@ export type Database = {
           },
         ]
       }
+      categories: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: string
+          name: string
+          preparation_area: string
+          sort_order: number
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          name: string
+          preparation_area?: string
+          sort_order?: number
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: string
+          name?: string
+          preparation_area?: string
+          sort_order?: number
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "categories_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       infinitepay_payments: {
         Row: {
           amount_cents: number
@@ -286,6 +328,7 @@ export type Database = {
         Row: {
           available: boolean
           category: Database["public"]["Enums"]["menu_category"]
+          category_id: string | null
           created_at: string
           description: string
           id: string
@@ -299,7 +342,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           available?: boolean
-          category: Database["public"]["Enums"]["menu_category"]
+          category?: Database["public"]["Enums"]["menu_category"]
+          category_id?: string | null
           created_at?: string
           description?: string
           id?: string
@@ -313,6 +357,7 @@ export type Database = {
         Update: {
           available?: boolean
           category?: Database["public"]["Enums"]["menu_category"]
+          category_id?: string | null
           created_at?: string
           description?: string
           id?: string
@@ -324,6 +369,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "menu_items_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "menu_items_tenant_id_fkey"
             columns: ["tenant_id"]

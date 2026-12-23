@@ -37,25 +37,12 @@ type CartItem = {
   notes?: string;
 };
 
-const categoryLabels: Record<string, string> = {
-  bebidas: "🍹 Bebidas",
-  drinks: "🍸 Drinks",
-  petiscos: "🥨 Petiscos",
-  pratos: "🍽️ Pratos",
-  sobremesas: "🍰 Sobremesas",
-  hamburgueres: "🍔 Hambúrgueres",
-  pizzas: "🍕 Pizzas",
-  sorvetes: "🍦 Sorvetes",
-  doces: "🍬 Doces",
-  bolos: "🎂 Bolos",
-};
-
 type Screen = "tables" | "table-detail" | "order";
 
 export default function Garcom() {
   const { user, signOut } = useAuth();
   const { tables, updateTable } = useTables();
-  const { menuItems } = useMenuItems();
+  const { menuItems, categoryLabels } = useMenuItems();
   const { addOrder, updateOrderStatus, orders } = useOrders({ muted: true });
   const { getSetting } = useAppSettings();
 

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
-import { useMenuItems, DbMenuItem, MenuCategory } from "@/hooks/use-menu-items";
+import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
+import { useCategories } from "@/hooks/use-categories";
+import { CategoryManager } from "@/components/CategoryManager";
 import { cn } from "@/lib/utils";
-import { Search, Plus, Pencil, Trash2, X, Check } from "lucide-react";
+import { Search, Plus, Pencil, Trash2, Check, Tags } from "lucide-react";
 import { RecipeEditor } from "@/components/RecipeEditor";
 import { MenuItemImageUpload } from "@/components/MenuItemImageUpload";
 import { Button } from "@/components/ui/button";
@@ -33,26 +35,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type CategoryFilter = MenuCategory | "todos";
-
-const categoryOptions: { key: MenuCategory; label: string; emoji: string }[] = [
-  { key: "bebidas", label: "Bebidas", emoji: "🥤" },
-  { key: "bolos", label: "Bolos", emoji: "🎂" },
-  { key: "doces", label: "Doces", emoji: "🍫" },
-  { key: "drinks", label: "Drinks", emoji: "🍹" },
-  { key: "hamburgueres", label: "Hambúrgueres", emoji: "🍔" },
-  { key: "petiscos", label: "Petiscos", emoji: "🍤" },
-  { key: "pizzas", label: "Pizzas", emoji: "🍕" },
-  { key: "pratos", label: "Pratos", emoji: "🐟" },
-  { key: "sobremesas", label: "Sobremesas", emoji: "🍨" },
-  { key: "sorvetes", label: "Sorvetes", emoji: "🍦" },
-];
-
-const categories: { key: CategoryFilter; label: string; emoji: string }[] = [
-  { key: "todos", label: "Todos", emoji: "🏖️" },
-  ...categoryOptions,
-];
-
 const container = {
   hidden: { opacity: 0 },
   show: { opacity: 1, transition: { staggerChildren: 0.05 } },
@@ -67,7 +49,7 @@ type FormData = {
   name: string;
   description: string;
   price: string;
-  category: MenuCategory;
+  category_id: string;
   available: boolean;
   image: string | null;
 };
@@ -76,14 +58,20 @@ const emptyForm: FormData = {
   name: "",
   description: "",
   price: "",
-  category: "pratos",
+  category_id: "",
   available: true,
   image: null,
 };
 
 export default function Cardapio() {
   const { menuItems, isLoading, toggleAvailability, createItem, updateItem, deleteItem } = useMenuItems();
-  const [activeCategory, setActiveCategory] = useState<CategoryFilter>("todos");
+  const { categories: tenantCategories } = useCategories();
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const categories = [
+    { key: "todos", label: "Todos", emoji: "🏖️" },
+    ...tenantCategories.map((c) => ({ key: c.id, label: c.name, emoji: c.emoji })),
+  ];
+  const [activeCategory, setActiveCategory] = useState("todos");
   const [search, setSearch] = useState("");
 
   // Dialog state
@@ -95,14 +83,14 @@ export default function Cardapio() {
   const [deleteTarget, setDeleteTarget] = useState<DbMenuItem | null>(null);
 
   const filtered = menuItems.filter((mi) => {
-    const matchCategory = activeCategory === "todos" || mi.category === activeCategory;
+    const matchCategory = activeCategory === "todos" || mi.category_id === activeCategory;
     const matchSearch = mi.name.toLowerCase().includes(search.toLowerCase());
     return matchCategory && matchSearch;
   });
 
   const openCreate = () => {
     setEditingItem(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm, category_id: activeCategory !== "todos" ? activeCategory : tenantCategories[0]?.id ?? "" });
     setDialogOpen(true);
   };
 
@@ -112,7 +100,7 @@ export default function Cardapio() {
       name: mi.name,
       description: mi.description,
       price: String(mi.price),
-      category: mi.category,
+      category_id: mi.category_id ?? "",
       available: mi.available,
       image: mi.image,
     });
@@ -132,6 +120,10 @@ export default function Cardapio() {
       toast.error("Nome deve ter no máximo 100 caracteres");
       return;
     }
+    if (!form.category_id) {
+      toast.error("Escolha uma categoria");
+      return;
+    }
     if (isNaN(price) || price < 0) {
       toast.error("Preço inválido");
       return;
@@ -148,7 +140,7 @@ export default function Cardapio() {
           name: trimmedName,
           description: trimmedDesc,
           price,
-          category: form.category,
+          category_id: form.category_id,
           available: form.available,
           image: form.image,
         });
@@ -158,7 +150,7 @@ export default function Cardapio() {
           name: trimmedName,
           description: trimmedDesc,
           price,
-          category: form.category,
+          category_id: form.category_id,
           available: form.available,
           image: form.image,
         });
@@ -189,9 +181,14 @@ export default function Cardapio() {
             <h1 className="text-3xl font-display font-bold text-foreground">Cardápio</h1>
             <p className="text-muted-foreground mt-1">Gerencie os itens do cardápio 🌴</p>
           </div>
-          <Button onClick={openCreate} className="gap-2">
-            <Plus className="h-4 w-4" /> Novo Item
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setCategoriesOpen(true)} className="gap-2">
+              <Tags className="h-4 w-4" /> Categorias
+            </Button>
+            <Button onClick={openCreate} className="gap-2">
+              <Plus className="h-4 w-4" /> Novo Item
+            </Button>
+          </div>
         </div>
 
         <div className="relative max-w-md">
@@ -342,16 +339,16 @@ export default function Cardapio() {
               <div>
                 <label className="text-sm font-medium text-foreground">Categoria *</label>
                 <Select
-                  value={form.category}
-                  onValueChange={(v) => setForm({ ...form, category: v as MenuCategory })}
+                  value={form.category_id}
+                  onValueChange={(v) => setForm({ ...form, category_id: v })}
                 >
                   <SelectTrigger className="mt-1 rounded-xl">
-                    <SelectValue />
+                    <SelectValue placeholder="Escolha" />
                   </SelectTrigger>
                   <SelectContent>
-                    {categoryOptions.map((cat) => (
-                      <SelectItem key={cat.key} value={cat.key}>
-                        {cat.emoji} {cat.label}
+                    {tenantCategories.map((cat) => (
+                      <SelectItem key={cat.id} value={cat.id}>
+                        {cat.emoji} {cat.name}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -389,6 +386,8 @@ export default function Cardapio() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <CategoryManager open={categoriesOpen} onOpenChange={setCategoriesOpen} />
 
       {/* Delete Confirmation */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
