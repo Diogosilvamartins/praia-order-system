@@ -120,6 +120,13 @@
       "when": 1798037946168,
       "tag": "0016_close_public_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798038202862,
+      "tag": "0017_public_profile_and_order_rules",
+      "breakpoints": true
     }
   ]
 }

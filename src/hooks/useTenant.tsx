@@ -109,6 +109,13 @@ export type PublicTenant = {
   slug: string;
   logo_url: string | null;
   service_fee_percent: number;
+  banner_url: string | null;
+  primary_color: string | null;
+  description: string | null;
+  prep_time_minutes: number | null;
+  min_order_amount: number;
+  /** Aberto agora: chave manual e horários de funcionamento, conferidos no servidor. */
+  open_now: boolean;
 };
 
 /**
@@ -124,6 +131,8 @@ export function usePublicTenant(slug?: string) {
       if (error) throw error;
       return (data ?? null) as PublicTenant | null;
     },
+    // Abre e fecha sozinho conforme o horário
+    refetchInterval: 60000,
   });
   const id = data?.id ?? null;
   useEffect(() => {

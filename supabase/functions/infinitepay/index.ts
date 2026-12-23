@@ -114,6 +114,11 @@ Deno.serve(async (req) => {
         .eq("tenant_id", tenantId ?? "00000000-0000-0000-0000-000000000000");
       if (error) throw error;
       items = (rows ?? []).map((r: any) => ({ quantity: r.quantity, price: cents(r.unit_price), description: r.menu_items?.name ?? "Item" }));
+      // Conta da mesa: soma a taxa de serviço do estabelecimento
+      const { data: tenantRow } = await admin.from("tenants").select("service_fee_percent").eq("id", tenantId).maybeSingle();
+      const consumedCents = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+      const serviceCents = Math.round(consumedCents * Number(tenantRow?.service_fee_percent ?? 0) / 100);
+      if (serviceCents > 0) items.push({ quantity: 1, price: serviceCents, description: "Taxa de serviço" });
       payload = { orderIds: body.orderIds };
     } else {
       const ids = [...new Set(body.items.map((i) => i.id))];
@@ -127,6 +132,13 @@ Deno.serve(async (req) => {
         tenantId,
         items: body.items.map((i) => ({ menu_item_id: i.id, quantity: i.quantity, unit_price: Number(byId.get(i.id).price) })),
       };
+      // Pedido novo do cardápio público: respeita aberto/fechado e o pedido mínimo
+      if (body.kind === "pedido") {
+        const itemsTotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0) / 100;
+        const { data: block } = await admin.rpc("public_order_block", { _tenant_id: tenantId, _total: itemsTotal });
+        if (block === "tenant_closed") return json({ error: "Estabelecimento fechado. Não é possível enviar pedidos agora." }, 400);
+        if (block) return json({ error: "O pedido ainda não atingiu o valor mínimo." }, 400);
+      }
       if (body.orderType === "delivery") {
         const feeCents = cents((await getSetting(admin, "delivery_fee", tenantId)) ?? 0);
         if (feeCents > 0) items.push({ quantity: 1, price: feeCents, description: "Taxa de entrega" });

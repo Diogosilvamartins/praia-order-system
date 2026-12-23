@@ -19,7 +19,8 @@ const DAYS = [
 
 type DayHours = { closed: boolean; open: string; close: string };
 type Hours = Record<string, DayHours>;
-const DEFAULT_DAY: DayHours = { closed: false, open: "09:00", close: "18:00" };
+// Sem horários salvos o estabelecimento não tem restrição: o formulário começa com o dia inteiro
+const DEFAULT_DAY: DayHours = { closed: false, open: "00:00", close: "23:59" };
 
 type Form = {
   logo_url: string;
@@ -284,12 +285,13 @@ export function EstablishmentSettings() {
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
             <div>
               <Label htmlFor="tenant-open">Estabelecimento aberto</Label>
-              <p className="text-xs text-muted-foreground">Chave manual: desligue para fechar fora do horário normal.</p>
+              <p className="text-xs text-muted-foreground">Chave manual: desligada, o cardápio mostra "Estabelecimento Fechado" e o cliente não consegue pedir.</p>
             </div>
             <Switch id="tenant-open" checked={form.is_open} onCheckedChange={(v) => set("is_open", v)} />
           </div>
           <div className="space-y-2">
             <Label>Horários de funcionamento</Label>
+            <p className="text-xs text-muted-foreground">Fora destes horários o cliente não consegue pedir. Fechamento menor que a abertura vale até a madrugada do dia seguinte.</p>
             <div className="space-y-2">
               {DAYS.map(([key, label]) => {
                 const day = form.opening_hours[key];

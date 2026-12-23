@@ -1237,8 +1237,16 @@ export type Database = {
         }
         Returns: boolean
       }
+      hours_open_at: {
+        Args: { _hours: Json; _local: string }
+        Returns: boolean
+      }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       owner_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      public_order_block: {
+        Args: { _tenant_id: string; _total: number }
+        Returns: string
+      }
       qr_call_waiter: {
         Args: { _guest_token: string; _qr_token: string }
         Returns: string
@@ -1283,6 +1291,7 @@ export type Database = {
         }
         Returns: Json
       }
+      tenant_is_open: { Args: { _tenant_id: string }; Returns: boolean }
       tenant_peer_user_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]

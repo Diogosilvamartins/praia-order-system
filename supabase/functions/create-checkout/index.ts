@@ -15,7 +15,7 @@ serve(async (req) => {
   }
 
   try {
-    const { items, customerName, customerPhone, tableName, orderType, deliveryAddress, deliveryNeighborhood, deliveryReference, orderId, tenantId, menuPath } = await req.json();
+    const { items, customerName, customerPhone, tableName, orderType, deliveryAddress, deliveryNeighborhood, deliveryReference, orderId, tenantId, menuPath, tableBill } = await req.json();
 
     if (!items || items.length === 0) {
       throw new Error("Carrinho vazio");
@@ -43,6 +43,21 @@ serve(async (req) => {
       });
     }
 
+    // Pedido novo do cardápio público: respeita aberto/fechado e o pedido mínimo
+    if (!isUuid(orderId) && typeof menuPath === "string") {
+      const itemsTotal = items.reduce((sum: number, i: { price: number; quantity: number }) => sum + Number(i.price) * Number(i.quantity), 0);
+      const { data: block } = await supabaseAdmin.rpc("public_order_block", { _tenant_id: pay.tenantId, _total: itemsTotal });
+      if (block) {
+        const message = block === "tenant_closed"
+          ? "Estabelecimento fechado. Não é possível enviar pedidos agora."
+          : "O pedido ainda não atingiu o valor mínimo.";
+        return new Response(JSON.stringify({ error: message }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400,
+        });
+      }
+    }
+
     const stripe = new Stripe(pay.stripeSecretKey, {
       apiVersion: "2025-08-27.basil",
     });
@@ -58,6 +73,16 @@ serve(async (req) => {
       },
       quantity: item.quantity,
     }));
+
+    // Conta da mesa: soma a taxa de serviço do estabelecimento
+    if (tableBill === true) {
+      const { data: tenantRow } = await supabaseAdmin.from("tenants").select("service_fee_percent").eq("id", pay.tenantId).maybeSingle();
+      const consumedCents = lineItems.reduce((sum: number, li: any) => sum + li.price_data.unit_amount * li.quantity, 0);
+      const feeCents = Math.round(consumedCents * Number(tenantRow?.service_fee_percent ?? 0) / 100);
+      if (feeCents > 0) {
+        lineItems.push({ price_data: { currency: "brl", product_data: { name: "Taxa de serviço" }, unit_amount: feeCents }, quantity: 1 });
+      }
+    }
 
     // Store order metadata to create the order after payment
     const metadata: Record<string, string> = {

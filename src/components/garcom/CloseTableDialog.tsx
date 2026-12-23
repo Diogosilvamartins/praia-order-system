@@ -1,3 +1,4 @@
+import { serviceFee } from "@/lib/order-rules";
 import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
   const [stripeLoading, setStripeLoading] = useState(false);
   const [pixLoading, setPixLoading] = useState(false);
   const { pix: pixEnabled, card: cardEnabled } = usePaymentMethods();
-  const { tenantId } = useTenant();
+  const { tenantId, activeTenant } = useTenant();
 
   const handlePix = async () => {
     if (!order) return toast.error("Nenhum item no pedido");
@@ -32,7 +33,10 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
     setPixLoading(false);
   };
 
-  const total = order ? Number(order.total) : 0;
+  const consumed = order ? Number(order.total) : 0;
+  const feePercent = activeTenant?.service_fee_percent ?? 0;
+  const fee = serviceFee(consumed, feePercent);
+  const total = consumed + fee;
   const perPerson = splitCount > 1 ? total / splitCount : total;
 
   const handleStripeCheckout = async () => {
@@ -59,6 +63,7 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
           tableName: table.name,
           orderType: "mesa",
           tenantId,
+          tableBill: true,
         },
       });
 
@@ -111,6 +116,12 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
         )}
 
         {/* Total */}
+        {fee > 0 && (
+          <div className="space-y-1 border-t border-border pt-2 text-sm text-muted-foreground">
+            <div className="flex justify-between"><span>Consumo</span><span>R$ {consumed.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span>Taxa de serviço ({feePercent}%)</span><span>R$ {fee.toFixed(2)}</span></div>
+          </div>
+        )}
         <div className="flex items-center justify-between py-2 border-t border-border">
           <span className="text-base font-bold text-foreground">Total</span>
           <span className="text-xl font-bold text-primary">R$ {total.toFixed(2)}</span>

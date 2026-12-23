@@ -4,6 +4,9 @@ import { useTenant } from "@/hooks/useTenant";
 import { createRequestIdTracker, orderSignature } from "@/lib/request-id";
 import { supabase } from "@/integrations/supabase/client";
 import ContaScreen from "@/components/mesa/ContaScreen";
+import { useBrandColor } from "@/hooks/use-brand-color";
+import { StoreBanner, ClosedNotice } from "@/components/menu/StoreInfo";
+import { orderBlockMessage } from "@/lib/order-rules";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,6 +72,17 @@ type Screen = "identify" | "menu" | "pedidos" | "orders";
 
 const SESSION_KEY = "beachserve_guest_token";
 
+type StoreInfo = {
+  tenant_name?: string;
+  logo_url?: string | null;
+  banner_url?: string | null;
+  primary_color?: string | null;
+  description?: string | null;
+  prep_time_minutes?: number | null;
+  service_fee_percent?: number;
+  open_now?: boolean;
+};
+
 export default function MesaCliente() {
   // O QR Code traz o código da mesa (os antigos traziam o id); o id real vem da consulta
   const { tableId: tableKey } = useParams<{ tableId: string }>();
@@ -85,6 +99,10 @@ export default function MesaCliente() {
 
   const [tableName, setTableName] = useState("");
   const [tableTenantId, setTableTenantId] = useState<string | null>(null);
+  // Perfil do estabelecimento da mesa: identidade, taxa de serviço e se está aberto agora
+  const [store, setStore] = useState<StoreInfo | null>(null);
+  useBrandColor(store?.primary_color);
+  const isClosed = !!store && !store.open_now;
   const { setPublicTenantId } = useTenant();
   // O cardápio e os pedidos desta tela são do estabelecimento da mesa
   useEffect(() => {
@@ -187,8 +205,9 @@ export default function MesaCliente() {
     if (!tableKey) return;
     const loadTable = () =>
       supabase.rpc("get_table_public", { _id: tableKey }).then(({ data: raw }) => {
-        const data = raw as { id: string; qr_token: string; name: string; status: string; tenant_id?: string } | null;
+        const data = raw as ({ id: string; qr_token: string; name: string; status: string; tenant_id?: string } & StoreInfo) | null;
         if (data) {
+          setStore(data);
           setTableId(data.id);
           setQrToken(data.qr_token);
           setTableTenantId(data.tenant_id ?? null);
@@ -326,6 +345,7 @@ export default function MesaCliente() {
 
   const handleSendOrder = async () => {
     if (cart.length === 0 || !guest || !tableName || !qrToken) return;
+    if (isClosed) { toast.error("Estabelecimento fechado. Não é possível enviar pedidos agora."); return; }
     setSending(true);
     try {
       const items = cart.map((c) => ({ menu_item_id: c.id, quantity: c.quantity }));
@@ -344,8 +364,8 @@ export default function MesaCliente() {
       setCart([]);
       setCartOpen(false);
       loadOrders();
-    } catch {
-      toast.error("Erro ao enviar pedido");
+    } catch (error) {
+      toast.error(orderBlockMessage(error) ?? "Erro ao enviar pedido");
     } finally {
       setSending(false);
     }
@@ -447,7 +467,10 @@ export default function MesaCliente() {
       <div className="sticky top-0 z-30 bg-primary text-primary-foreground px-4 py-3 safe-top">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-base font-bold">🏖️ {tableName || "BeachServe"}</h1>
+            <h1 className="text-base font-bold flex items-center gap-2">
+              {store?.logo_url ? <img src={store.logo_url} alt="" className="h-6 w-6 rounded-md object-cover" /> : "🏖️"}
+              {tableName || store?.tenant_name || "BeachServe"}
+            </h1>
             <p className="text-xs opacity-80">Olá, {guest?.name} 👋</p>
           </div>
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
@@ -593,8 +616,24 @@ export default function MesaCliente() {
         </div>
       )}
 
+      {isClosed && (
+        <div className="px-4 pt-3">
+          <ClosedNotice />
+        </div>
+      )}
+
       {screen === "menu" && (
         <>
+          {store && (
+            <div className="px-4 pt-3">
+              <StoreBanner
+                name={store.tenant_name ?? ""}
+                bannerUrl={store.banner_url}
+                description={store.description}
+                prepTimeMinutes={store.prep_time_minutes}
+              />
+            </div>
+          )}
           {/* Search */}
           <div className="px-4 pt-3 pb-1">
             <div className="relative">
@@ -769,10 +808,10 @@ export default function MesaCliente() {
                     <Button
                       className="w-full h-12 text-base gap-2"
                       onClick={handleSendOrder}
-                      disabled={sending}
+                      disabled={sending || isClosed}
                     >
                       <Send className="h-4 w-4" />
-                      {sending ? "Enviando..." : "Enviar Pedido"}
+                      {isClosed ? "Estabelecimento fechado" : sending ? "Enviando..." : "Enviar Pedido"}
                     </Button>
                   </div>
                 </motion.div>
@@ -862,6 +901,7 @@ export default function MesaCliente() {
         <ContaScreen
           tableId={tableId}
           qrToken={qrToken}
+          serviceFeePercent={store?.service_fee_percent ?? 0}
           tableName={tableName}
           guest={guest}
           tableOrders={tableOrders}

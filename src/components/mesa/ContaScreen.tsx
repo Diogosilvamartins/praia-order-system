@@ -1,3 +1,4 @@
+import { serviceFee } from "@/lib/order-rules";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -58,10 +59,12 @@ type Props = {
   tableName: string;
   guest: { id: string; name: string; phone: string; session_token: string };
   tableOrders: OrderWithItems[];
+  /** Taxa de serviço do estabelecimento, em %, somada ao consumo. */
+  serviceFeePercent?: number;
   onRefresh: () => void;
 };
 
-export default function ContaScreen({ tableId, qrToken, tableName, guest, tableOrders, onRefresh }: Props) {
+export default function ContaScreen({ tableId, qrToken, tableName, guest, tableOrders, serviceFeePercent = 0, onRefresh }: Props) {
   const [tableGuests, setTableGuests] = useState<Guest[]>([]);
   const [splits, setSplits] = useState<ItemSplit[]>([]);
   const [splitItemId, setSplitItemId] = useState<string | null>(null);
@@ -147,6 +150,9 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
     .filter((o) => o.status !== "cancelado")
     .reduce((s, o) => s + Number(o.total), 0);
 
+  const myFee = serviceFee(myTotal, serviceFeePercent);
+  const tableFee = serviceFee(tableTotal, serviceFeePercent);
+
   const hasItemsToCharge = allItems.length > 0;
 
   const handleRequestBill = async () => {
@@ -210,6 +216,7 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
           tableName,
           orderType: "mesa",
           tenantId,
+          tableBill: true,
         },
       });
 
@@ -280,9 +287,15 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
                 </div>
               ))}
             </div>
+            {myFee > 0 && (
+              <div className="pt-2 border-t border-primary/20 space-y-1 text-sm text-muted-foreground">
+                <div className="flex justify-between"><span>Consumo</span><span>R$ {myTotal.toFixed(2)}</span></div>
+                <div className="flex justify-between"><span>Taxa de serviço ({serviceFeePercent}%)</span><span>R$ {myFee.toFixed(2)}</span></div>
+              </div>
+            )}
             <div className="flex justify-between pt-2 border-t border-primary/20">
               <span className="font-bold text-foreground">Meu total</span>
-              <span className="font-bold text-primary text-xl">R$ {myTotal.toFixed(2)}</span>
+              <span className="font-bold text-primary text-xl">R$ {(myTotal + myFee).toFixed(2)}</span>
             </div>
           </>
         ) : (
@@ -292,9 +305,15 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
 
       {/* Table total */}
       <div className="bg-card rounded-2xl border border-border p-4">
+        {tableFee > 0 && (
+          <div className="mb-2 space-y-1 text-sm text-muted-foreground">
+            <div className="flex justify-between"><span>Consumo</span><span>R$ {tableTotal.toFixed(2)}</span></div>
+            <div className="flex justify-between"><span>Taxa de serviço ({serviceFeePercent}%)</span><span>R$ {tableFee.toFixed(2)}</span></div>
+          </div>
+        )}
         <div className="flex justify-between items-center">
           <span className="text-sm font-semibold text-foreground">Total da Mesa</span>
-          <span className="font-bold text-xl text-foreground">R$ {tableTotal.toFixed(2)}</span>
+          <span className="font-bold text-xl text-foreground">R$ {(tableTotal + tableFee).toFixed(2)}</span>
         </div>
       </div>
 
@@ -345,7 +364,8 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
           </h3>
           <div className="space-y-1.5">
             {tableGuests.map((g) => {
-              const gTotal = allItems.reduce((sum, item) => sum + getItemCostForGuest(item, g.id), 0);
+              const gConsumed = allItems.reduce((sum, item) => sum + getItemCostForGuest(item, g.id), 0);
+              const gTotal = gConsumed + serviceFee(gConsumed, serviceFeePercent);
               return (
                 <div key={g.id} className="flex justify-between text-sm">
                   <span className={cn("text-foreground", g.id === guest.id && "font-bold")}>

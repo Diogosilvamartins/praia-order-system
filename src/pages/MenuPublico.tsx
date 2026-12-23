@@ -4,6 +4,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
+import { useBrandColor } from "@/hooks/use-brand-color";
+import { StoreBanner, ClosedNotice } from "@/components/menu/StoreInfo";
+import { missingForMinimum, orderBlockMessage } from "@/lib/order-rules";
 import { usePublicTenant } from "@/hooks/useTenant";
 import { createRequestIdTracker, orderSignature } from "@/lib/request-id";
 import { MENU_PATH_KEY } from "@/lib/pay-tab";
@@ -37,6 +40,8 @@ export default function MenuPublico() {
   const payments = usePaymentMethods();
   const { slug } = useParams<{ slug: string }>();
   const { publicTenant, isLoading: tenantLoading } = usePublicTenant(slug);
+  useBrandColor(publicTenant?.primary_color);
+  const isClosed = !!publicTenant && !publicTenant.open_now;
   const requestIds = useRef(createRequestIdTracker());
   // As telas de confirmação voltam para o cardápio deste estabelecimento
   const menuPath = publicTenant ? `/menu/${publicTenant.slug}` : "/menu";
@@ -131,10 +136,16 @@ export default function MenuPublico() {
   const subtotal = cart.reduce((sum, c) => sum + c.price * c.quantity, 0);
   const totalPrice = subtotal + (orderType === "delivery" ? deliveryFee : 0);
 
+  // Pedido mínimo vale sobre os itens, sem a taxa de entrega
+  const missingMinimum = missingForMinimum(subtotal, publicTenant?.min_order_amount);
+  const orderBlocked = isClosed || missingMinimum > 0;
+
   const getCartItemQty = (id: string) => cart.find((c) => c.id === id)?.quantity ?? 0;
 
   const handleSubmitOrder = async () => {
     if (cart.length === 0) return;
+    if (isClosed) { toast.error("Estabelecimento fechado. Não é possível enviar pedidos agora."); return; }
+    if (missingMinimum > 0) { toast.error(`Faltam R$ ${missingMinimum.toFixed(2)} para o pedido mínimo`); return; }
 
     if (orderType === "delivery") {
       if (!customerName.trim()) { toast.error("Informe seu nome"); return; }
@@ -203,8 +214,8 @@ export default function MenuPublico() {
         tipo: orderType,
       });
       navigate(`/pedido-confirmado?${confirmParams.toString()}`);
-    } catch {
-      toast.error("Erro ao enviar pedido");
+    } catch (error) {
+      toast.error(orderBlockMessage(error) ?? "Erro ao enviar pedido");
     } finally {
       setSending(false);
     }
@@ -229,11 +240,12 @@ export default function MenuPublico() {
       <header className="sticky top-0 z-30 bg-[hsl(var(--ocean-dark))] text-[hsl(var(--primary-foreground))] shadow-lg">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-display font-bold">🏖️ BeachServe</h1>
+            <h1 className="text-2xl font-display font-bold">{publicTenant?.name ?? "🏖️ BeachServe"}</h1>
             <p className="text-sm opacity-80">Cardápio Digital</p>
           </div>
           <button
             onClick={() => setCartOpen(true)}
+            aria-label="Abrir carrinho"
             className="relative p-3 rounded-full bg-[hsl(var(--coral))] hover:bg-[hsl(var(--coral-light))] transition-colors"
           >
             <ShoppingCart className="h-5 w-5 text-white" />
@@ -251,6 +263,16 @@ export default function MenuPublico() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-6 pb-28 space-y-5">
+        {isClosed && <ClosedNotice />}
+        {publicTenant && (
+          <StoreBanner
+            name={publicTenant.name}
+            logoUrl={publicTenant.logo_url}
+            bannerUrl={publicTenant.banner_url}
+            description={publicTenant.description}
+            prepTimeMinutes={publicTenant.prep_time_minutes}
+          />
+        )}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <input
@@ -573,6 +595,12 @@ export default function MenuPublico() {
                     <span className="text-lg font-semibold text-foreground">Total</span>
                     <span className="text-2xl font-bold text-accent">R$ {totalPrice.toFixed(2)}</span>
                   </div>
+                  {isClosed && <ClosedNotice />}
+                  {!isClosed && missingMinimum > 0 && (
+                    <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm font-medium text-destructive">
+                      Pedido mínimo de R$ {Number(publicTenant?.min_order_amount ?? 0).toFixed(2)}. Faltam R$ {missingMinimum.toFixed(2)}.
+                    </p>
+                  )}
 
                   {whatsappLink ? (
                     <div className="space-y-3">
@@ -612,7 +640,7 @@ export default function MenuPublico() {
                     <div className="space-y-3">
                       <button
                         onClick={handleSubmitOrder}
-                        disabled={sending || payingOnline}
+                        disabled={sending || payingOnline || orderBlocked}
                         className="w-full flex items-center justify-center gap-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold py-4 rounded-2xl text-lg transition shadow-lg disabled:opacity-50"
                       >
                         <Send className="h-5 w-5" />
@@ -657,7 +685,7 @@ export default function MenuPublico() {
                             setPayingOnline(false);
                           }
                         }}
-                        disabled={sending || payingOnline}
+                        disabled={sending || payingOnline || orderBlocked}
                         className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-4 rounded-2xl text-lg transition shadow-lg disabled:opacity-50"
                       >
                         <CreditCard className="h-5 w-5" />
@@ -678,7 +706,7 @@ export default function MenuPublico() {
                             }, true);
                             setPayingOnline(false);
                           }}
-                          disabled={sending || payingOnline}
+                          disabled={sending || payingOnline || orderBlocked}
                           className="w-full flex items-center justify-center gap-3 bg-secondary hover:bg-muted text-foreground font-bold py-4 rounded-2xl text-lg transition border border-border disabled:opacity-50"
                         >
                           Pagar com Pix
