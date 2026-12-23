@@ -6,15 +6,16 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { useSubscription } from "@/hooks/use-subscription";
 
-const OPEN_PATHS = ["/login", "/assinatura"];
+const OPEN_PATHS = ["/login", "/assinatura", "/onboarding"];
 
 export function SubscriptionGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const { user } = useAuth();
-  const { isAdmin } = useUserRoles();
+  const { isAdmin, isOwner } = useUserRoles();
   const { data } = useSubscription();
 
-  if (!data?.blocked || OPEN_PATHS.includes(pathname)) return <>{children}</>;
+  // O desenvolvedor entra mesmo em estabelecimento bloqueado, para dar suporte
+  if (!data?.blocked || isOwner || OPEN_PATHS.includes(pathname)) return <>{children}</>;
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -23,7 +24,7 @@ export function SubscriptionGate({ children }: { children: ReactNode }) {
         <h1 className="text-2xl font-display font-bold text-foreground">Sistema bloqueado</h1>
         <p className="text-muted-foreground">
           {isAdmin
-            ? "Há mensalidades em atraso. Regularize o pagamento para liberar o sistema."
+            ? "A mensalidade deste estabelecimento não está em dia. Regularize o pagamento para liberar o sistema."
             : "O sistema está temporariamente indisponível. Fale com o responsável pelo estabelecimento."}
         </p>
         {isAdmin ? (

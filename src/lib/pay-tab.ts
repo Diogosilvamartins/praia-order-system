@@ -15,3 +15,10 @@ export function goToPay(tab: Window | null, url: string) {
 export function closePayTab(tab: Window | null) {
   if (tab && !tab.closed) tab.close();
 }
+
+/** Cardápio público aberto por último neste aparelho, para as telas de confirmação voltarem a ele. */
+export const MENU_PATH_KEY = "public-menu-path";
+export function lastMenuPath(): string {
+  const saved = localStorage.getItem(MENU_PATH_KEY);
+  return saved && /^\/menu(\/[a-z0-9-]+)?$/.test(saved) ? saved : "/menu";
+}

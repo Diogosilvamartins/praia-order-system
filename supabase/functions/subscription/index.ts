@@ -4,12 +4,14 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import {
   countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, isInvoiceOverdue,
-  getMonthlyPriceCents, MONTHLY_PRICE_SETTING, PLATFORM_INFINITEPAY_HANDLE, shouldBlock,
+  getMonthlyPriceCents, isTrialExpired, MONTHLY_PRICE_SETTING, PLATFORM_INFINITEPAY_HANDLE, shouldBlock, trialEndsAt,
 } from "./rules.ts";
+import { adminTenants } from "../_shared/tenant.ts";
 import { claimPaid, createPixLink, unclaim, webhookUrl } from "../_shared/infinitepay.ts";
 
 const Body = z.object({
   action: z.enum(["status", "checkout", "pix_checkout", "pix_confirm"]),
+  tenant_id: z.string().uuid().optional(),
   order_nsu: z.string().uuid().optional(),
   transaction_nsu: z.string().max(200).optional().nullable(),
   slug: z.string().max(200).optional().nullable(),
@@ -33,12 +35,14 @@ Deno.serve(async (req) => {
       if (!row || row.kind !== "mensalidade" || !paid) return false;
       if (fresh) {
         try {
-          const { data: cur } = await admin.from("platform_subscription").select("pix_paid_until").eq("id", true).single();
+          // A mensalidade paga vale para o estabelecimento que gerou o Pix
+          await admin.from("tenant_subscriptions").upsert({ tenant_id: row.tenant_id }, { onConflict: "tenant_id", ignoreDuplicates: true });
+          const { data: cur } = await admin.from("tenant_subscriptions").select("pix_paid_until").eq("tenant_id", row.tenant_id).single();
           const now = Math.floor(Date.now() / 1000);
           const until = cur?.pix_paid_until ? Math.floor(new Date(cur.pix_paid_until).getTime() / 1000) : null;
-          const { error } = await admin.from("platform_subscription")
+          const { error } = await admin.from("tenant_subscriptions")
             .update({ pix_paid_until: new Date(extendPaidUntil(until, now) * 1000).toISOString(), checked_at: null })
-            .eq("id", true);
+            .eq("tenant_id", row.tenant_id);
           if (error) throw error;
         } catch (e) {
           await unclaim(admin, row.order_nsu);
@@ -69,7 +73,17 @@ Deno.serve(async (req) => {
     }
     const stripe = new Stripe(key, { apiVersion: "2025-08-27.basil" });
 
-    // Quem está chamando? (admin vê detalhes; os demais só sabem se está bloqueado)
+    // A mensalidade é de cada estabelecimento
+    const tenantId = parsed.data.tenant_id ?? null;
+    const { data: tenant } = tenantId
+      ? await admin.from("tenants").select("id, name, is_active, created_at, trial_ends_at").eq("id", tenantId).maybeSingle()
+      : { data: null };
+    if (!tenant) {
+      if (action === "status") return json({ enabled: true, blocked: false });
+      return json({ error: "Estabelecimento não informado" }, 400);
+    }
+
+    // Quem está chamando? (dono/gerente do estabelecimento vê detalhes; os demais só sabem se está bloqueado)
     let userEmail: string | undefined;
     let isAdmin = false;
     const token = req.headers.get("Authorization")?.replace("Bearer ", "");
@@ -77,9 +91,8 @@ Deno.serve(async (req) => {
       const { data } = await admin.auth.getUser(token);
       if (data?.user) {
         userEmail = data.user.email;
-        const { data: role } = await admin
-          .from("user_roles").select("role").eq("user_id", data.user.id).eq("role", "admin").maybeSingle();
-        isAdmin = !!role;
+        const { isDev, ids } = await adminTenants(admin, data.user.id);
+        isAdmin = isDev || ids.includes(tenant.id);
       }
     }
 
@@ -88,14 +101,14 @@ Deno.serve(async (req) => {
     if (priceError) throw priceError;
     const monthlyPriceCents = getMonthlyPriceCents(priceSetting?.value);
 
-    const { data: row } = await admin.from("platform_subscription").select("*").eq("id", true).maybeSingle();
+    await admin.from("tenant_subscriptions").upsert({ tenant_id: tenant.id }, { onConflict: "tenant_id", ignoreDuplicates: true });
+    const { data: row } = await admin.from("tenant_subscriptions").select("*").eq("tenant_id", tenant.id).maybeSingle();
     let state = row ?? { stripe_customer_id: null, stripe_subscription_id: null, pix_paid_until: null, status: "sem_assinatura", overdue_count: 0, blocked: false, next_due_at: null, checked_at: null };
     let overdueInvoices: { amount: number; due: number | null; url: string | null }[] = [];
 
     const refresh = async () => {
       const now = Math.floor(Date.now() / 1000);
       const pixUntil = state.pix_paid_until ? Math.floor(new Date(state.pix_paid_until).getTime() / 1000) : null;
-      if (!state.stripe_customer_id && !pixUntil) return;
       const [subs, invs] = state.stripe_customer_id
         ? await Promise.all([
           stripe.subscriptions.list({ customer: state.stripe_customer_id, status: "all", limit: 10 }),
@@ -109,17 +122,23 @@ Deno.serve(async (req) => {
       overdueInvoices = overdue.map((i) => ({ amount: i.amount_due, due: i.due_date ?? i.created, url: i.hosted_invoice_url ?? null }));
       // Com assinatura no cartão, vale o Stripe; sem ela, vale o período pago por Pix.
       const count = countOverdue(invs.data, now) + (live ? 0 : countPixOverdue(pixUntil, now));
-      const periodEnd = live?.items?.data?.[0]?.current_period_end ?? pixUntil;
+      // Sem nenhuma mensalidade paga, vale o período grátis do estabelecimento.
+      const paid = !!live || !!pixUntil;
+      const sec = (iso: string) => Math.floor(new Date(iso).getTime() / 1000);
+      const trialEnd = trialEndsAt(sec(tenant.created_at), tenant.trial_ends_at ? sec(tenant.trial_ends_at) : null);
+      const trialExpired = isTrialExpired(paid, trialEnd, now);
+      const inTrial = !paid && !trialExpired && count === 0 && !canceledForNonPayment;
+      const periodEnd = live?.items?.data?.[0]?.current_period_end ?? pixUntil ?? (inTrial ? trialEnd : null);
       const update = {
         stripe_subscription_id: live?.id ?? null,
-        status: deriveStatus(!!live || !!pixUntil, count, canceledForNonPayment),
+        status: trialExpired ? "bloqueada" : inTrial ? "teste" : deriveStatus(paid, count, canceledForNonPayment),
         overdue_count: count,
-        blocked: shouldBlock(count, canceledForNonPayment),
+        blocked: shouldBlock(count, canceledForNonPayment) || trialExpired || !tenant.is_active,
         next_due_at: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
         checked_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       };
-      await admin.from("platform_subscription").update(update).eq("id", true);
+      await admin.from("tenant_subscriptions").update(update).eq("tenant_id", tenant.id);
       state = { ...state, ...update };
     };
 
@@ -148,6 +167,7 @@ Deno.serve(async (req) => {
       try {
         const url = await createPixLink(admin, {
           kind: "mensalidade",
+          tenantId: tenant.id,
           handle: Deno.env.get("PLATFORM_INFINITEPAY_HANDLE") || PLATFORM_INFINITEPAY_HANDLE,
           items: [{ quantity: 1, price: monthlyPriceCents, description: "Mensalidade do sistema" }],
           redirectUrl: `${origin}/assinatura`,
@@ -166,9 +186,9 @@ Deno.serve(async (req) => {
 
     let customerId = state.stripe_customer_id;
     if (!customerId) {
-      const customer = await stripe.customers.create({ email: userEmail });
+      const customer = await stripe.customers.create({ email: userEmail, name: tenant.name, metadata: { tenant_id: tenant.id } });
       customerId = customer.id;
-      await admin.from("platform_subscription").update({ stripe_customer_id: customerId }).eq("id", true);
+      await admin.from("tenant_subscriptions").update({ stripe_customer_id: customerId }).eq("tenant_id", tenant.id);
     }
 
     const origin = req.headers.get("origin") ?? "";

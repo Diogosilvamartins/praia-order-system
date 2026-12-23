@@ -1,3 +1,4 @@
+import { useTenant } from "@/hooks/useTenant";
 import { useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
@@ -14,6 +15,7 @@ const date = (d: string | number) => new Date(typeof d === "number" ? d * 1000 :
 
 const statusInfo = {
   sem_assinatura: { label: "Sem assinatura", icon: CreditCard, tone: "text-muted-foreground" },
+  teste: { label: "Período grátis", icon: CheckCircle2, tone: "text-primary" },
   em_dia: { label: "Em dia", icon: CheckCircle2, tone: "text-primary" },
   atrasada: { label: "Mensalidade atrasada", icon: AlertTriangle, tone: "text-destructive" },
   bloqueada: { label: "Sistema bloqueado", icon: Lock, tone: "text-destructive" },
@@ -21,6 +23,7 @@ const statusInfo = {
 
 export default function Assinatura() {
   const { data, isLoading, isError, refetch } = useSubscription();
+  const { tenantId, activeTenant } = useTenant();
   const [params] = useSearchParams();
   const payTab = useRef<Window | null>(null);
 
@@ -45,11 +48,11 @@ export default function Assinatura() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pixNsu]);
 
-  const pix = useMutation({ mutationFn: () => startPix("subscription", { action: "pix_checkout" }) });
+  const pix = useMutation({ mutationFn: () => startPix("subscription", { action: "pix_checkout", tenant_id: tenantId }) });
 
   const subscribe = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("subscription", { body: { action: "checkout" } });
+      const { data, error } = await supabase.functions.invoke("subscription", { body: { action: "checkout", tenant_id: tenantId } });
       if (error || !data?.url) {
         // Em erro, o motivo vem no corpo da resposta da função.
         const body = error ? await (error as { context?: Response }).context?.json?.().catch(() => null) : data;
@@ -89,7 +92,7 @@ export default function Assinatura() {
   return (
     <AppLayout>
       <div className="max-w-2xl space-y-6">
-        <h1 className="text-2xl font-display font-bold text-foreground">Assinatura</h1>
+        <h1 className="text-2xl font-display font-bold text-foreground">Assinatura{activeTenant ? ` — ${activeTenant.name}` : ""}</h1>
 
         {isLoading ? (
           <p className="text-muted-foreground">Carregando...</p>
@@ -106,7 +109,7 @@ export default function Assinatura() {
               <p className="text-3xl font-bold text-foreground">
                 {brl(data.priceCents ?? 19990)} <span className="text-base font-normal text-muted-foreground">/ mês</span>
               </p>
-              {data.nextDueAt && <p className="text-sm text-muted-foreground">{data.hasCardSubscription ? "Próxima cobrança" : "Pago até"}: {date(data.nextDueAt)}</p>}
+              {data.nextDueAt && <p className="text-sm text-muted-foreground">{data.status === "teste" ? "Grátis até" : data.hasCardSubscription ? "Próxima cobrança" : "Pago até"}: {date(data.nextDueAt)}</p>}
               {data.status === "atrasada" && (
                 <p className="text-sm text-destructive">
                   Atenção: com duas mensalidades atrasadas o sistema é bloqueado para toda a equipe e para os clientes.

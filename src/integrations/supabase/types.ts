@@ -874,6 +874,54 @@ export type Database = {
           },
         ]
       }
+      tenant_subscriptions: {
+        Row: {
+          blocked: boolean
+          checked_at: string | null
+          next_due_at: string | null
+          overdue_count: number
+          pix_paid_until: string | null
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked?: boolean
+          checked_at?: string | null
+          next_due_at?: string | null
+          overdue_count?: number
+          pix_paid_until?: string | null
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          blocked?: boolean
+          checked_at?: string | null
+          next_due_at?: string | null
+          overdue_count?: number
+          pix_paid_until?: string | null
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_subscriptions_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenants: {
         Row: {
           asaas_account_id: string | null

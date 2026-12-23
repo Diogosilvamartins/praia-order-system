@@ -14,7 +14,7 @@ serve(async (req) => {
   }
 
   try {
-    const { items, customerName, customerPhone, tableName, orderType, deliveryAddress, deliveryNeighborhood, deliveryReference, orderId } = await req.json();
+    const { items, customerName, customerPhone, tableName, orderType, deliveryAddress, deliveryNeighborhood, deliveryReference, orderId, tenantId, menuPath } = await req.json();
 
     if (!items || items.length === 0) {
       throw new Error("Carrinho vazio");
@@ -59,6 +59,10 @@ serve(async (req) => {
     // Pedido já gravado (venda do caixa): o aviso do pagamento só marca como pago, sem criar outro.
     if (typeof orderId === "string" && /^[0-9a-f-]{36}$/i.test(orderId)) metadata.order_id = orderId;
 
+    // Estabelecimento do pedido, para o aviso do pagamento gravar no lugar certo
+    if (typeof tenantId === "string" && /^[0-9a-f-]{36}$/i.test(tenantId)) metadata.tenant_id = tenantId;
+    const cancelPath = typeof menuPath === "string" && /^\/menu(\/[a-z0-9-]+)?$/.test(menuPath) ? menuPath : "/menu";
+
     if (orderType === "delivery") {
       metadata.delivery_address = deliveryAddress || "";
       metadata.delivery_neighborhood = deliveryNeighborhood || "";
@@ -72,7 +76,7 @@ serve(async (req) => {
       mode: "payment",
       payment_method_types: ["card"],
       success_url: `${origin}/pagamento-sucesso?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/menu`,
+      cancel_url: `${origin}${cancelPath}`,
       metadata,
     });
 

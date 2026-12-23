@@ -20,4 +20,6 @@
 - [ ] Cadastro de novo estabelecimento e do seu administrador.
 - [ ] Assinatura por estabelecimento (hoje é uma só, em `platform_subscription`).
 - [ ] Integração Asaas — aguarda a resposta sobre quais pagamentos ela substitui e a conexão da conta.
-
+- [x] Mensalidade por estabelecimento, com 30 dias grátis para estabelecimento novo.
+- [x] Cardápio público por estabelecimento (`/menu/endereco`).
+- [ ] Cartão das vendas por estabelecimento: hoje todas caem na mesma conta Stripe (aguarda decisão do usuário sobre o Asaas).

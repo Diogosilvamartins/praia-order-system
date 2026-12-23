@@ -1,3 +1,4 @@
+import { lastMenuPath } from "@/lib/pay-tab";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { CheckCircle, MessageCircle, Copy, ExternalLink, MapPin, ArrowLeft } from "lucide-react";
@@ -135,7 +136,7 @@ export default function PedidoConfirmado() {
           className="text-center"
         >
           <button
-            onClick={() => navigate("/menu")}
+            onClick={() => navigate(lastMenuPath())}
             className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition"
           >
             <ArrowLeft className="h-4 w-4" />

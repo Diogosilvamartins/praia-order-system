@@ -1,10 +1,11 @@
 import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { usePublicTenant } from "@/hooks/useTenant";
 import { createRequestIdTracker, orderSignature } from "@/lib/request-id";
+import { MENU_PATH_KEY } from "@/lib/pay-tab";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { Search, Plus, Minus, ShoppingCart, X, Send, Trash2, MapPin, Store, CreditCard, Copy, ExternalLink } from "lucide-react";
@@ -35,6 +36,11 @@ export default function MenuPublico() {
   const { slug } = useParams<{ slug: string }>();
   const { publicTenant, isLoading: tenantLoading } = usePublicTenant(slug);
   const requestIds = useRef(createRequestIdTracker());
+  // As telas de confirmação voltam para o cardápio deste estabelecimento
+  const menuPath = publicTenant ? `/menu/${publicTenant.slug}` : "/menu";
+  useEffect(() => {
+    if (publicTenant) localStorage.setItem(MENU_PATH_KEY, menuPath);
+  }, [publicTenant, menuPath]);
   const navigate = useNavigate();
 
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>("todos");
@@ -631,6 +637,8 @@ export default function MenuPublico() {
                                 deliveryAddress,
                                 deliveryNeighborhood,
                                 deliveryReference,
+                                menuPath,
+                                ...(publicTenant ? { tenantId: publicTenant.id } : {}),
                               },
                             });
                             if (error) throw error;

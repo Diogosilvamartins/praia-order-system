@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
     if (!items.length) return json({ error: "Não há itens para cobrar" }, 400);
 
     const link = await createPixLinkWithNsu(admin, {
-      kind: body.kind, handle, items, payload,
+      kind: body.kind, handle, items, payload, tenantId,
       redirectUrl: `${origin}/pagamento-sucesso`,
       webhookUrl: webhookUrl("infinitepay"),
     });

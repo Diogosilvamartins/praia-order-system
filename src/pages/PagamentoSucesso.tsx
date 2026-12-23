@@ -1,3 +1,4 @@
+import { lastMenuPath } from "@/lib/pay-tab";
 import { useEffect, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -96,7 +97,7 @@ export default function PagamentoSucesso() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => navigate("/menu")}
+                onClick={() => navigate(lastMenuPath())}
                 className="w-full"
               >
                 Voltar ao Cardápio
@@ -110,7 +111,7 @@ export default function PagamentoSucesso() {
             <p className="text-muted-foreground">
               Não recebemos a confirmação do Pix. Se você já pagou, mostre o comprovante ao atendente.
             </p>
-            <Button variant="outline" onClick={() => navigate("/menu")} className="w-full">Voltar ao Cardápio</Button>
+            <Button variant="outline" onClick={() => navigate(lastMenuPath())} className="w-full">Voltar ao Cardápio</Button>
           </>
         ) : pixNsu ? (
           <>
@@ -129,7 +130,7 @@ export default function PagamentoSucesso() {
             </p>
             <Button
               variant="outline"
-              onClick={() => navigate("/menu")}
+              onClick={() => navigate(lastMenuPath())}
               className="w-full"
             >
               Voltar ao Cardápio

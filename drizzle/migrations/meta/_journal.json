@@ -78,6 +78,13 @@
       "when": 1798036228138,
       "tag": "0010_qr_orders_and_idempotency",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798036545064,
+      "tag": "0011_tenant_subscriptions",
+      "breakpoints": true
     }
   ]
 }

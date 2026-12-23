@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, getMonthlyPriceCents, parseMonthlyPrice, MONTHLY_PRICE_CENTS, shouldBlock } from "../../supabase/functions/subscription/rules";
+import { isTrialExpired, trialEndsAt, TRIAL_DAYS, countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, getMonthlyPriceCents, parseMonthlyPrice, MONTHLY_PRICE_CENTS, shouldBlock } from "../../supabase/functions/subscription/rules";
 
 const now = 1_800_000_000;
 const day = 86400;
@@ -66,5 +66,23 @@ describe("mensalidade do sistema", () => {
     const one = extendPaidUntil(now - 40 * day, now);
     expect(countPixOverdue(one, now)).toBe(1);
     expect(countPixOverdue(extendPaidUntil(one, now), now)).toBe(0);
+  });
+});
+
+describe("período grátis do estabelecimento novo", () => {
+  it("dura 30 dias a partir do cadastro", () => {
+    expect(TRIAL_DAYS).toBe(30);
+    expect(trialEndsAt(now)).toBe(now + 30 * day);
+  });
+  it("respeita a data definida para o estabelecimento", () => {
+    expect(trialEndsAt(now, now + 45 * day)).toBe(now + 45 * day);
+  });
+  it("sem mensalidade paga, bloqueia só depois dos 30 dias", () => {
+    const end = trialEndsAt(now);
+    expect(isTrialExpired(false, end, now + 29 * day)).toBe(false);
+    expect(isTrialExpired(false, end, now + 31 * day)).toBe(true);
+  });
+  it("quem já paga não é bloqueado pelo fim do período grátis", () => {
+    expect(isTrialExpired(true, trialEndsAt(now), now + 400 * day)).toBe(false);
   });
 });

@@ -9,6 +9,8 @@ export interface PixItem { quantity: number; price: number; description: string 
 
 interface PixLinkOpts {
   kind: string; handle: string; items: PixItem[]; payload?: unknown; redirectUrl: string; webhookUrl: string;
+  /** Estabelecimento dono da cobrança. */
+  tenantId?: string | null;
 }
 
 export const createPixLink = async (admin: any, opts: PixLinkOpts) => (await createPixLinkWithNsu(admin, opts)).url;
@@ -18,7 +20,7 @@ export async function createPixLinkWithNsu(admin: any, opts: PixLinkOpts): Promi
   const amount = opts.items.reduce((s, i) => s + i.price * i.quantity, 0);
   if (amount <= 0) throw new Error("Valor inválido para o Pix");
   const { data: row, error } = await admin.from("infinitepay_payments")
-    .insert({ kind: opts.kind, handle: opts.handle, amount_cents: amount, payload: opts.payload ?? {} })
+    .insert({ kind: opts.kind, handle: opts.handle, amount_cents: amount, payload: opts.payload ?? {}, ...(opts.tenantId ? { tenant_id: opts.tenantId } : {}) })
     .select("order_nsu").single();
   if (error) throw error;
 

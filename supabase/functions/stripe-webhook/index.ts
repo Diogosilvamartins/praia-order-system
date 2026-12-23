@@ -95,6 +95,7 @@ serve(async (req) => {
           total,
           status: "novo",
           payment_method: "online",
+          ...(metadata.tenant_id ? { tenant_id: metadata.tenant_id } : {}),
         })
         .select()
         .single();
