@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN show_training_on_start boolean NOT NULL DEFAULT true;

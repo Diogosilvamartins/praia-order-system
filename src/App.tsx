@@ -28,6 +28,7 @@ import PagamentoSucesso from "./pages/PagamentoSucesso";
 import PedidoConfirmado from "./pages/PedidoConfirmado";
 import Estoque from "./pages/Estoque";
 import Assinatura from "./pages/Assinatura";
+import Ajuda from "./pages/Ajuda";
 import { SubscriptionGate } from "@/components/SubscriptionGate";
 import NotFound from "./pages/NotFound";
 
@@ -70,6 +71,7 @@ const App = () => (
             <Route path="/pdv" element={<ProtectedRoute><PDV /></ProtectedRoute>} />
             <Route path="/assinatura" element={<ProtectedRoute><Assinatura /></ProtectedRoute>} />
             <Route path="/mesas" element={<ProtectedRoute><Mesas /></ProtectedRoute>} />
+            <Route path="/ajuda" element={<ProtectedRoute><Ajuda /></ProtectedRoute>} />
 
             <Route path="*" element={<NotFound />} />
           </Routes>

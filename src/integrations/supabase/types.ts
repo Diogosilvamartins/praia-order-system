@@ -965,6 +965,7 @@ export type Database = {
           created_at: string
           full_name: string
           id: string
+          show_training_on_start: boolean
           updated_at: string
         }
         ComputedFields: never
@@ -972,12 +973,14 @@ export type Database = {
           created_at?: string
           full_name?: string
           id: string
+          show_training_on_start?: boolean
           updated_at?: string
         }
         Update: {
           created_at?: string
           full_name?: string
           id?: string
+          show_training_on_start?: boolean
           updated_at?: string
         }
         Relationships: []

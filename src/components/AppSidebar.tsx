@@ -2,7 +2,7 @@ import { NavLink as RouterNavLink, Link } from "react-router-dom";
 import { useTenant } from "@/hooks/useTenant";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair, GlassWater, ChefHat, Truck, Package, CreditCard, Store } from "lucide-react";
+import { LayoutDashboard, UtensilsCrossed, ClipboardList, Waves, Settings, Users, LogOut, Monitor, Armchair, GlassWater, ChefHat, Truck, Package, CreditCard, Store, GraduationCap } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserRoles, AppRole } from "@/hooks/useUserRoles";
 
@@ -26,6 +26,7 @@ const allLinks: SidebarLink[] = [
   { to: "/usuarios", label: "Usuários", icon: Users, roles: ["admin"] },
   { to: "/assinatura", label: "Assinatura", icon: CreditCard, roles: ["admin"] },
   { to: "/configuracoes", label: "Configurações", icon: Settings, roles: ["admin"] },
+  { to: "/ajuda", label: "Ajuda e Treinamento", icon: GraduationCap, roles: ["admin"] },
 ];
 
 interface AppSidebarProps {
