@@ -41,3 +41,6 @@
 
 ## Relatório de garçons
 - [ ] Relatório para o dono com ranking de atendimentos, quantidades, valores e taxa de serviço a repassar — aguarda definir a atribuição quando vários garçons atendem a mesa.
+
+## Cancelamento solicitado pelo cliente
+- [ ] Cliente solicita cancelamento e garçom autoriza — aguarda definir até qual etapa o cliente pode solicitar.
