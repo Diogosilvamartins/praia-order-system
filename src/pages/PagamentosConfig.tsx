@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { saveTenantSecretRow } from "@/lib/tenant-secrets";
 import { useTenant } from "@/hooks/useTenant";
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
+import { MercadoPagoCard } from "@/components/MercadoPagoCard";
 
 const SAVED_MASK = "•••••••••••• (salvo — digite para trocar)";
 
@@ -191,6 +192,8 @@ export default function PagamentosConfig() {
           </div>
         ) : (
           <>
+            {tenantId && <MercadoPagoCard tenantId={tenantId} />}
+
             {/* Pix */}
             <section className="glass rounded-xl p-6 space-y-4">
               <div className="flex items-center gap-3">

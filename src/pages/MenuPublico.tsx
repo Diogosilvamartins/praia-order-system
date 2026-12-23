@@ -4,6 +4,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
+import { useMercadoPagoOnline } from "@/hooks/use-mercadopago";
+import { MercadoPagoOrderPay } from "@/components/MercadoPagoOrderPay";
 import { useBrandColor } from "@/hooks/use-brand-color";
 import { StoreBanner, ClosedNotice, EventsStrip } from "@/components/menu/StoreInfo";
 import { usePublicEvents } from "@/hooks/use-events";
@@ -39,6 +41,7 @@ export default function MenuPublico() {
   ];
   const { getSetting } = useAppSettings();
   const payments = usePaymentMethods();
+  const mercadoPagoOnline = useMercadoPagoOnline();
   const { slug } = useParams<{ slug: string }>();
   const { publicTenant, isLoading: tenantLoading } = usePublicTenant(slug);
   useBrandColor(publicTenant?.primary_color);
@@ -714,6 +717,20 @@ export default function MenuPublico() {
                         >
                           Pagar com Pix
                         </button>
+                      )}
+                      {mercadoPagoOnline && (
+                        <MercadoPagoOrderPay
+                          buttonClassName="w-full h-auto py-4 rounded-2xl text-lg font-bold"
+                          disabled={sending || payingOnline || orderBlocked}
+                          buildBody={() => cart.length === 0 ? null : {
+                            kind: "pedido",
+                            ...(publicTenant ? { tenantId: publicTenant.id } : {}),
+                            items: cart.map((c) => ({ id: c.id, quantity: c.quantity })),
+                            tableName: orderType === "mesa" ? (customerTable || "Não informada") : "Delivery",
+                            orderType,
+                          }}
+                          onPaid={(id) => window.location.assign(`/pagamento-sucesso?mp_ref=${id}`)}
+                        />
                       )}
                     </div>
                   )}

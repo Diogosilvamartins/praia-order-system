@@ -522,6 +522,133 @@ export type Database = {
           },
         ]
       }
+      mercadopago_accounts: {
+        Row: {
+          access_token: string | null
+          connected_via: string | null
+          created_at: string
+          environment: string
+          id: string
+          is_connected: boolean
+          mp_user_id: string | null
+          oauth_return_origin: string | null
+          oauth_state: string | null
+          oauth_state_expires_at: string | null
+          online_enabled: boolean
+          public_key: string | null
+          refresh_token: string | null
+          tenant_id: string
+          token_expires_at: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token?: string | null
+          connected_via?: string | null
+          created_at?: string
+          environment?: string
+          id?: string
+          is_connected?: boolean
+          mp_user_id?: string | null
+          oauth_return_origin?: string | null
+          oauth_state?: string | null
+          oauth_state_expires_at?: string | null
+          online_enabled?: boolean
+          public_key?: string | null
+          refresh_token?: string | null
+          tenant_id: string
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string | null
+          connected_via?: string | null
+          created_at?: string
+          environment?: string
+          id?: string
+          is_connected?: boolean
+          mp_user_id?: string | null
+          oauth_return_origin?: string | null
+          oauth_state?: string | null
+          oauth_state_expires_at?: string | null
+          online_enabled?: boolean
+          public_key?: string | null
+          refresh_token?: string | null
+          tenant_id?: string
+          token_expires_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mercadopago_accounts_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mercadopago_payments: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          id: string
+          kind: string
+          method: string
+          mp_payment_id: string | null
+          order_id: string | null
+          paid_at: string | null
+          payload: NonNullable<Json>
+          scope: string
+          status: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          id?: string
+          kind: string
+          method: string
+          mp_payment_id?: string | null
+          order_id?: string | null
+          paid_at?: string | null
+          payload?: NonNullable<Json>
+          scope: string
+          status?: string
+          tenant_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          method?: string
+          mp_payment_id?: string | null
+          order_id?: string | null
+          paid_at?: string | null
+          payload?: NonNullable<Json>
+          scope?: string
+          status?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mercadopago_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mercadopago_payments_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_item_costs: {
         Row: {
           order_item_id: string
@@ -1628,6 +1755,7 @@ export type Database = {
       get_qr_splits: { Args: { _qr_token: string }; Returns: Json }
       get_qr_waiter_call: { Args: { _qr_token: string }; Returns: string }
       get_table_public: { Args: { _id: string }; Returns: Json }
+      get_tenant_mercadopago: { Args: { _tenant_id: string }; Returns: Json }
       get_tenant_payment_methods: {
         Args: { _tenant_id: string }
         Returns: Json

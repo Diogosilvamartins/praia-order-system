@@ -1,5 +1,5 @@
 import { useTenant } from "@/hooks/useTenant";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -12,6 +12,9 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useSubscription } from "@/hooks/use-subscription";
 import { startPix, pixReturnParams } from "@/lib/pix";
+import { invokeMp, type PixCharge } from "@/lib/mercadopago";
+import { closePayTab, goToPay, openPayTab } from "@/lib/pay-tab";
+import { MercadoPagoPixDialog } from "@/components/MercadoPagoPixDialog";
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const date = (d: string | number) => new Date(typeof d === "number" ? d * 1000 : d).toLocaleDateString("pt-BR");
@@ -74,6 +77,47 @@ export default function Assinatura() {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pixNsu]);
+
+  // Mercado Pago (conta da plataforma): Pix com QR Code na tela ou cartão na página do Mercado Pago
+  const [mpCharge, setMpCharge] = useState<PixCharge | null>(null);
+  const mpPay = useMutation({
+    mutationFn: async ({ plan, method }: { plan: PlanId; method: "pix" | "card" }) => {
+      // A aba do cartão precisa abrir no próprio clique
+      const tab = method === "card" ? openPayTab(true) : null;
+      try {
+        const created = await invokeMp<PixCharge & { url?: string }>("subscription", { action: "mp_checkout", tenant_id: tenantId, plan, cycle, method });
+        if (method === "card") {
+          if (!created.url) throw new Error("O Mercado Pago não devolveu a página de pagamento");
+          goToPay(tab, created.url);
+        } else setMpCharge(created);
+      } catch (e) {
+        closePayTab(tab);
+        throw e;
+      }
+    },
+    onError: (e: Error) => toast.error(e.message, { duration: 15000 }),
+  });
+  const checkMp = useCallback(async (id: string) => {
+    const status = await invokeMp<{ paid?: boolean }>("subscription", { action: "mp_status", payment_id: id });
+    return !!status.paid;
+  }, []);
+  const mpPaid = useCallback(() => {
+    setMpCharge(null);
+    toast.success("Pagamento recebido! Sua assinatura foi renovada.");
+    refetch();
+    refetchTenants(); // o plano pago passa a valer na hora
+  }, [refetch, refetchTenants]);
+
+  // Volta do cartão pelo Mercado Pago
+  const mpRef = params.get("mp_ref");
+  useEffect(() => {
+    if (!mpRef) return;
+    checkMp(mpRef).then((paid) => {
+      if (paid) mpPaid();
+      else toast.warning("Ainda não recebemos a confirmação do pagamento. A situação é atualizada assim que ele for confirmado.");
+    }).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mpRef]);
 
   const pix = useMutation({ mutationFn: (plan: PlanId) => startPix("subscription", { action: "pix_checkout", tenant_id: tenantId, plan, cycle }) });
 
@@ -208,6 +252,18 @@ export default function Assinatura() {
                             <QrCode className="h-4 w-4 mr-2" />
                             {pix.isPending && pix.variables === p.id ? "Abrindo..." : isCurrent ? (cycle === "annual" ? "Pagar anuidade com Pix" : "Pagar mensalidade com Pix") : isUpgrade ? "Fazer upgrade com Pix" : isTrial ? "Assinar com Pix" : "Mudar para este plano"}
                           </Button>
+                          {data.mercadoPago && (
+                            <>
+                              <Button className="w-full" variant="outline" onClick={() => mpPay.mutate({ plan: p.id, method: "pix" })} disabled={mpPay.isPending}>
+                                <QrCode className="h-4 w-4 mr-2" />
+                                {mpPay.isPending && mpPay.variables?.plan === p.id && mpPay.variables.method === "pix" ? "Gerando..." : "Pix pelo Mercado Pago"}
+                              </Button>
+                              <Button className="w-full" variant="outline" onClick={() => mpPay.mutate({ plan: p.id, method: "card" })} disabled={mpPay.isPending}>
+                                <CreditCard className="h-4 w-4 mr-2" />
+                                {mpPay.isPending && mpPay.variables?.plan === p.id && mpPay.variables.method === "card" ? "Abrindo..." : "Cartão pelo Mercado Pago"}
+                              </Button>
+                            </>
+                          )}
                           {data.status === "sem_assinatura" && (
                             <Button className="w-full" variant="ghost" onClick={() => startCheckout(p.id)} disabled={subscribe.isPending}>
                               <CreditCard className="h-4 w-4 mr-2" />
@@ -223,7 +279,7 @@ export default function Assinatura() {
               <p className="text-xs text-muted-foreground">
                 {data.hasCardSubscription
                   ? "Sua mensalidade é cobrada no cartão. Para trocar de plano, fale com o suporte."
-                  : "No Pix, cada pagamento vale 30 dias no mensal ou 365 dias no anual, e o plano escolhido passa a valer assim que o pagamento é confirmado."}
+                  : "No Pix e no cartão pelo Mercado Pago, cada pagamento vale 30 dias no mensal ou 365 dias no anual, e o plano escolhido passa a valer assim que o pagamento é confirmado."}
               </p>
             </div>
 
@@ -245,6 +301,7 @@ export default function Assinatura() {
           </>
         )}
       </div>
+      <MercadoPagoPixDialog charge={mpCharge} check={checkMp} onPaid={mpPaid} onClose={() => setMpCharge(null)} />
     </AppLayout>
   );
 }

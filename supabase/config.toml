@@ -10,3 +10,11 @@ verify_jwt = false
 verify_jwt = false
 [functions.infinitepay]
 verify_jwt = false
+[functions.mp-webhook]
+verify_jwt = false
+[functions.mp-oauth-callback]
+verify_jwt = false
+[functions.mp-create-order-payment]
+verify_jwt = false
+[functions.mp-account]
+verify_jwt = false

@@ -13,6 +13,8 @@ export interface SubscriptionInfo {
   /** Ciclo da assinatura em vigor. */
   billingCycle?: "monthly" | "annual";
   hasCardSubscription?: boolean;
+  /** A mensalidade pode ser paga pelo Mercado Pago. */
+  mercadoPago?: boolean;
   overdueInvoices?: { amount: number; due: number | null; url: string | null }[];
 }
 

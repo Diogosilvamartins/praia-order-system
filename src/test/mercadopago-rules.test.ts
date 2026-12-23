@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { backOrigin, isApprovedFor, isTestAccount, PUBLISHED_ORIGIN, webhookPaymentId } from "../../supabase/functions/_shared/mercadopago-rules";
+
+const charge = { id: "5b1f6f0e-3c1a-4a52-9d0c-2f6f1f1a9b11", amount_cents: 14990 };
+const payment = { status: "approved", external_reference: charge.id, currency_id: "BRL", transaction_amount: 149.9 };
+
+describe("pagamento confirmado pelo Mercado Pago", () => {
+  it("vale quando está aprovado, é desta cobrança e tem o valor exato", () => {
+    expect(isApprovedFor(payment, charge)).toBe(true);
+  });
+  it("não vale pendente, de outra cobrança, com outro valor ou em outra moeda", () => {
+    expect(isApprovedFor({ ...payment, status: "pending" }, charge)).toBe(false);
+    expect(isApprovedFor({ ...payment, external_reference: "outra" }, charge)).toBe(false);
+    expect(isApprovedFor({ ...payment, transaction_amount: 1 }, charge)).toBe(false);
+    expect(isApprovedFor({ ...payment, currency_id: "ARS" }, charge)).toBe(false);
+    expect(isApprovedFor(null, charge)).toBe(false);
+  });
+});
+
+describe("aviso do Mercado Pago", () => {
+  it("lê o pagamento nas duas formas de aviso", () => {
+    expect(webhookPaymentId(new URLSearchParams("type=payment&data.id=123456"))).toBe("123456");
+    expect(webhookPaymentId(new URLSearchParams("topic=payment&id=987"))).toBe("987");
+    expect(webhookPaymentId(new URLSearchParams(""), { type: "payment", data: { id: 55 } })).toBe("55");
+  });
+  it("ignora outros avisos e ids que não são só dígitos", () => {
+    expect(webhookPaymentId(new URLSearchParams("topic=merchant_order&id=987"))).toBeNull();
+    expect(webhookPaymentId(new URLSearchParams("type=payment&data.id=12/../users/me"))).toBeNull();
+    expect(webhookPaymentId(new URLSearchParams("type=payment"))).toBeNull();
+  });
+});
+
+describe("endereço de volta do pagamento", () => {
+  const hosts = ["beachserve.lovable.app"];
+  it("usa o endereço do navegador só quando é o do sistema", () => {
+    expect(backOrigin("https://beachserve.lovable.app", hosts)).toBe("https://beachserve.lovable.app");
+  });
+  it("cai no endereço publicado para pré-visualização, localhost e endereços de fora", () => {
+    expect(backOrigin("https://id-preview--abc.lovable.app", hosts)).toBe(PUBLISHED_ORIGIN);
+    expect(backOrigin("http://localhost:8080", hosts)).toBe(PUBLISHED_ORIGIN);
+    expect(backOrigin("https://evil.lovable.app", hosts)).toBe(PUBLISHED_ORIGIN);
+    expect(backOrigin(null, hosts)).toBe(PUBLISHED_ORIGIN);
+  });
+});
+
+describe("conta de teste", () => {
+  it("reconhece conta de teste pelo cadastro ou pelo token", () => {
+    expect(isTestAccount({ tags: ["normal", "test_user"] })).toBe(true);
+    expect(isTestAccount({ tags: ["normal"] }, "TEST-123")).toBe(true);
+    expect(isTestAccount({ tags: ["normal"] }, "APP_USR-123")).toBe(false);
+  });
+});

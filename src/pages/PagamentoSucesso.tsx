@@ -38,8 +38,28 @@ export default function PagamentoSucesso() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pixNsu]);
 
+  // Volta do Mercado Pago: confirma no servidor antes de mostrar o resultado.
+  const mpRef = searchParams.get("mp_ref");
   useEffect(() => {
-    if (pixNsu) return;
+    if (!mpRef) return;
+    let stop = false;
+    (async () => {
+      for (let i = 0; i < 10 && !stop; i++) {
+        const { data } = await supabase.functions.invoke("mp-create-order-payment", { body: { action: "status", id: mpRef } });
+        if (data?.paid) {
+          if (data.order_id) setOrderInfo({ order_id: data.order_id, order_number: data.order_number });
+          setLoading(false);
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+      if (!stop) { setPixPending(true); setLoading(false); }
+    })();
+    return () => { stop = true; };
+  }, [mpRef]);
+
+  useEffect(() => {
+    if (pixNsu || mpRef) return;
     if (!sessionId) {
       setLoading(false);
       return;
@@ -65,7 +85,7 @@ export default function PagamentoSucesso() {
     };
 
     pollForOrder();
-  }, [sessionId, pixNsu]);
+  }, [sessionId, pixNsu, mpRef]);
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">

@@ -8,9 +8,25 @@ import {
 } from "./rules.ts";
 import { adminTenants } from "../_shared/tenant.ts";
 import { claimPaid, createPixLink, unclaim, webhookUrl } from "../_shared/infinitepay.ts";
+import {
+  confirmByReference, confirmPayment, createCardCheckout, createPix, functionUrl, mp, MpError, platformConfigured, returnOrigin,
+  unclaim as mpUnclaim,
+} from "../_shared/mercadopago.ts";
+import { isTestAccount, webhookPaymentId } from "../_shared/mercadopago-rules.ts";
+
+// A conta Mercado Pago da plataforma é de teste? (consulta guardada por 10 minutos)
+let platformTest: { value: boolean; at: number } | null = null;
+async function platformIsTest(): Promise<boolean> {
+  if (platformTest && Date.now() - platformTest.at < 10 * 60_000) return platformTest.value;
+  const value = isTestAccount(await mp("users/me"));
+  platformTest = { value, at: Date.now() };
+  return value;
+}
 
 const Body = z.object({
-  action: z.enum(["status", "checkout", "pix_checkout", "pix_confirm"]),
+  action: z.enum(["status", "checkout", "pix_checkout", "pix_confirm", "mp_checkout", "mp_status"]),
+  method: z.enum(["pix", "card"]).optional(),
+  payment_id: z.string().uuid().optional(),
   tenant_id: z.string().uuid().optional(),
   plan: z.enum(PLAN_IDS).optional(),
   cycle: z.enum(BILLING_CYCLES).optional(),
@@ -31,30 +47,32 @@ Deno.serve(async (req) => {
     const raw = await req.json().catch(() => ({}));
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    // Um Pix da mensalidade confirmado no InfinitePay vale mais um mês (cada link conta uma vez só).
+    // Um pagamento confirmado da mensalidade vale mais um período para o estabelecimento que o gerou.
+    const grantPeriod = async (tenantId: string, payload: { cycle?: unknown; plan?: unknown } | null) => {
+      await admin.from("tenant_subscriptions").upsert({ tenant_id: tenantId }, { onConflict: "tenant_id", ignoreDuplicates: true });
+      const { data: cur } = await admin.from("tenant_subscriptions").select("pix_paid_until").eq("tenant_id", tenantId).single();
+      const now = Math.floor(Date.now() / 1000);
+      // Ciclo pago: mensal (+30 dias) ou anual (+365 dias)
+      const paidCycle = isBillingCycle(payload?.cycle) ? payload.cycle : "monthly";
+      const until = cur?.pix_paid_until ? Math.floor(new Date(cur.pix_paid_until).getTime() / 1000) : null;
+      const { error } = await admin.from("tenant_subscriptions")
+        .update({ pix_paid_until: new Date(extendPaidUntil(until, now, paidCycle) * 1000).toISOString(), billing_cycle: paidCycle, checked_at: null })
+        .eq("tenant_id", tenantId);
+      if (error) throw error;
+      // O plano pago passa a valer na hora (upgrade ou troca)
+      if (isPlanId(payload?.plan)) {
+        const { error: planError } = await admin.from("tenants").update({ plan_tier: payload.plan }).eq("id", tenantId);
+        if (planError) throw planError;
+      }
+    };
+
+    // Pix do InfinitePay: cada link conta uma vez só.
     const confirmPix = async (p: { order_nsu: string; transaction_nsu?: string | null; slug?: string | null }) => {
       const { row, paid, fresh } = await claimPaid(admin, p);
       if (!row || row.kind !== "mensalidade" || !paid) return false;
       if (fresh) {
         try {
-          // A mensalidade paga vale para o estabelecimento que gerou o Pix
-          await admin.from("tenant_subscriptions").upsert({ tenant_id: row.tenant_id }, { onConflict: "tenant_id", ignoreDuplicates: true });
-          const { data: cur } = await admin.from("tenant_subscriptions").select("pix_paid_until").eq("tenant_id", row.tenant_id).single();
-          const now = Math.floor(Date.now() / 1000);
-          // Ciclo pago neste link: mensal (+30 dias) ou anual (+365 dias)
-          const linkCycle = (row.payload as { cycle?: unknown } | null)?.cycle;
-          const paidCycle = isBillingCycle(linkCycle) ? linkCycle : "monthly";
-          const until = cur?.pix_paid_until ? Math.floor(new Date(cur.pix_paid_until).getTime() / 1000) : null;
-          const { error } = await admin.from("tenant_subscriptions")
-            .update({ pix_paid_until: new Date(extendPaidUntil(until, now, paidCycle) * 1000).toISOString(), billing_cycle: paidCycle, checked_at: null })
-            .eq("tenant_id", row.tenant_id);
-          if (error) throw error;
-          // O plano pago passa a valer na hora (upgrade ou troca)
-          const paidPlan = (row.payload as { plan?: unknown } | null)?.plan;
-          if (isPlanId(paidPlan)) {
-            const { error: planError } = await admin.from("tenants").update({ plan_tier: paidPlan }).eq("id", row.tenant_id);
-            if (planError) throw planError;
-          }
+          await grantPeriod(row.tenant_id, row.payload);
         } catch (e) {
           await unclaim(admin, row.order_nsu);
           throw e;
@@ -62,6 +80,26 @@ Deno.serve(async (req) => {
       }
       return true;
     };
+
+    // Mercado Pago (conta da plataforma): cada cobrança conta uma vez só.
+    const settleMp = async (r: { paid: boolean; fresh: boolean; row: { id: string; tenant_id: string; payload: unknown } | null }) => {
+      if (r.fresh && r.row) {
+        try {
+          await grantPeriod(r.row.tenant_id, r.row.payload as { cycle?: unknown; plan?: unknown });
+        } catch (e) {
+          await mpUnclaim(admin, r.row.id);
+          throw e;
+        }
+      }
+      return r.paid;
+    };
+
+    // Aviso do Mercado Pago (sem assinatura): só vale depois de buscar o pagamento na conta da plataforma.
+    if (new URL(req.url).searchParams.get("mp")) {
+      const paymentId = webhookPaymentId(new URL(req.url).searchParams, raw);
+      if (paymentId && platformConfigured()) await settleMp(await confirmPayment(admin, paymentId, { scope: "subscription" }));
+      return json({ received: true });
+    }
 
     // Aviso do InfinitePay (sem assinatura): só vale depois de conferido no payment_check.
     if (new URL(req.url).searchParams.get("webhook")) {
@@ -74,6 +112,16 @@ Deno.serve(async (req) => {
     const parsed = Body.safeParse(raw);
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
     const { action } = parsed.data;
+
+    if (action === "mp_status") {
+      if (!parsed.data.payment_id) return json({ error: "payment_id obrigatório" }, 400);
+      const { data: charge } = await admin.from("mercadopago_payments").select("id, status")
+        .eq("id", parsed.data.payment_id).eq("scope", "subscription").maybeSingle();
+      if (!charge) return json({ paid: false });
+      if (charge.status === "paid") return json({ paid: true });
+      if (charge.status !== "pending" || !platformConfigured()) return json({ paid: false });
+      return json({ paid: await settleMp(await confirmByReference(admin, charge.id, { scope: "subscription" })) });
+    }
 
     const key = Deno.env.get("PLATFORM_STRIPE_SECRET_KEY");
     if (!key) return json({ enabled: false, blocked: false });
@@ -97,13 +145,15 @@ Deno.serve(async (req) => {
     // Quem está chamando? (dono/gerente do estabelecimento vê detalhes; os demais só sabem se está bloqueado)
     let userEmail: string | undefined;
     let isAdmin = false;
+    let isDev = false;
     const token = req.headers.get("Authorization")?.replace("Bearer ", "");
     if (token) {
       const { data } = await admin.auth.getUser(token);
       if (data?.user) {
         userEmail = data.user.email;
-        const { isDev, ids } = await adminTenants(admin, data.user.id);
-        isAdmin = isDev || ids.includes(tenant.id);
+        const who = await adminTenants(admin, data.user.id);
+        isDev = who.isDev;
+        isAdmin = isDev || who.ids.includes(tenant.id);
       }
     }
 
@@ -122,6 +172,12 @@ Deno.serve(async (req) => {
 
     await admin.from("tenant_subscriptions").upsert({ tenant_id: tenant.id }, { onConflict: "tenant_id", ignoreDuplicates: true });
     const { data: row } = await admin.from("tenant_subscriptions").select("*").eq("tenant_id", tenant.id).maybeSingle();
+    // Mercado Pago da plataforma: conta de teste só aparece para o desenvolvedor do sistema
+    let mercadoPago = false;
+    if (isAdmin && platformConfigured()) {
+      try { mercadoPago = isDev || !(await platformIsTest()); } catch (e) { console.error("mercadopago users/me:", (e as Error).message); }
+    }
+
     let state = row ?? { stripe_customer_id: null, stripe_subscription_id: null, pix_paid_until: null, billing_cycle: "monthly", status: "sem_assinatura", overdue_count: 0, blocked: false, next_due_at: null, checked_at: null };
     let overdueInvoices: { amount: number; due: number | null; url: string | null }[] = [];
 
@@ -188,7 +244,35 @@ Deno.serve(async (req) => {
         planId: tenant.plan_tier ?? null,
         overdueInvoices,
         hasCardSubscription: !!state.stripe_subscription_id,
+        mercadoPago,
       });
+    }
+
+    if (action === "mp_checkout") {
+      if (!isAdmin) return json({ error: "Apenas o administrador pode pagar a mensalidade" }, 403);
+      if (!mercadoPago) return json({ error: "O Mercado Pago ainda não está disponível para a mensalidade" }, 400);
+      const method = parsed.data.method ?? "pix";
+      if (method === "pix" && !userEmail) return json({ error: "Sua conta não tem e-mail para gerar o Pix" }, 400);
+      await refresh();
+      if (state.stripe_subscription_id) return json({ error: "A mensalidade já é cobrada no cartão" }, 400);
+      const { data: charge, error: chargeError } = await admin.from("mercadopago_payments")
+        .insert({ tenant_id: tenant.id, scope: "subscription", kind: "mensalidade", method, amount_cents: monthlyPriceCents, payload: { plan: chosenPlan.id, cycle } })
+        .select("id, amount_cents").single();
+      if (chargeError) throw chargeError;
+      const description = `Assinatura do sistema - ${chargeLabel}`;
+      const notificationUrl = functionUrl("subscription", "?mp=1");
+      try {
+        if (method === "pix") {
+          const pixCode = await createPix(charge, { description, payerEmail: userEmail!, notificationUrl });
+          return json({ id: charge.id, method, amount_cents: charge.amount_cents, ...pixCode });
+        }
+        const url = await createCardCheckout(charge, { title: description, notificationUrl, returnUrl: `${returnOrigin(req)}/assinatura` });
+        return json({ id: charge.id, method, amount_cents: charge.amount_cents, url });
+      } catch (e) {
+        await admin.from("mercadopago_payments").delete().eq("id", charge.id).eq("status", "pending");
+        if (e instanceof MpError) return json({ error: e.friendly, status: e.status, details: e.body }, 400);
+        throw e;
+      }
     }
 
     if (action === "pix_checkout") {

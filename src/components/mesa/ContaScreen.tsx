@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import { startPix } from "@/lib/pix";
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
+import { useMercadoPagoOnline } from "@/hooks/use-mercadopago";
+import { MercadoPagoOrderPay } from "@/components/MercadoPagoOrderPay";
 import { useTenant } from "@/hooks/useTenant";
 import { cn } from "@/lib/utils";
 
@@ -181,6 +183,12 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
   };
 
   const { pix: pixEnabled, card: cardEnabled } = usePaymentMethods();
+  const mercadoPagoOnline = useMercadoPagoOnline();
+  // Conta da mesa pelo Mercado Pago: o valor é calculado no servidor a partir dos pedidos
+  const mercadoPagoBody = useCallback(() => {
+    const orderIds = [...new Set(allItems.map((i) => i.order_id))];
+    return orderIds.length ? { kind: "mesa", orderIds } : null;
+  }, [allItems]);
   const { tenantId } = useTenant();
   const [pixLoading, setPixLoading] = useState(false);
   const handlePix = async () => {
@@ -346,6 +354,9 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
               {pixLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
               {pixLoading ? "Abrindo Pix..." : "Pagar com Pix"}
             </Button>
+          )}
+          {mercadoPagoOnline && (
+            <MercadoPagoOrderPay buildBody={mercadoPagoBody} disabled={!hasItemsToCharge} buttonClassName="w-full" onPaid={onRefresh} />
           )}
         </div>
         {!hasItemsToCharge && (
@@ -531,6 +542,9 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
                 {pixLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
                 <span className="truncate">{pixLoading ? "Abrindo Pix..." : "Pagar com Pix"}</span>
               </Button>
+            )}
+            {mercadoPagoOnline && (
+              <MercadoPagoOrderPay buildBody={mercadoPagoBody} disabled={!hasItemsToCharge} buttonClassName="h-12" onPaid={onRefresh} />
             )}
           </div>
           {!hasItemsToCharge && (
