@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
+import { EstablishmentSettings } from "@/components/EstablishmentSettings";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -161,6 +162,8 @@ export default function Configuracoes() {
           </Button>
         </div>
         )}
+
+        <EstablishmentSettings />
 
         {/* QR Code Garçom */}
         <div className="glass rounded-xl p-6 max-w-lg space-y-5">

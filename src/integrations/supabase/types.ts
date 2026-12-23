@@ -984,68 +984,104 @@ export type Database = {
           accepts_card_stripe: boolean
           accepts_cash_or_pos: boolean
           accepts_pix_infinitepay: boolean
+          address: string | null
+          address_reference: string | null
           asaas_account_id: string | null
           asaas_customer_id: string | null
           asaas_subscription_id: string | null
           asaas_wallet_id: string | null
+          banner_url: string | null
           created_at: string
+          description: string | null
           document: string | null
           id: string
           is_active: boolean
+          is_open: boolean
+          legal_name: string | null
           logo_url: string | null
+          min_order_amount: number
           name: string
+          opening_hours: NonNullable<Json>
           phone: string | null
+          pix_key: string | null
           plan_tier: string | null
+          prep_time_minutes: number | null
+          primary_color: string | null
           service_fee_percent: number
           slug: string
           subscription_status: string
           trial_ends_at: string | null
           updated_at: string
+          zip_code: string | null
         }
         ComputedFields: never
         Insert: {
           accepts_card_stripe?: boolean
           accepts_cash_or_pos?: boolean
           accepts_pix_infinitepay?: boolean
+          address?: string | null
+          address_reference?: string | null
           asaas_account_id?: string | null
           asaas_customer_id?: string | null
           asaas_subscription_id?: string | null
           asaas_wallet_id?: string | null
+          banner_url?: string | null
           created_at?: string
+          description?: string | null
           document?: string | null
           id?: string
           is_active?: boolean
+          is_open?: boolean
+          legal_name?: string | null
           logo_url?: string | null
+          min_order_amount?: number
           name: string
+          opening_hours?: NonNullable<Json>
           phone?: string | null
+          pix_key?: string | null
           plan_tier?: string | null
+          prep_time_minutes?: number | null
+          primary_color?: string | null
           service_fee_percent?: number
           slug: string
           subscription_status?: string
           trial_ends_at?: string | null
           updated_at?: string
+          zip_code?: string | null
         }
         Update: {
           accepts_card_stripe?: boolean
           accepts_cash_or_pos?: boolean
           accepts_pix_infinitepay?: boolean
+          address?: string | null
+          address_reference?: string | null
           asaas_account_id?: string | null
           asaas_customer_id?: string | null
           asaas_subscription_id?: string | null
           asaas_wallet_id?: string | null
+          banner_url?: string | null
           created_at?: string
+          description?: string | null
           document?: string | null
           id?: string
           is_active?: boolean
+          is_open?: boolean
+          legal_name?: string | null
           logo_url?: string | null
+          min_order_amount?: number
           name?: string
+          opening_hours?: NonNullable<Json>
           phone?: string | null
+          pix_key?: string | null
           plan_tier?: string | null
+          prep_time_minutes?: number | null
+          primary_color?: string | null
           service_fee_percent?: number
           slug?: string
           subscription_status?: string
           trial_ends_at?: string | null
           updated_at?: string
+          zip_code?: string | null
         }
         Relationships: []
       }
@@ -1239,6 +1275,10 @@ export type Database = {
       tenant_peer_user_ids: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      update_tenant_settings: {
+        Args: { _data: Json; _tenant_id: string }
+        Returns: undefined
       }
       user_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
     }
