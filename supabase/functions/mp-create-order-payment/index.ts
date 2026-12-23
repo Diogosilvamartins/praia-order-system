@@ -19,6 +19,7 @@ const base = {
   payerPhone: z.string().trim().max(30).optional(),
 };
 const Mesa = z.object({ ...base, kind: z.literal("mesa"), orderIds: z.array(z.string().uuid()).min(1).max(50) });
+const GuestShare = z.object({ ...base, kind: z.literal("guest_share"), tableId: z.string().uuid(), guestToken: z.string().uuid() });
 const Pedido = z.object({
   ...base, kind: z.literal("pedido"),
   tenantId: z.string().uuid(),
@@ -33,7 +34,7 @@ const Pdv = z.object({
   items: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).min(1).max(100),
   orderId: z.string().uuid().optional(),
 });
-const Body = z.union([Status, PayCard, Mesa, Pedido, Pdv]);
+const Body = z.union([Status, PayCard, GuestShare, Mesa, Pedido, Pdv]);
 
 /** E-mail de quem está logado, quando faz parte da equipe do estabelecimento. */
 async function staffEmail(admin: any, req: Request, tenantId: string): Promise<string | null> {
@@ -115,7 +116,16 @@ Deno.serve(async (req) => {
     }
 
     // O dinheiro cai na conta do estabelecimento dono dos pedidos
-    let tenantId: string | null = body.kind === "mesa" ? null : body.tenantId;
+    let reserved: any = null;
+    if (body.kind === "guest_share") {
+      const { data: table } = await admin.from("tables").select("tenant_id").eq("id", body.tableId).maybeSingle();
+      const account = table ? await getTenantAccount(admin, table.tenant_id) : null;
+      if (!account?.online_enabled || (body.method === "card" && !account.public_key)) return json({ error: "O estabelecimento precisa configurar o Mercado Pago para este pagamento." }, 400);
+      const { data, error } = await admin.rpc("reserve_guest_payment", { _table_id: body.tableId, _token: body.guestToken, _method: body.method });
+      if (error) return json({ error: error.message.includes("share_already_paid") ? "Sua parte já está paga." : error.message.includes("payment_in_progress") ? "Já existe um pagamento em andamento. Conclua-o antes de trocar o meio de pagamento." : "Não foi possível reservar sua parte. Atualize a conta e confira os itens." }, 400);
+      reserved = data;
+    }
+    let tenantId: string | null = body.kind === "guest_share" ? reserved.tenant_id : body.kind === "mesa" ? null : body.tenantId;
     if (body.kind === "mesa") {
       const { data: owner } = await admin.from("orders").select("tenant_id").in("id", body.orderIds).limit(1).maybeSingle();
       tenantId = owner?.tenant_id ?? null;
@@ -132,7 +142,12 @@ Deno.serve(async (req) => {
     // O valor vem do banco, nunca da tela
     let amount = 0;
     let payload: Record<string, unknown>;
-    if (body.kind === "mesa") {
+    if (body.kind === "guest_share") {
+      amount = reserved.amount_cents;
+      payload = reserved.payload;
+    } else if (body.kind === "mesa") {
+      const { data: sharing } = await admin.from("mercadopago_payments").select("id,payload").eq("tenant_id", tenantId).eq("scope", "order").in("status", ["pending", "paid"]).not("payload->>guestId", "is", null);
+      if ((sharing ?? []).some((p: any) => p.payload?.orderIds?.some((id: string) => body.orderIds.includes(id)))) return json({ error: "Esta mesa tem pagamentos individuais. Confira as partes por nome; não cobre novamente a mesa inteira." }, 400);
       const { data: rows, error } = await admin.from("order_items")
         .select("quantity, unit_price, orders!inner(id, status)")
         .in("order_id", body.orderIds).neq("orders.status", "cancelado").eq("tenant_id", tenantId);
@@ -170,10 +185,11 @@ Deno.serve(async (req) => {
     }
     if (amount <= 0) return json({ error: "Não há itens para cobrar" }, 400);
 
-    const { data: charge, error: chargeError } = await admin.from("mercadopago_payments")
+    const { data: inserted, error: chargeError } = reserved ? { data: reserved, error: null } : await admin.from("mercadopago_payments")
       .insert({ tenant_id: tenantId, scope: "order", kind: body.kind, method: body.method, amount_cents: amount, payload })
       .select("id, amount_cents").single();
     if (chargeError) throw chargeError;
+    const charge = inserted;
 
     const notificationUrl = functionUrl("mp-webhook", `?tenant=${tenantId}`);
     // Sem e-mail do cliente: vale o de quem atende ou um e-mail técnico, para ninguém precisar de cadastro
@@ -189,7 +205,9 @@ Deno.serve(async (req) => {
       if (saveError) throw saveError;
       return json({ id: charge.id, method: "card", amount_cents: charge.amount_cents, public_key: account.public_key, payer_email: payerEmail });
     } catch (e) {
-      await admin.from("mercadopago_payments").delete().eq("id", charge.id).eq("status", "pending");
+      // Uma falha ou demora não prova que o provedor deixou de criar o Pix.
+      // Mantém a reserva individual: repetir usa a mesma chave de idempotência.
+      if (!reserved) await admin.from("mercadopago_payments").delete().eq("id", charge.id).eq("status", "pending");
       if (e instanceof MpError) return json({ error: e.friendly, status: e.status, details: e.body }, 400);
       throw e;
     }

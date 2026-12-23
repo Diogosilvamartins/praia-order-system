@@ -28,3 +28,10 @@ describe("fim do teste grátis", () => {
     expect(orderBlockMessage({ message: "trial_expired" })).toBe("Este estabelecimento não está recebendo novos pedidos no momento.");
   });
 });
+
+describe("conta em pagamento", () => {
+  it("explica por que aguardar antes de enviar novos pedidos", async () => {
+    const { orderBlockMessage } = await import("@/lib/order-rules");
+    expect(orderBlockMessage({ message: "bill_payment_in_progress" })).toBe("A conta está em pagamento. Conclua o atendimento antes de enviar novos pedidos.");
+  });
+});

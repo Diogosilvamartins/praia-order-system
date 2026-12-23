@@ -1,7 +1,8 @@
 import type { DbOrder } from "@/hooks/use-orders";
+import type { TableBill } from "@/hooks/use-table-bill";
 import { serviceFee } from "@/lib/order-rules";
 
-export default function BillReview({ orders, feePercent }: { orders: DbOrder[]; feePercent: number }) {
+export default function BillReview({ orders, feePercent, bill }: { orders: DbOrder[]; feePercent: number; bill?: TableBill }) {
   const consumption = orders.filter((order) => order.status !== "cancelado");
   const subtotal = consumption.reduce((sum, order) => sum + Number(order.total), 0);
   const fee = serviceFee(subtotal, feePercent);
@@ -10,6 +11,7 @@ export default function BillReview({ orders, feePercent }: { orders: DbOrder[]; 
   return (
     <section aria-label="Consumo para conferência" className="space-y-4">
       <p className="text-sm text-muted-foreground">Confira os itens e valores junto ao cliente antes de encerrar a mesa. Esta conferência não confirma pagamento.</p>
+      {bill && bill.guests.length > 0 && <div className="bg-card border border-border rounded-xl p-4 space-y-2"><h2 className="font-semibold">Conferência por pessoa</h2>{bill.guests.map((g) => <div key={g.id} className="flex justify-between gap-3 text-sm"><span>{g.name}</span><span>{money(g.total_cents / 100)} · {g.paid_cents >= g.total_cents && g.total_cents > 0 ? "Pago" : g.pending ? "Em andamento" : "A pagar"}</span></div>)}</div>}
       {consumption.length === 0 ? <p>Nenhum consumo registrado nesta mesa.</p> : consumption.map((order) => (
         <div key={order.id} className="bg-card border border-border rounded-xl p-4 space-y-3">
           <h2 className="text-sm font-semibold">Pedido #{order.order_number}</h2>

@@ -20,6 +20,9 @@ import {
 import { useMercadoPagoOnline } from "@/hooks/use-mercadopago";
 import { MercadoPagoOrderPay } from "@/components/MercadoPagoOrderPay";
 import { cn } from "@/lib/utils";
+import { useTableBill } from "@/hooks/use-table-bill";
+import { splitItemCents } from "@/lib/bill-split";
+import BillDivision from "@/components/mesa/BillDivision";
 
 type OrderItemWithMenu = {
   id: string;
@@ -64,6 +67,9 @@ type Props = {
 };
 
 export default function ContaScreen({ tableId, qrToken, tableName, guest, tableOrders, serviceFeePercent = 0, onRefresh }: Props) {
+  const { data: bill, refetch: refreshBill } = useTableBill(tableId, guest.session_token);
+  const myShare = bill?.guests.find((g) => g.id === guest.id);
+  const canPayShare = !!myShare && myShare.total_cents > myShare.paid_cents;
   const [tableGuests, setTableGuests] = useState<Guest[]>([]);
   const [splits, setSplits] = useState<ItemSplit[]>([]);
   const [splitItemId, setSplitItemId] = useState<string | null>(null);
@@ -112,20 +118,10 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
   const getItemCostForGuest = useCallback(
     (item: OrderItemWithMenu, guestId: string) => {
       const itemSplits = getSplitsForItem(item.id);
-      const itemTotal = item.unit_price * item.quantity;
-
-      if (itemSplits.length > 0) {
-        // Item is split among specific guests
-        const isIncluded = itemSplits.some((s) => s.guest_id === guestId);
-        if (!isIncluded) return 0;
-        return itemTotal / itemSplits.length;
-      }
-
-      // Not split - belongs to original guest
-      if (item.guest_id === guestId) return itemTotal;
-      return 0;
+      const ids = itemSplits.length ? itemSplits.map((s) => s.guest_id) : item.guest_id ? [item.guest_id] : tableGuests.map((g) => g.id);
+      return (splitItemCents(Math.round(item.unit_price * item.quantity * 100), ids)[guestId] ?? 0) / 100;
     },
-    [getSplitsForItem]
+    [getSplitsForItem, tableGuests]
   );
 
   // My total (considering splits)
@@ -181,10 +177,19 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
 
   const mercadoPagoOnline = useMercadoPagoOnline();
   // Conta da mesa pelo Mercado Pago: o valor é calculado no servidor a partir dos pedidos
-  const mercadoPagoBody = useCallback(() => {
-    const orderIds = [...new Set(allItems.map((i) => i.order_id))];
-    return orderIds.length ? { kind: "mesa", orderIds } : null;
-  }, [allItems]);
+  const mercadoPagoBody = useCallback(() => canPayShare ? { kind: "guest_share", tableId, guestToken: guest.session_token } : null, [canPayShare, tableId, guest.session_token]);
+  const assignShares = async (itemId: string | null, guestIds: string[], mode: "item" | "equal" | "own" = "item") => {
+    setSavingSplit(true);
+    try {
+      const { error } = await supabase.rpc("guest_set_item_shares", { _token: guest.session_token, _table_id: tableId, _item_id: itemId, _guests: guestIds, _mode: mode });
+      if (error) throw error;
+      await Promise.all([loadSplits(), refreshBill()]);
+      onRefresh();
+      toast.success("Divisão atualizada para todos da mesa.");
+    } catch (error) {
+      toast.error((error as Error).message.includes("bill_locked") ? "Há pagamento em andamento ou confirmado. A divisão não pode mais ser alterada." : "Não foi possível atualizar a divisão.");
+    } finally { setSavingSplit(false); }
+  };
   // Handle split toggle
   const handleToggleSplit = async (itemId: string, targetGuestId: string) => {
     setSavingSplit(true);
@@ -197,7 +202,7 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
         _guest_id: targetGuestId,
       });
       if (error || !ok) throw error ?? new Error("guest_toggle_split failed");
-      await loadSplits();
+      await Promise.all([loadSplits(), refreshBill()]);
     } catch {
       toast.error("Erro ao dividir item");
     } finally {
@@ -207,6 +212,8 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
 
   return (
     <div className="flex-1 overflow-y-auto p-4 pb-28 space-y-4">
+      <BillDivision bill={bill} items={allItems} guests={tableGuests} busy={savingSplit} onAssign={(id, ids) => { void assignShares(id, ids); }} onMode={(mode) => { void assignShares(null, [], mode); }} />
+      {myShare && <p className="text-sm font-semibold text-primary">Sua parte: R$ {(myShare.total_cents / 100).toFixed(2)} · {myShare.paid_cents >= myShare.total_cents && myShare.total_cents > 0 ? "Pago" : myShare.pending ? "Pagamento em andamento" : "A pagar"}</p>}
       {/* My bill */}
       <div className="bg-primary/10 rounded-2xl p-4 space-y-3">
         <div className="flex items-center gap-2">
@@ -243,7 +250,7 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
             )}
             <div className="flex justify-between pt-2 border-t border-primary/20">
               <span className="font-bold text-foreground">Meu total</span>
-              <span className="font-bold text-primary text-xl">R$ {(myTotal + myFee).toFixed(2)}</span>
+              <span className="font-bold text-primary text-xl">R$ {((myShare?.total_cents ?? Math.round((myTotal + myFee) * 100)) / 100).toFixed(2)}</span>
             </div>
           </>
         ) : (
@@ -282,7 +289,7 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
             {requestingBill ? "Solicitando..." : "Pedir conta"}
           </Button>
           {mercadoPagoOnline && (
-            <MercadoPagoOrderPay payer={guest} buildBody={mercadoPagoBody} disabled={!hasItemsToCharge} buttonClassName="w-full" onPaid={onRefresh} />
+            <MercadoPagoOrderPay payer={guest} buildBody={mercadoPagoBody} disabled={!canPayShare} buttonClassName="w-full" onPaid={() => { onRefresh(); void refreshBill(); }} />
           )}
         </div>
         {!hasItemsToCharge && (
@@ -302,7 +309,7 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
           <div className="space-y-1.5">
             {tableGuests.map((g) => {
               const gConsumed = allItems.reduce((sum, item) => sum + getItemCostForGuest(item, g.id), 0);
-              const gTotal = gConsumed + serviceFee(gConsumed, serviceFeePercent);
+              const gTotal = (bill?.guests.find((p) => p.id === g.id)?.total_cents ?? Math.round((gConsumed + serviceFee(gConsumed, serviceFeePercent)) * 100)) / 100;
               return (
                 <div key={g.id} className="flex justify-between text-sm">
                   <span className={cn("text-foreground", g.id === guest.id && "font-bold")}>
@@ -412,7 +419,7 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
                                   <button
                                     key={g.id}
                                     onClick={() => handleToggleSplit(item.id, g.id)}
-                                    disabled={savingSplit}
+                                    disabled={savingSplit || !!bill?.guests.some((g) => g.pending || g.paid_cents > 0)}
                                     className={cn(
                                       "flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all border",
                                       isInSplit || isOwner
@@ -456,7 +463,7 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
               <span className="truncate">{requestingBill ? "Solicitando..." : "Pedir conta"}</span>
             </Button>
             {mercadoPagoOnline && (
-              <MercadoPagoOrderPay payer={guest} buildBody={mercadoPagoBody} disabled={!hasItemsToCharge} buttonClassName="h-12" onPaid={onRefresh} />
+              <MercadoPagoOrderPay payer={guest} buildBody={mercadoPagoBody} disabled={!canPayShare} buttonClassName="h-12" onPaid={() => { onRefresh(); void refreshBill(); }} />
             )}
           </div>
           {!hasItemsToCharge && (

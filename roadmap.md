@@ -31,3 +31,10 @@
 - [ ] Cartão das vendas por estabelecimento: hoje todas caem na mesma conta Stripe (aguarda decisão do usuário sobre o Asaas).
 - [x] Mercado Pago como único meio de Pix e cartão (mensalidade, cliente, garçom e caixa); InfinitePay e Stripe escondidos.
 - [ ] Trocar a chave de teste do Mercado Pago pela de produção — aguarda o usuário reconectar a conta.
+
+## Divisão da conta
+- [x] Divisão persistente por consumo, transferência, produto compartilhado e igualmente, com valores exatos em centavos.
+- [x] Pagamento individual pelo Mercado Pago sem quitar a parte dos outros; conferência por nome para o garçom.
+- [x] Testes das divisões e da tela do cliente, sem cobranças reais.
+
+- [x] Reunir os registros atuais da Micheline na Mesa 1 mantendo os acessos existentes.

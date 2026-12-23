@@ -1,3 +1,5 @@
+import { hasGuestBalance } from "@/lib/bill-split";
+import { useTableBill } from "@/hooks/use-table-bill";
 import { serviceFee } from "@/lib/order-rules";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -17,6 +19,9 @@ type Props = {
 };
 
 export default function CloseTableDialog({ table, order, onClose, onConfirm, loading }: Props) {
+  const { data: bill, isLoading: billLoading } = useTableBill(table.id);
+  const divided = (bill?.guests.length ?? 0) > 1 || !!bill?.guests.some((g) => g.paid_cents > 0 || g.pending);
+  const outstanding = divided && hasGuestBalance(bill?.guests ?? []);
   const [splitCount, setSplitCount] = useState(1);
   const { pix: onlineEnabled } = usePaymentMethods();
   const { activeTenant } = useTenant();
@@ -44,6 +49,7 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
           </button>
         </div>
 
+        {divided && <div className="space-y-2"><p className="text-sm">Conta dividida: cada cliente paga sua parte pelo módulo da mesa.</p>{bill?.guests.map((g) => <p key={g.id} className="text-sm flex justify-between"><span>{g.name}</span><span>R$ {(g.total_cents / 100).toFixed(2)} · {g.paid_cents >= g.total_cents && g.total_cents > 0 ? "Pago" : "A pagar"}</span></p>)}</div>}
         {/* Order items */}
         {order && order.order_items.length > 0 && (
           <div className="max-h-40 overflow-y-auto space-y-1 border border-border rounded-xl p-3 bg-background">
@@ -120,7 +126,7 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
 
         {/* Actions */}
         <div className="flex flex-col gap-3 pt-1">
-          {onlineEnabled && (
+          {onlineEnabled && !divided && !billLoading && (
             <MercadoPagoOrderPay
               staff
               buttonClassName="w-full"
@@ -138,7 +144,7 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
               variant="destructive"
               className="flex-1 gap-2"
               onClick={onConfirm}
-              disabled={loading}
+              disabled={loading || billLoading || outstanding}
             >
               <Receipt className="h-4 w-4" />
               {loading ? "Encerrando..." : "Encerrar (Caixa)"}

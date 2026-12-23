@@ -125,9 +125,9 @@ export default function MesaCliente() {
   const isInitialOrderLoad = useRef(true);
   const [readyAlert, setReadyAlert] = useState<{ orderNumber: number; orderId: string } | null>(null);
 
-  // Auto-logout 10 min after bill_requested or table freed
+  // Encerra a sessão após a mesa ser liberada, nunca enquanto a conta está em pagamento.
   useEffect(() => {
-    if (!tableStatus || (tableStatus !== "bill_requested" && tableStatus !== "free")) return;
+    if (tableStatus !== "free") return;
     if (!guest) return;
 
     const timer = setTimeout(() => {

@@ -3,6 +3,12 @@
 
 /** Conta da mesa e venda do caixa: marca os pedidos como pagos. Pedido do cardápio: grava o pedido (uma vez só). Devolve o pedido criado. */
 export async function settleOrderCharge(admin: any, row: any): Promise<string | null> {
+  // Uma parte aprovada não quita os pedidos nem libera a parte dos outros ocupantes.
+  if (row.payload?.guestId) {
+    const { error } = await admin.rpc("settle_guest_bill", { _charge_id: row.id });
+    if (error) throw error;
+    return null;
+  }
   const method = row.method === "pix" ? "pix" : "online";
   if (row.kind !== "pedido") {
     // Venda do caixa paga antes de ser lançada não tem pedido ainda: a tela do caixa registra
@@ -29,6 +35,7 @@ export async function settleOrderCharge(admin: any, row: any): Promise<string | 
 
 /** Pagamento devolvido: a conta da mesa volta a ficar em aberto. */
 export async function undoOrderCharge(admin: any, row: any) {
+  if (row.payload?.guestId) return;
   const ids = row.kind !== "pedido" ? (row.payload?.orderIds ?? []) : row.order_id ? [row.order_id] : [];
   if (!ids.length) return;
   const { error } = await admin.from("orders").update({ payment_method: null }).in("id", ids).eq("tenant_id", row.tenant_id);

@@ -1223,6 +1223,7 @@ export type Database = {
       }
       table_guests: {
         Row: {
+          canonical_guest_id: string | null
           created_at: string
           id: string
           name: string
@@ -1233,6 +1234,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          canonical_guest_id?: string | null
           created_at?: string
           id?: string
           name?: string
@@ -1242,6 +1244,7 @@ export type Database = {
           tenant_id?: string
         }
         Update: {
+          canonical_guest_id?: string | null
           created_at?: string
           id?: string
           name?: string
@@ -1251,6 +1254,13 @@ export type Database = {
           tenant_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "table_guests_canonical_guest_id_fkey"
+            columns: ["canonical_guest_id"]
+            isOneToOne: false
+            referencedRelation: "table_guests"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "table_guests_table_id_fkey"
             columns: ["table_id"]
@@ -1270,6 +1280,8 @@ export type Database = {
       tables: {
         Row: {
           assigned_waiter_id: string | null
+          bill_session_id: string
+          bill_started_at: string | null
           capacity: number
           created_at: string
           current_order_id: string | null
@@ -1285,6 +1297,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           assigned_waiter_id?: string | null
+          bill_session_id?: string
+          bill_started_at?: string | null
           capacity?: number
           created_at?: string
           current_order_id?: string | null
@@ -1299,6 +1313,8 @@ export type Database = {
         }
         Update: {
           assigned_waiter_id?: string | null
+          bill_session_id?: string
+          bill_started_at?: string | null
           capacity?: number
           created_at?: string
           current_order_id?: string | null
@@ -1754,6 +1770,10 @@ export type Database = {
       get_qr_orders: { Args: { _qr_token: string }; Returns: Json }
       get_qr_splits: { Args: { _qr_token: string }; Returns: Json }
       get_qr_waiter_call: { Args: { _qr_token: string }; Returns: string }
+      get_table_bill: {
+        Args: { _table_id: string; _token?: string }
+        Returns: Json
+      }
       get_table_public: { Args: { _id: string }; Returns: Json }
       get_tenant_mercadopago: { Args: { _tenant_id: string }; Returns: Json }
       get_tenant_payment_methods: {
@@ -1772,6 +1792,16 @@ export type Database = {
       guest_join: {
         Args: { _name: string; _phone: string; _table_id: string }
         Returns: Json
+      }
+      guest_set_item_shares: {
+        Args: {
+          _guests: string[]
+          _item_id: string
+          _mode?: string
+          _table_id: string
+          _token: string
+        }
+        Returns: boolean
       }
       guest_toggle_split: {
         Args: {
@@ -1833,6 +1863,10 @@ export type Database = {
         }
         Returns: number
       }
+      reserve_guest_payment: {
+        Args: { _method: string; _table_id: string; _token: string }
+        Returns: Json
+      }
       save_product_recipe: {
         Args: {
           _items: Json
@@ -1850,6 +1884,7 @@ export type Database = {
         }
         Returns: Json
       }
+      settle_guest_bill: { Args: { _charge_id: string }; Returns: undefined }
       submit_order: {
         Args: {
           _client_request_id: string
@@ -1877,6 +1912,8 @@ export type Database = {
         }
         Returns: Json
       }
+      table_bill_shares: { Args: { _table_id: string }; Returns: Json }
+      table_bill_snapshot: { Args: { _table_id: string }; Returns: Json }
       tenant_has_feature: {
         Args: { _feature: string; _tenant_id: string }
         Returns: boolean

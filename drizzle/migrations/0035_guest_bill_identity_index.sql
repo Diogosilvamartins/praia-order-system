@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS table_guests_canonical_guest_id_idx ON public.table_guests(canonical_guest_id);

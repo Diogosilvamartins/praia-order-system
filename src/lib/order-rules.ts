@@ -17,6 +17,7 @@ export function missingForMinimum(subtotal: number, minimum: number | null | und
 /** Mensagem para o cliente quando o banco recusa o pedido por uma regra do estabelecimento. */
 export function orderBlockMessage(error: unknown): string | null {
   const message = (error as { message?: string })?.message ?? "";
+  if (message.includes("bill_payment_in_progress")) return "A conta está em pagamento. Conclua o atendimento antes de enviar novos pedidos.";
   if (message.includes("trial_expired")) return "Este estabelecimento não está recebendo novos pedidos no momento.";
   if (message.includes("tenant_closed")) return "Estabelecimento fechado. Não é possível enviar pedidos agora.";
   if (message.includes("below_minimum")) return "O pedido ainda não atingiu o valor mínimo.";
