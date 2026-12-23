@@ -38,3 +38,6 @@
 - [x] Testes das divisões e da tela do cliente, sem cobranças reais.
 
 - [x] Reunir os registros atuais da Micheline na Mesa 1 mantendo os acessos existentes.
+
+## Relatório de garçons
+- [ ] Relatório para o dono com ranking de atendimentos, quantidades, valores e taxa de serviço a repassar — aguarda definir a atribuição quando vários garçons atendem a mesa.
