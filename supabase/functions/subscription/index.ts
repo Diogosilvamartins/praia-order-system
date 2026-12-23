@@ -4,7 +4,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import {
   countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, isInvoiceOverdue,
-  effectivePlanId, isPlanId, isTrialExpired, PLAN_IDS, PLATFORM_INFINITEPAY_HANDLE, shouldBlock, trialEndsAt,
+  BILLING_CYCLES, cyclePriceCents, effectivePlanId, isBillingCycle, isPlanId, isTrialExpired, PLAN_IDS, PLATFORM_INFINITEPAY_HANDLE, shouldBlock, trialEndsAt,
 } from "./rules.ts";
 import { adminTenants } from "../_shared/tenant.ts";
 import { claimPaid, createPixLink, unclaim, webhookUrl } from "../_shared/infinitepay.ts";
@@ -13,6 +13,7 @@ const Body = z.object({
   action: z.enum(["status", "checkout", "pix_checkout", "pix_confirm"]),
   tenant_id: z.string().uuid().optional(),
   plan: z.enum(PLAN_IDS).optional(),
+  cycle: z.enum(BILLING_CYCLES).optional(),
   order_nsu: z.string().uuid().optional(),
   transaction_nsu: z.string().max(200).optional().nullable(),
   slug: z.string().max(200).optional().nullable(),
@@ -40,9 +41,12 @@ Deno.serve(async (req) => {
           await admin.from("tenant_subscriptions").upsert({ tenant_id: row.tenant_id }, { onConflict: "tenant_id", ignoreDuplicates: true });
           const { data: cur } = await admin.from("tenant_subscriptions").select("pix_paid_until").eq("tenant_id", row.tenant_id).single();
           const now = Math.floor(Date.now() / 1000);
+          // Ciclo pago neste link: mensal (+30 dias) ou anual (+365 dias)
+          const linkCycle = (row.payload as { cycle?: unknown } | null)?.cycle;
+          const paidCycle = isBillingCycle(linkCycle) ? linkCycle : "monthly";
           const until = cur?.pix_paid_until ? Math.floor(new Date(cur.pix_paid_until).getTime() / 1000) : null;
           const { error } = await admin.from("tenant_subscriptions")
-            .update({ pix_paid_until: new Date(extendPaidUntil(until, now) * 1000).toISOString(), checked_at: null })
+            .update({ pix_paid_until: new Date(extendPaidUntil(until, now, paidCycle) * 1000).toISOString(), billing_cycle: paidCycle, checked_at: null })
             .eq("tenant_id", row.tenant_id);
           if (error) throw error;
           // O plano pago passa a valer na hora (upgrade ou troca)
@@ -109,11 +113,16 @@ Deno.serve(async (req) => {
     const planOf = (id: string) => (plans ?? []).find((p) => p.id === id);
     const chosenPlan = planOf(parsed.data.plan ?? effectivePlanId(tenant.plan_tier));
     if (!chosenPlan) return json({ error: "Plano não encontrado" }, 400);
-    const monthlyPriceCents = chosenPlan.price_cents as number;
+    const cycle = parsed.data.cycle ?? "monthly";
+    // Valor exato do ciclo: a mensalidade ou o total do ano (10 mensalidades)
+    const monthlyPriceCents = cyclePriceCents(chosenPlan.price_cents as number, cycle);
+    const chargeLabel = cycle === "annual"
+      ? `Plano ${chosenPlan.name} - Anual (12 meses)`
+      : `Plano ${chosenPlan.name} - Mensal`;
 
     await admin.from("tenant_subscriptions").upsert({ tenant_id: tenant.id }, { onConflict: "tenant_id", ignoreDuplicates: true });
     const { data: row } = await admin.from("tenant_subscriptions").select("*").eq("tenant_id", tenant.id).maybeSingle();
-    let state = row ?? { stripe_customer_id: null, stripe_subscription_id: null, pix_paid_until: null, status: "sem_assinatura", overdue_count: 0, blocked: false, next_due_at: null, checked_at: null };
+    let state = row ?? { stripe_customer_id: null, stripe_subscription_id: null, pix_paid_until: null, billing_cycle: "monthly", status: "sem_assinatura", overdue_count: 0, blocked: false, next_due_at: null, checked_at: null };
     let overdueInvoices: { amount: number; due: number | null; url: string | null }[] = [];
 
     const refresh = async () => {
@@ -152,6 +161,11 @@ Deno.serve(async (req) => {
       await admin.from("tenant_subscriptions").update(update).eq("tenant_id", tenant.id);
       state = { ...state, ...update };
       // Assinatura no cartão: o plano é o que foi contratado no Stripe
+      const cardCycle = live?.metadata?.cycle;
+      if (isBillingCycle(cardCycle) && cardCycle !== state.billing_cycle) {
+        await admin.from("tenant_subscriptions").update({ billing_cycle: cardCycle }).eq("tenant_id", tenant.id);
+        state = { ...state, billing_cycle: cardCycle };
+      }
       const cardPlan = live?.metadata?.plan;
       if (isPlanId(cardPlan) && cardPlan !== tenant.plan_tier) {
         await admin.from("tenants").update({ plan_tier: cardPlan }).eq("id", tenant.id);
@@ -169,7 +183,8 @@ Deno.serve(async (req) => {
         status: state.status,
         overdueCount: state.overdue_count,
         nextDueAt: state.next_due_at,
-        priceCents: planOf(effectivePlanId(tenant.plan_tier))?.price_cents ?? monthlyPriceCents,
+        priceCents: cyclePriceCents(planOf(effectivePlanId(tenant.plan_tier))?.price_cents ?? 0, isBillingCycle(state.billing_cycle) ? state.billing_cycle : "monthly"),
+        billingCycle: isBillingCycle(state.billing_cycle) ? state.billing_cycle : "monthly",
         planId: tenant.plan_tier ?? null,
         overdueInvoices,
         hasCardSubscription: !!state.stripe_subscription_id,
@@ -187,8 +202,8 @@ Deno.serve(async (req) => {
           kind: "mensalidade",
           tenantId: tenant.id,
           handle: Deno.env.get("PLATFORM_INFINITEPAY_HANDLE") || PLATFORM_INFINITEPAY_HANDLE,
-          items: [{ quantity: 1, price: monthlyPriceCents, description: `Mensalidade do sistema - Plano ${chosenPlan.name}` }],
-          payload: { plan: chosenPlan.id },
+          items: [{ quantity: 1, price: monthlyPriceCents, description: `Assinatura do sistema - ${chargeLabel}` }],
+          payload: { plan: chosenPlan.id, cycle },
           redirectUrl: `${origin}/assinatura`,
           webhookUrl: webhookUrl("subscription"),
         });
@@ -219,11 +234,11 @@ Deno.serve(async (req) => {
         price_data: {
           currency: "brl",
           unit_amount: monthlyPriceCents,
-          recurring: { interval: "month" as const },
-          product_data: { name: `Mensalidade do sistema - Plano ${chosenPlan.name}` },
+          recurring: { interval: cycle === "annual" ? "year" as const : "month" as const },
+          product_data: { name: `Assinatura do sistema - ${chargeLabel}` },
         },
       }],
-      subscription_data: { metadata: { plan: chosenPlan.id, tenant_id: tenant.id } },
+      subscription_data: { metadata: { plan: chosenPlan.id, cycle, tenant_id: tenant.id } },
       success_url: `${origin}/assinatura?ok=1`,
       cancel_url: `${origin}/assinatura`,
     };

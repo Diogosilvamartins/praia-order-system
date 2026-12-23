@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isTrialExpired, trialEndsAt, TRIAL_DAYS, countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, parseMonthlyPrice, shouldBlock, effectivePlanId, planAllows, aiUsesLeft, trialDaysLeft } from "../../supabase/functions/subscription/rules";
+import { isTrialExpired, trialEndsAt, TRIAL_DAYS, countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, parseMonthlyPrice, shouldBlock, effectivePlanId, planAllows, aiUsesLeft, trialDaysLeft, cyclePriceCents, monthlyEquivalentCents } from "../../supabase/functions/subscription/rules";
 
 const now = 1_800_000_000;
 const day = 86400;
@@ -117,5 +117,27 @@ describe("barra do teste grátis", () => {
     expect(trialDaysLeft(end, now)).toBe(30);
     expect(trialDaysLeft(end, now + 29 * day + 3600)).toBe(1);
     expect(trialDaysLeft(end, now + 31 * day)).toBe(0);
+  });
+});
+
+describe("cobrança anual (2 meses grátis)", () => {
+  it("cobra 10 mensalidades por ano", () => {
+    expect(cyclePriceCents(7990, "annual")).toBe(79900);
+    expect(cyclePriceCents(14990, "annual")).toBe(149900);
+    expect(cyclePriceCents(24990, "annual")).toBe(249900);
+    expect(cyclePriceCents(7990, "monthly")).toBe(7990);
+  });
+
+  it("mostra o valor equivalente por mês", () => {
+    expect(monthlyEquivalentCents(7990, "annual")).toBe(6658);
+    expect(monthlyEquivalentCents(14990, "annual")).toBe(12491);
+    expect(monthlyEquivalentCents(24990, "annual")).toBe(20825);
+    expect(monthlyEquivalentCents(14990, "monthly")).toBe(14990);
+  });
+
+  it("renova +30 dias no mensal e +365 dias no anual", () => {
+    expect(extendPaidUntil(null, now, "monthly")).toBe(now + 30 * day);
+    expect(extendPaidUntil(null, now, "annual")).toBe(now + 365 * day);
+    expect(extendPaidUntil(now + 10 * day, now, "annual")).toBe(now + 375 * day);
   });
 });

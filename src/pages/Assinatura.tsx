@@ -1,12 +1,12 @@
 import { useTenant } from "@/hooks/useTenant";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CreditCard, CheckCircle2, AlertTriangle, Lock, QrCode, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePlan, type Plan } from "@/hooks/use-plan";
-import type { PlanId } from "../../supabase/functions/subscription/rules";
+import { cyclePriceCents, monthlyEquivalentCents, type BillingCycle, type PlanId } from "../../supabase/functions/subscription/rules";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,6 +49,7 @@ export default function Assinatura() {
   const { plans, plan: currentPlan, isTrial } = usePlan();
   const [params] = useSearchParams();
   const payTab = useRef<Window | null>(null);
+  const [cycle, setCycle] = useState<BillingCycle>("monthly");
 
   useEffect(() => {
     if (params.get("ok")) {
@@ -64,7 +65,7 @@ export default function Assinatura() {
     if (!pixNsu) return;
     supabase.functions.invoke("subscription", { body: { action: "pix_confirm", ...pixReturnParams(params) } })
       .then(({ data }) => {
-        if (data?.paid) toast.success("Pix recebido! Mensalidade paga por mais um mês.");
+        if (data?.paid) toast.success("Pix recebido! Sua assinatura foi renovada.");
         else toast.warning("Ainda não recebemos a confirmação do Pix. A situação é atualizada assim que o pagamento for confirmado.");
         refetch();
         refetchTenants(); // o plano pago passa a valer na hora
@@ -72,11 +73,11 @@ export default function Assinatura() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pixNsu]);
 
-  const pix = useMutation({ mutationFn: (plan: PlanId) => startPix("subscription", { action: "pix_checkout", tenant_id: tenantId, plan }) });
+  const pix = useMutation({ mutationFn: (plan: PlanId) => startPix("subscription", { action: "pix_checkout", tenant_id: tenantId, plan, cycle }) });
 
   const subscribe = useMutation({
     mutationFn: async (plan: PlanId) => {
-      const { data, error } = await supabase.functions.invoke("subscription", { body: { action: "checkout", tenant_id: tenantId, plan } });
+      const { data, error } = await supabase.functions.invoke("subscription", { body: { action: "checkout", tenant_id: tenantId, plan, cycle } });
       if (error || !data?.url) {
         // Em erro, o motivo vem no corpo da resposta da função.
         const body = error ? await (error as { context?: Response }).context?.json?.().catch(() => null) : data;
@@ -131,7 +132,7 @@ export default function Assinatura() {
                 <Icon className="h-5 w-5" /> {info.label}
               </div>
               <p className="text-foreground">
-                {data.status === "teste_encerrado" ? "Seu período de teste grátis terminou. Novos pedidos estão bloqueados até você escolher e ativar um dos planos abaixo." : isTrial ? "Você está no período de teste grátis, com todos os recursos do plano Beach Club (Completo) liberados." : <>Plano atual: <strong>{currentPlan?.name ?? "—"}</strong> — {brl(data.priceCents ?? 0)} / mês</>}
+                {data.status === "teste_encerrado" ? "Seu período de teste grátis terminou. Novos pedidos estão bloqueados até você escolher e ativar um dos planos abaixo." : isTrial ? "Você está no período de teste grátis, com todos os recursos do plano Beach Club (Completo) liberados." : <>Plano atual: <strong>{currentPlan?.name ?? "—"}</strong> — {brl(data.priceCents ?? 0)} / {data.billingCycle === "annual" ? "ano" : "mês"}</>}
               </p>
               {data.nextDueAt && <p className="text-sm text-muted-foreground">{data.status === "teste" ? "Grátis até" : data.hasCardSubscription ? "Próxima cobrança" : "Pago até"}: {date(data.nextDueAt)}</p>}
               {data.status === "atrasada" && (
@@ -142,7 +143,28 @@ export default function Assinatura() {
             </div>
 
             <div className="space-y-3">
-              <h2 className="text-xl font-display font-bold text-foreground">Planos</h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-display font-bold text-foreground">Planos</h2>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div role="radiogroup" aria-label="Ciclo de cobrança" className="inline-flex rounded-full border border-border bg-card p-1">
+                    {([["monthly", "Mensal"], ["annual", "Anual"]] as const).map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        role="radio"
+                        aria-checked={cycle === value}
+                        onClick={() => setCycle(value)}
+                        className={cn("px-4 py-1.5 rounded-full text-sm font-medium transition", cycle === value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">
+                    Economize 2 meses no plano anual
+                  </span>
+                </div>
+              </div>
               <div className="grid gap-4 md:grid-cols-3">
                 {plans.map((p) => {
                   const isCurrent = !isTrial && currentPlan?.id === p.id;
@@ -165,7 +187,10 @@ export default function Assinatura() {
                         <p className="text-sm text-muted-foreground">{p.description}</p>
                       </div>
                       <p className="text-3xl font-bold text-foreground">
-                        {brl(p.price_cents)} <span className="text-base font-normal text-muted-foreground">/ mês</span>
+                        {brl(monthlyEquivalentCents(p.price_cents, cycle))} <span className="text-base font-normal text-muted-foreground">/ mês</span>
+                        {cycle === "annual" && (
+                          <span className="block text-sm font-normal text-muted-foreground">cobrado {brl(cyclePriceCents(p.price_cents, cycle))}/ano</span>
+                        )}
                       </p>
                       <ul className="space-y-1.5 text-sm flex-1">
                         {planFeatures(p).map((f) => (
@@ -179,7 +204,7 @@ export default function Assinatura() {
                         <div className="space-y-2">
                           <Button className="w-full" variant={isCurrent || isUpgrade || isTrial ? "default" : "outline"} onClick={() => pix.mutate(p.id)} disabled={pix.isPending}>
                             <QrCode className="h-4 w-4 mr-2" />
-                            {pix.isPending && pix.variables === p.id ? "Abrindo..." : isCurrent ? "Pagar mensalidade com Pix" : isUpgrade ? "Fazer upgrade com Pix" : isTrial ? "Assinar com Pix" : "Mudar para este plano"}
+                            {pix.isPending && pix.variables === p.id ? "Abrindo..." : isCurrent ? (cycle === "annual" ? "Pagar anuidade com Pix" : "Pagar mensalidade com Pix") : isUpgrade ? "Fazer upgrade com Pix" : isTrial ? "Assinar com Pix" : "Mudar para este plano"}
                           </Button>
                           {data.status === "sem_assinatura" && (
                             <Button className="w-full" variant="ghost" onClick={() => startCheckout(p.id)} disabled={subscribe.isPending}>
@@ -196,7 +221,7 @@ export default function Assinatura() {
               <p className="text-xs text-muted-foreground">
                 {data.hasCardSubscription
                   ? "Sua mensalidade é cobrada no cartão. Para trocar de plano, fale com o suporte."
-                  : "No Pix, cada pagamento vale um mês e o plano escolhido passa a valer assim que o pagamento é confirmado."}
+                  : "No Pix, cada pagamento vale 30 dias no mensal ou 365 dias no anual, e o plano escolhido passa a valer assim que o pagamento é confirmado."}
               </p>
             </div>
 

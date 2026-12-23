@@ -10,6 +10,8 @@ export interface SubscriptionInfo {
   overdueCount?: number;
   nextDueAt?: string | null;
   priceCents?: number;
+  /** Ciclo da assinatura em vigor. */
+  billingCycle?: "monthly" | "annual";
   hasCardSubscription?: boolean;
   overdueInvoices?: { amount: number; due: number | null; url: string | null }[];
 }

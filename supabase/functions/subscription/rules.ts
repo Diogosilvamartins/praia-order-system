@@ -87,7 +87,7 @@ export function deriveStatus(
 }
 
 // ---- Mensalidade paga por Pix (InfinitePay) ----
-// O Pix não é cobrado sozinho: cada pagamento vale um mês, e o sistema guarda até quando está pago.
+// O Pix não é cobrado sozinho: cada pagamento vale um ciclo (30 ou 365 dias), e o sistema guarda até quando está pago.
 
 /** Conta InfinitePay do desenvolvedor, que recebe a mensalidade (InfiniteTag sem o $). */
 export const PLATFORM_INFINITEPAY_HANDLE = "diogo-silva-gdd";
@@ -106,8 +106,28 @@ export function countPixOverdue(paidUntilSec: number | null, nowSec: number): nu
   return count;
 }
 
-/** Novo "pago até" depois de um Pix: mais um mês. Quem está atrasado quita primeiro o atraso (no máximo duas). */
-export function extendPaidUntil(paidUntilSec: number | null, nowSec: number): number {
+// ---- Ciclo de cobrança ----
+export const BILLING_CYCLES = ["monthly", "annual"] as const;
+export type BillingCycle = typeof BILLING_CYCLES[number];
+export const isBillingCycle = (v: unknown): v is BillingCycle => BILLING_CYCLES.includes(v as BillingCycle);
+
+/** No plano anual cobram-se 10 mensalidades por 12 meses (2 meses grátis). */
+export const ANNUAL_MONTHS_CHARGED = 10;
+/** Dias de acesso que cada pagamento libera. */
+export const CYCLE_DAYS: Record<BillingCycle, number> = { monthly: 30, annual: 365 };
+
+/** Valor cobrado no ciclo: a mensalidade ou o total do ano. */
+export function cyclePriceCents(monthlyCents: number, cycle: BillingCycle): number {
+  return cycle === "annual" ? monthlyCents * ANNUAL_MONTHS_CHARGED : monthlyCents;
+}
+
+/** Quanto o ciclo custa por mês (no anual, o total dividido por 12, sem arredondar para cima). */
+export function monthlyEquivalentCents(monthlyCents: number, cycle: BillingCycle): number {
+  return cycle === "annual" ? Math.floor(cyclePriceCents(monthlyCents, cycle) / 12) : monthlyCents;
+}
+
+/** Novo "pago até" depois de um Pix: +30 dias (mensal) ou +365 dias (anual). Quem está atrasado quita primeiro o atraso (no máximo duas). */
+export function extendPaidUntil(paidUntilSec: number | null, nowSec: number, cycle: BillingCycle = "monthly"): number {
   const base = Math.max(paidUntilSec ?? nowSec, addMonths(nowSec, -BLOCK_AFTER_OVERDUE));
-  return addMonths(base, 1);
+  return base + CYCLE_DAYS[cycle] * 86400;
 }

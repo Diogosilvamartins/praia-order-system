@@ -1288,6 +1288,7 @@ export type Database = {
       }
       tenant_subscriptions: {
         Row: {
+          billing_cycle: string
           blocked: boolean
           checked_at: string | null
           next_due_at: string | null
@@ -1301,6 +1302,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          billing_cycle?: string
           blocked?: boolean
           checked_at?: string | null
           next_due_at?: string | null
@@ -1313,6 +1315,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          billing_cycle?: string
           blocked?: boolean
           checked_at?: string | null
           next_due_at?: string | null
