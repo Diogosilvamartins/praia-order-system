@@ -136,6 +136,7 @@ Deno.serve(async (req) => {
       if (body.kind === "pedido") {
         const itemsTotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0) / 100;
         const { data: block } = await admin.rpc("public_order_block", { _tenant_id: tenantId, _total: itemsTotal });
+        if (block === "trial_expired") return json({ error: "Este estabelecimento não está recebendo novos pedidos no momento." }, 400);
         if (block === "tenant_closed") return json({ error: "Estabelecimento fechado. Não é possível enviar pedidos agora." }, 400);
         if (block) return json({ error: "O pedido ainda não atingiu o valor mínimo." }, 400);
       }

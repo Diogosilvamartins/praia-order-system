@@ -1696,6 +1696,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      tenant_trial_expired: { Args: { _tenant_id: string }; Returns: boolean }
       update_tenant_settings: {
         Args: { _data: Json; _tenant_id: string }
         Returns: undefined

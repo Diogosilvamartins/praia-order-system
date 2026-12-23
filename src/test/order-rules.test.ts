@@ -21,3 +21,10 @@ describe("pedido mínimo", () => {
     expect(missingForMinimum(5, 0)).toBe(0);
   });
 });
+
+describe("fim do teste grátis", () => {
+  it("avisa o cliente que o estabelecimento não está recebendo pedidos", async () => {
+    const { orderBlockMessage } = await import("@/lib/order-rules");
+    expect(orderBlockMessage({ message: "trial_expired" })).toBe("Este estabelecimento não está recebendo novos pedidos no momento.");
+  });
+});

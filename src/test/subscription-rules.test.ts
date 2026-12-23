@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isTrialExpired, trialEndsAt, TRIAL_DAYS, countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, parseMonthlyPrice, shouldBlock, effectivePlanId, planAllows, aiUsesLeft } from "../../supabase/functions/subscription/rules";
+import { isTrialExpired, trialEndsAt, TRIAL_DAYS, countOverdue, countPixOverdue, deriveStatus, extendPaidUntil, parseMonthlyPrice, shouldBlock, effectivePlanId, planAllows, aiUsesLeft, trialDaysLeft } from "../../supabase/functions/subscription/rules";
 
 const now = 1_800_000_000;
 const day = 86400;
@@ -108,5 +108,14 @@ describe("planos e recursos", () => {
     expect(effectivePlanId(null)).toBe("completo");
     expect(effectivePlanId("essencial")).toBe("essencial");
     expect(effectivePlanId("qualquer")).toBe("completo");
+  });
+});
+
+describe("barra do teste grátis", () => {
+  it("mostra quantos dias restam dos 30 dias", () => {
+    const end = trialEndsAt(now);
+    expect(trialDaysLeft(end, now)).toBe(30);
+    expect(trialDaysLeft(end, now + 29 * day + 3600)).toBe(1);
+    expect(trialDaysLeft(end, now + 31 * day)).toBe(0);
   });
 });

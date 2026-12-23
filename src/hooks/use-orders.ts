@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/hooks/useTenant";
 import { createRequestIdTracker, orderSignature } from "@/lib/request-id";
@@ -145,7 +146,11 @@ export function useOrders(options?: { muted?: boolean }) {
         _items: items,
         _client_request_id: requestId,
       });
-      if (error) throw error;
+      if (error) {
+        // Período grátis encerrado sem plano: o banco recusa novos pedidos
+        if (error.message?.includes("trial_expired")) toast.error("O período de teste grátis terminou. Escolha um plano em Assinatura para voltar a lançar pedidos.", { duration: 10000 });
+        throw error;
+      }
       requestIds.current.reset();
       return data as { id: string; order_number: number; duplicate: boolean };
     },

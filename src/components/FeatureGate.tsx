@@ -17,14 +17,14 @@ const info: Record<PlanFeature, { icon: LucideIcon; title: string; benefit: stri
   instagram: {
     icon: Instagram,
     title: "Instagram e Divulgação",
-    benefit: "Divulgue promoções e destaques do cardápio no Instagram, com publicação direta ou automática todos os dias.",
+    benefit: "Cadastre eventos e promoções no cardápio e divulgue os destaques no Instagram, com publicação direta ou automática todos os dias.",
     plan: "Profissional",
   },
   stock: {
     icon: Calculator,
     title: "Ficha Técnica, CMV e Estoque",
     benefit: "Saiba quanto custa cada produto, receba o preço sugerido, tenha baixa automática de estoque e veja o lucro real de cada venda.",
-    plan: "Completo",
+    plan: "Beach Club (Completo)",
   },
 };
 

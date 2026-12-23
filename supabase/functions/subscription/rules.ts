@@ -34,7 +34,8 @@ export function parseMonthlyPrice(value: string): number | null {
 export const BLOCK_AFTER_OVERDUE = 2; // bloqueia a partir da 2ª mensalidade atrasada
 export const GRACE_DAYS = 5; // tolerância para cobranças sem data de vencimento
 
-export type SubscriptionStatus = "sem_assinatura" | "teste" | "em_dia" | "atrasada" | "bloqueada";
+// teste_encerrado: período grátis acabou sem plano ativado; o painel abre, mas novos pedidos ficam bloqueados.
+export type SubscriptionStatus = "sem_assinatura" | "teste" | "teste_encerrado" | "em_dia" | "atrasada" | "bloqueada";
 
 // ---- Período grátis de um estabelecimento novo ----
 export const TRIAL_DAYS = 30; // dias de uso antes da primeira mensalidade
@@ -44,7 +45,12 @@ export function trialEndsAt(createdSec: number, customEndSec: number | null = nu
   return customEndSec ?? createdSec + TRIAL_DAYS * 86400;
 }
 
-/** Sem nenhuma mensalidade paga, o estabelecimento é bloqueado quando o período grátis termina. */
+/** Dias que restam do período grátis (o dia em curso conta). */
+export function trialDaysLeft(trialEndSec: number, nowSec: number): number {
+  return Math.max(0, Math.ceil((trialEndSec - nowSec) / 86400));
+}
+
+/** Sem nenhuma mensalidade paga, os novos pedidos são bloqueados quando o período grátis termina. */
 export function isTrialExpired(hasPaidAccess: boolean, trialEndSec: number, nowSec: number): boolean {
   return !hasPaidAccess && trialEndSec < nowSec;
 }

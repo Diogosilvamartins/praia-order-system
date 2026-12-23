@@ -6,7 +6,7 @@ import { useTenant } from "./useTenant";
 export interface SubscriptionInfo {
   enabled: boolean;
   blocked: boolean;
-  status?: "sem_assinatura" | "teste" | "em_dia" | "atrasada" | "bloqueada";
+  status?: "sem_assinatura" | "teste" | "teste_encerrado" | "em_dia" | "atrasada" | "bloqueada";
   overdueCount?: number;
   nextDueAt?: string | null;
   priceCents?: number;

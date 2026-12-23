@@ -162,6 +162,13 @@
       "when": 1798040603231,
       "tag": "0022_plans_and_feature_flags",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798040968676,
+      "tag": "0023_trial_blocks_orders_and_events_plan",
+      "breakpoints": true
     }
   ]
 }

@@ -48,7 +48,9 @@ serve(async (req) => {
       const itemsTotal = items.reduce((sum: number, i: { price: number; quantity: number }) => sum + Number(i.price) * Number(i.quantity), 0);
       const { data: block } = await supabaseAdmin.rpc("public_order_block", { _tenant_id: pay.tenantId, _total: itemsTotal });
       if (block) {
-        const message = block === "tenant_closed"
+        const message = block === "trial_expired"
+          ? "Este estabelecimento não está recebendo novos pedidos no momento."
+          : block === "tenant_closed"
           ? "Estabelecimento fechado. Não é possível enviar pedidos agora."
           : "O pedido ainda não atingiu o valor mínimo.";
         return new Response(JSON.stringify({ error: message }), {

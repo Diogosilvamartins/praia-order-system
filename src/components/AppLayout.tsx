@@ -1,6 +1,7 @@
 import { ReactNode, useState } from "react";
 import { AppSidebar } from "./AppSidebar";
 import { Menu, X } from "lucide-react";
+import { TrialBanner } from "./TrialBanner";
 
 export function AppLayout({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -38,7 +39,10 @@ export function AppLayout({ children }: { children: ReactNode }) {
       </div>
 
       {/* Main content */}
-      <main className="lg:ml-64 p-4 pt-16 lg:pt-8 lg:p-8">{children}</main>
+      <main className="lg:ml-64 p-4 pt-16 lg:pt-8 lg:p-8">
+        <TrialBanner />
+        {children}
+      </main>
     </div>
   );
 }

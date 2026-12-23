@@ -141,9 +141,10 @@ Deno.serve(async (req) => {
       const periodEnd = live?.items?.data?.[0]?.current_period_end ?? pixUntil ?? (inTrial ? trialEnd : null);
       const update = {
         stripe_subscription_id: live?.id ?? null,
-        status: trialExpired ? "bloqueada" : inTrial ? "teste" : deriveStatus(paid, count, canceledForNonPayment),
+        status: trialExpired ? "teste_encerrado" : inTrial ? "teste" : deriveStatus(paid, count, canceledForNonPayment),
         overdue_count: count,
-        blocked: shouldBlock(count, canceledForNonPayment) || trialExpired || !tenant.is_active,
+        // Fim do período grátis não fecha o painel: só os novos pedidos param (regra no banco, tenant_trial_expired)
+        blocked: shouldBlock(count, canceledForNonPayment) || !tenant.is_active,
         next_due_at: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
         checked_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),

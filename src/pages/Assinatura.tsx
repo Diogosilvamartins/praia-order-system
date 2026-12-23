@@ -28,6 +28,7 @@ const planFeatures = (p: Plan) => [
   ...BASE_FEATURES.map((label) => ({ label, on: true })),
   { label: p.has_ai ? `IA no Cardápio (${p.ai_monthly_limit} usos por mês)` : "IA no Cardápio", on: p.has_ai },
   { label: "Divulgação no Instagram (Meta Muse e publicação direta)", on: p.has_instagram },
+  { label: "Eventos e promoções no cardápio", on: p.has_instagram },
   { label: "Ficha Técnica e cálculo de CMV", on: p.has_stock },
   { label: "Estoque automático", on: p.has_stock },
   { label: "Relatório de Lucratividade", on: p.has_stock },
@@ -36,6 +37,7 @@ const planFeatures = (p: Plan) => [
 const statusInfo = {
   sem_assinatura: { label: "Sem assinatura", icon: CreditCard, tone: "text-muted-foreground" },
   teste: { label: "Período grátis", icon: CheckCircle2, tone: "text-primary" },
+  teste_encerrado: { label: "Período grátis encerrado", icon: Lock, tone: "text-destructive" },
   em_dia: { label: "Em dia", icon: CheckCircle2, tone: "text-primary" },
   atrasada: { label: "Mensalidade atrasada", icon: AlertTriangle, tone: "text-destructive" },
   bloqueada: { label: "Sistema bloqueado", icon: Lock, tone: "text-destructive" },
@@ -129,7 +131,7 @@ export default function Assinatura() {
                 <Icon className="h-5 w-5" /> {info.label}
               </div>
               <p className="text-foreground">
-                {isTrial ? "Você está no período grátis, com todos os recursos do plano Completo liberados." : <>Plano atual: <strong>{currentPlan?.name ?? "—"}</strong> — {brl(data.priceCents ?? 0)} / mês</>}
+                {data.status === "teste_encerrado" ? "Seu período de teste grátis terminou. Novos pedidos estão bloqueados até você escolher e ativar um dos planos abaixo." : isTrial ? "Você está no período de teste grátis, com todos os recursos do plano Beach Club (Completo) liberados." : <>Plano atual: <strong>{currentPlan?.name ?? "—"}</strong> — {brl(data.priceCents ?? 0)} / mês</>}
               </p>
               {data.nextDueAt && <p className="text-sm text-muted-foreground">{data.status === "teste" ? "Grátis até" : data.hasCardSubscription ? "Próxima cobrança" : "Pago até"}: {date(data.nextDueAt)}</p>}
               {data.status === "atrasada" && (
@@ -149,12 +151,16 @@ export default function Assinatura() {
                     <div
                       key={p.id}
                       data-testid={`plan-${p.id}`}
-                      className={cn("rounded-2xl border bg-card p-5 flex flex-col gap-4", isCurrent ? "border-primary ring-2 ring-primary/30" : "border-border")}
+                      className={cn("rounded-2xl border bg-card p-5 flex flex-col gap-4", isCurrent ? "border-primary ring-2 ring-primary/30" : p.id === "profissional" ? "border-accent ring-1 ring-accent/40" : "border-border")}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
                           <h3 className="text-lg font-display font-bold text-foreground">{p.name}</h3>
-                          {isCurrent && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary text-primary-foreground">Plano atual</span>}
+                          {isCurrent ? (
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary text-primary-foreground whitespace-nowrap">Plano atual</span>
+                          ) : p.id === "profissional" ? (
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-accent text-accent-foreground whitespace-nowrap">Mais Escolhido</span>
+                          ) : null}
                         </div>
                         <p className="text-sm text-muted-foreground">{p.description}</p>
                       </div>
