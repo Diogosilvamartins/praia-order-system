@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect } from "react";
+import { sortTablesByName } from "@/lib/table-order";
 
 export type DbTable = {
   id: string;
@@ -33,7 +34,7 @@ export function useTables() {
       if (tenantId) query = query.eq("tenant_id", tenantId);
       const { data, error } = await query.order("name");
       if (error) throw error;
-      return data as DbTable[];
+      return sortTablesByName(data as DbTable[]);
     },
   });
 
