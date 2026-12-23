@@ -1821,6 +1821,51 @@ export type Database = {
           },
         ]
       }
+      waitlist_entries: {
+        Row: {
+          client_request_id: string
+          created_at: string
+          id: string
+          name: string
+          party_size: number
+          phone: string
+          status: string
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_request_id: string
+          created_at?: string
+          id?: string
+          name: string
+          party_size: number
+          phone: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          client_request_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          party_size?: number
+          phone?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waitlist_entries_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -1950,6 +1995,16 @@ export type Database = {
         Returns: Json
       }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      join_waitlist: {
+        Args: {
+          _name: string
+          _party_size: number
+          _phone: string
+          _request_id: string
+          _slug: string
+        }
+        Returns: string
+      }
       list_order_cancellations: { Args: { _tenant_id: string }; Returns: Json }
       order_cancellation_allowed: {
         Args: { _order_id: string; _table_id: string }
@@ -2010,7 +2065,21 @@ export type Database = {
         }
         Returns: Json
       }
+      set_waitlist_status: {
+        Args: { _entry_id: string; _status: string; _tenant_id: string }
+        Returns: boolean
+      }
       settle_guest_bill: { Args: { _charge_id: string }; Returns: undefined }
+      staff_join_waitlist: {
+        Args: {
+          _name: string
+          _party_size: number
+          _phone: string
+          _request_id: string
+          _tenant_id: string
+        }
+        Returns: string
+      }
       submit_order: {
         Args: {
           _client_request_id: string
@@ -2055,6 +2124,10 @@ export type Database = {
         Returns: undefined
       }
       user_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      waitlist_staff_tenant_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
     }
     Enums: {
       app_role: "admin" | "caixa" | "garcom" | "owner"

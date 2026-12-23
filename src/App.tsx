@@ -22,6 +22,7 @@ import Login from "./pages/Login";
 import Usuarios from "./pages/Usuarios";
 import PDV from "./pages/PDV";
 import Mesas from "./pages/Mesas";
+import ListaEspera from "./pages/ListaEspera";
 import Garcom from "./pages/Garcom";
 import MesaCliente from "./pages/MesaCliente";
 import PagamentoSucesso from "./pages/PagamentoSucesso";
@@ -50,6 +51,7 @@ const App = () => (
             <Route path="/menu/:slug" element={<MenuPublico />} />
             <Route path="/loja/:slug" element={<LandingPage />} />
             <Route path="/mesa/:tableId" element={<MesaCliente />} />
+            <Route path="/espera/:slug" element={<ListaEspera />} />
             <Route path="/rastreio/:orderId" element={<Rastreio />} />
             <Route path="/pagamento-sucesso" element={<PagamentoSucesso />} />
             <Route path="/pedido-confirmado" element={<PedidoConfirmado />} />

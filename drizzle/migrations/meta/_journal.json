@@ -288,6 +288,13 @@
       "when": 1798069447872,
       "tag": "0040_verify_waiter_fee_allocation_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798069566183,
+      "tag": "0041_tenant_waitlist",
+      "breakpoints": true
     }
   ]
 }

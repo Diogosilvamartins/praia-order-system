@@ -5,6 +5,7 @@ import { publicOrigin } from "@/lib/public-url";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import CloseTableDialog from "@/components/garcom/CloseTableDialog";
+import WaitlistPanel from "@/components/waitlist/WaitlistPanel";
 import { useTables, DbTable } from "@/hooks/use-tables";
 import { useOrders } from "@/hooks/use-orders";
 import { useUserRoles } from "@/hooks/useUserRoles";
@@ -384,6 +385,8 @@ export default function Mesas() {
             </div>
           )}
         </div>
+
+        <WaitlistPanel />
 
         {/* Status filter chips */}
         <div className="flex gap-2 flex-wrap">

@@ -44,3 +44,6 @@
 
 ## Cancelamento solicitado pelo cliente
 - [x] Cliente solicita cancelamento antes da entrega; garçom confere motivo, itens e valor e autoriza ou recusa. Pedidos pagos/em pagamento são protegidos; telas e regras testadas sem cancelar pedidos reais.
+
+## Lista de espera
+- [x] Cadastro de nome, telefone e pessoas pelo cliente e pela equipe, acompanhamento em Mesas e QR/link público por estabelecimento; fluxo conferido no navegador.
