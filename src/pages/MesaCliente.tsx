@@ -4,6 +4,9 @@ import { useTenant } from "@/hooks/useTenant";
 import { createRequestIdTracker, orderSignature } from "@/lib/request-id";
 import { supabase } from "@/integrations/supabase/client";
 import ContaScreen from "@/components/mesa/ContaScreen";
+import GuestOrderCancellation from "@/components/mesa/GuestOrderCancellation";
+import { useGuestOrderCancellations } from "@/hooks/use-order-cancellations";
+import { canRequestOrderCancellation } from "@/lib/order-cancellation";
 import { useBrandColor } from "@/hooks/use-brand-color";
 import { StoreBanner, ClosedNotice } from "@/components/menu/StoreInfo";
 import { orderBlockMessage } from "@/lib/order-rules";
@@ -93,6 +96,7 @@ export default function MesaCliente() {
 
   const [screen, setScreen] = useState<Screen>("identify");
   const [guest, setGuest] = useState<GuestInfo | null>(null);
+  const { data: cancellations = [] } = useGuestOrderCancellations(tableId, guest?.session_token);
   const [guestName, setGuestName] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const [identifying, setIdentifying] = useState(false);
@@ -890,6 +894,9 @@ export default function MesaCliente() {
                       <span className="text-sm font-bold text-primary">R$ {Number(order.total).toFixed(2)}</span>
                     </div>
                   </div>
+                  {guest && tableId && (cancellations.some((r) => r.order_id === order.id) || canRequestOrderCancellation(order, guest.id)) && (
+                    <GuestOrderCancellation tableId={tableId} token={guest.session_token} orderId={order.id} orderNumber={order.order_number} request={cancellations.find((r) => r.order_id === order.id)} onRefresh={loadOrders} />
+                  )}
                 </div>
               );
             })

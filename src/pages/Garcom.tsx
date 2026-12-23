@@ -8,6 +8,7 @@ import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import CloseTableDialog from "@/components/garcom/CloseTableDialog";
 import BillReview from "@/components/garcom/BillReview";
+import OrderCancellationAlerts from "@/components/garcom/OrderCancellationAlerts";
 import { useTableBill } from "@/hooks/use-table-bill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -527,6 +528,7 @@ export default function Garcom() {
         </div>
 
         <div className="p-4 space-y-4">
+          <OrderCancellationAlerts />
           {/* Ready Order Alerts */}
           {readyAlerts.length > 0 && (
             <div>

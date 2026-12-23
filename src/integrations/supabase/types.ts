@@ -649,6 +649,82 @@ export type Database = {
           },
         ]
       }
+      order_cancellation_requests: {
+        Row: {
+          created_at: string
+          guest_id: string
+          id: string
+          order_id: string
+          reason: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          table_id: string
+          tenant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          guest_id: string
+          id?: string
+          order_id: string
+          reason: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          table_id: string
+          tenant_id: string
+        }
+        Update: {
+          created_at?: string
+          guest_id?: string
+          id?: string
+          order_id?: string
+          reason?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          table_id?: string
+          tenant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_cancellation_requests_guest_id_fkey"
+            columns: ["guest_id"]
+            isOneToOne: false
+            referencedRelation: "table_guests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_cancellation_requests_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_cancellation_requests_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_cancellation_requests_table_id_fkey"
+            columns: ["table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_cancellation_requests_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_item_costs: {
         Row: {
           order_item_id: string
@@ -1758,6 +1834,10 @@ export type Database = {
       feature_tenant_ids: { Args: { _feature: string }; Returns: string[] }
       get_ai_usage: { Args: { _tenant_id: string }; Returns: Json }
       get_certificate_status: { Args: { _tenant_id: string }; Returns: Json }
+      get_guest_order_cancellations: {
+        Args: { _table_id: string; _token: string }
+        Returns: Json
+      }
       get_order_public: { Args: { _id: string }; Returns: Json }
       get_payment_session: { Args: { _session_id: string }; Returns: string }
       get_profitability_report: {
@@ -1791,6 +1871,15 @@ export type Database = {
       }
       guest_join: {
         Args: { _name: string; _phone: string; _table_id: string }
+        Returns: Json
+      }
+      guest_request_order_cancellation: {
+        Args: {
+          _order_id: string
+          _reason: string
+          _table_id: string
+          _token: string
+        }
         Returns: Json
       }
       guest_set_item_shares: {
@@ -1837,6 +1926,11 @@ export type Database = {
         Returns: Json
       }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      list_order_cancellations: { Args: { _tenant_id: string }; Returns: Json }
+      order_cancellation_allowed: {
+        Args: { _order_id: string; _table_id: string }
+        Returns: boolean
+      }
       owner_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       public_order_block: {
         Args: { _tenant_id: string; _total: number }
@@ -1866,6 +1960,10 @@ export type Database = {
       reserve_guest_payment: {
         Args: { _method: string; _table_id: string; _token: string }
         Returns: Json
+      }
+      resolve_order_cancellation: {
+        Args: { _approve: boolean; _request_id: string }
+        Returns: string
       }
       save_product_recipe: {
         Args: {

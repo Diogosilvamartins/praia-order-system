@@ -43,4 +43,4 @@
 - [ ] Relatório para o dono com ranking de atendimentos, quantidades, valores e taxa de serviço a repassar — aguarda definir a atribuição quando vários garçons atendem a mesa.
 
 ## Cancelamento solicitado pelo cliente
-- [ ] Cliente solicita cancelamento e garçom autoriza — aguarda definir até qual etapa o cliente pode solicitar.
+- [x] Cliente solicita cancelamento antes da entrega; garçom confere motivo, itens e valor e autoriza ou recusa. Pedidos pagos/em pagamento são protegidos; telas e regras testadas sem cancelar pedidos reais.

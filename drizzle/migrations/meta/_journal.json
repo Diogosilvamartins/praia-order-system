@@ -253,6 +253,20 @@
       "when": 1798068687904,
       "tag": "0035_guest_bill_identity_index",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798068991829,
+      "tag": "0036_guest_order_cancellation_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798069054909,
+      "tag": "0037_cancellation_read_policy_initplan",
+      "breakpoints": true
     }
   ]
 }

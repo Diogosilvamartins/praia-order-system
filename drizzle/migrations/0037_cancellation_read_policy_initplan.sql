@@ -1,0 +1,1 @@
+ALTER POLICY "Service staff read cancellation requests" ON public.order_cancellation_requests USING (tenant_id IN (SELECT m.tenant_id FROM public.tenant_members m WHERE m.user_id=(SELECT auth.uid()) AND m.role IN ('owner','manager','waiter')) OR (SELECT public.has_role((SELECT auth.uid()),'owner')));
