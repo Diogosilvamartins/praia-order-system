@@ -50,3 +50,30 @@ describe("conta de teste", () => {
     expect(isTestAccount({ tags: ["normal"] }, "APP_USR-123")).toBe(false);
   });
 });
+
+import { cardStatusMessage, GUEST_EMAIL_DOMAIN, resolvePayerEmail, technicalPayerEmail } from "../../supabase/functions/_shared/mercadopago-rules";
+
+describe("e-mail do pagador sem cadastro", () => {
+  it("usa o e-mail do cliente quando ele informa", () => {
+    expect(resolvePayerEmail({ email: " ana@email.com ", phone: "(11) 98888-7777", id: "abc" })).toBe("ana@email.com");
+  });
+  it("sem e-mail, monta um e-mail técnico válido com o telefone", () => {
+    const email = resolvePayerEmail({ email: "", phone: "(11) 98888-7777", id: "abc" });
+    expect(email).toBe(`cliente.11988887777@${GUEST_EMAIL_DOMAIN}`);
+    expect(email).toMatch(/^[^\s@]+@[^\s@]+\.[^\s@]+$/);
+  });
+  it("sem e-mail e sem telefone, usa o código da cobrança", () => {
+    expect(technicalPayerEmail(null, "0f8fad5b-d9cb-469f-a165-70867728950e")).toBe(`cliente.0f8fad5bd9cb469f@${GUEST_EMAIL_DOMAIN}`);
+  });
+  it("garçom e caixa: vale o e-mail de quem atende", () => {
+    expect(resolvePayerEmail({ staffEmail: "garcom@bar.com", id: "abc" })).toBe("garcom@bar.com");
+  });
+});
+
+describe("resposta do cartão", () => {
+  it("explica a recusa e pede para não pagar de novo quando fica em análise", () => {
+    expect(cardStatusMessage("rejected", "cc_rejected_insufficient_amount")).toContain("limite");
+    expect(cardStatusMessage("in_process", "pending_contingency")).toContain("não pague de novo");
+    expect(cardStatusMessage("approved", "accredited")).toBe("Pagamento aprovado!");
+  });
+});

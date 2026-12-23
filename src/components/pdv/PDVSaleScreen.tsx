@@ -12,9 +12,9 @@ import { toast } from "sonner";
 import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, ChefHat, Armchair } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { printReceipt, printKitchenOrder } from "./printReceipt";
-import { invokeMp, type PixCharge } from "@/lib/mercadopago";
+import { invokeMp, type CardCharge, type CardData, type CardResult, type PixCharge } from "@/lib/mercadopago";
+import { MercadoPagoCardDialog } from "@/components/MercadoPagoCardDialog";
 import { MercadoPagoPixDialog } from "@/components/MercadoPagoPixDialog";
-import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
 
 type CartItem = {
   menuItem: DbMenuItem;
@@ -52,6 +52,8 @@ export function PDVSaleScreen() {
   const [processing, setProcessing] = useState(false);
   // Pix pelo Mercado Pago: QR Code na tela, acompanhado até ser pago.
   const [pix, setPix] = useState<PixCharge | null>(null);
+  // Cartão pelo Mercado Pago: formulário na tela; a venda só é registrada quando o pagamento é aprovado.
+  const [card, setCard] = useState<CardCharge | null>(null);
 
   const availableItems = useMemo(
     () => menuItems.filter((i) => i.available && i.category_active),
@@ -128,14 +130,16 @@ export function PDVSaleScreen() {
       return;
     }
 
-    // Pix: gera a cobrança no Mercado Pago e só registra a venda quando ele confirma o pagamento.
-    if (paymentMethod === "pix") {
+    // Pix e cartão: gera a cobrança no Mercado Pago e só registra a venda quando ele confirma o pagamento.
+    if (paymentMethod === "pix" || paymentMethod === "credito" || paymentMethod === "debito") {
       setProcessing(true);
       try {
-        setPix(await invokeMp<PixCharge>(MP_FN, {
-          action: "create", method: "pix", kind: "pdv", tenantId,
+        const created = await invokeMp<PixCharge & CardCharge>(MP_FN, {
+          action: "create", method: paymentMethod === "pix" ? "pix" : "card", kind: "pdv", tenantId,
           items: cart.map((c) => ({ id: c.menuItem.id, quantity: c.quantity })),
-        }));
+        });
+        if (paymentMethod === "pix") setPix(created);
+        else setCard(created);
       } catch (e) {
         toast.error((e as Error).message, { duration: 15000 });
       } finally {
@@ -147,10 +151,6 @@ export function PDVSaleScreen() {
   };
 
   const finalizeSale = async () => {
-    // Cartão abre a página de pagamento; a aba precisa ser aberta no próprio clique.
-    const online = paymentMethod === "credito" || paymentMethod === "debito";
-    const payTab = online ? openPayTab(true) : null;
-
     setProcessing(true);
     try {
       const newOrder = await addOrder.mutateAsync({
@@ -215,20 +215,7 @@ export function PDVSaleScreen() {
         });
       }
 
-      if (online) {
-        try {
-          const created = await invokeMp<{ url?: string }>(MP_FN, {
-            action: "create", method: "card", kind: "pdv", tenantId, orderId: newOrder.id,
-            items: cart.map((c) => ({ id: c.menuItem.id, quantity: c.quantity })),
-          });
-          if (!created.url) throw new Error("sem página de pagamento");
-          goToPay(payTab, created.url);
-          toast.success("Venda registrada! Pagamento com cartão aberto em outra aba.");
-        } catch {
-          closePayTab(payTab);
-          toast.error("Venda registrada, mas não foi possível abrir o pagamento com cartão", { duration: 15000 });
-        }
-      } else if (change > 0) {
+      if (change > 0) {
         toast.success(`Venda finalizada! Troco: R$ ${change.toFixed(2)}`);
       } else {
         toast.success("Venda finalizada!");
@@ -238,8 +225,8 @@ export function PDVSaleScreen() {
       setTableName("");
       setAmountPaid("");
       setPix(null);
+      setCard(null);
     } catch {
-      closePayTab(payTab);
       toast.error("Erro ao finalizar venda");
     } finally {
       setProcessing(false);
@@ -256,6 +243,13 @@ export function PDVSaleScreen() {
   const pixPaid = useCallback(() => {
     setPix(null);
     toast.success("Pix recebido!");
+    void finalizeRef.current();
+  }, []);
+
+  const payCard = useCallback((id: string, data: CardData) => invokeMp<CardResult>(MP_FN, { action: "pay_card", id, card: data }), []);
+  const cardPaid = useCallback(() => {
+    setCard(null);
+    toast.success("Cartão aprovado!");
     void finalizeRef.current();
   }, []);
 
@@ -493,6 +487,7 @@ export function PDVSaleScreen() {
       </div>
 
       <MercadoPagoPixDialog charge={pix} check={checkPix} onPaid={pixPaid} onClose={() => setPix(null)} />
+      <MercadoPagoCardDialog charge={card} pay={payCard} onPaid={cardPaid} onClose={() => setCard(null)} />
     </div>
   );
 }

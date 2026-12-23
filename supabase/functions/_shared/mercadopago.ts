@@ -163,23 +163,4 @@ export async function createPix(charge: Charge, o: { token?: string | null; desc
   return { qr_code: data.qr_code as string, qr_code_base64: (data.qr_code_base64 ?? null) as string | null };
 }
 
-/** Cartão na página do Mercado Pago (Checkout Pro): devolve o endereço para onde mandar o cliente. */
-export async function createCardCheckout(charge: Charge, o: { token?: string | null; title: string; notificationUrl: string; returnUrl: string }) {
-  const sep = o.returnUrl.includes("?") ? "&" : "?";
-  const back = `${o.returnUrl}${sep}mp_ref=${charge.id}`;
-  const pref = await mp("checkout/preferences", {
-    method: "POST", token: o.token, idempotencyKey: `pref-${charge.id}-1`,
-    body: {
-      items: [{ title: o.title, quantity: 1, unit_price: charge.amount_cents / 100, currency_id: "BRL" }],
-      external_reference: charge.id,
-      notification_url: o.notificationUrl,
-      back_urls: { success: back, pending: back, failure: back },
-      auto_return: "approved",
-      payment_methods: { excluded_payment_types: [{ id: "ticket" }, { id: "bank_transfer" }] },
-    },
-  });
-  if (!pref?.init_point) throw new Error("O Mercado Pago não devolveu a página de pagamento");
-  return pref.init_point as string;
-}
-
 export const functionUrl = (fn: string, query = "") => `${Deno.env.get("SUPABASE_URL")}/functions/v1/${fn}${query}`;

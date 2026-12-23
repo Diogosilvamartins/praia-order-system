@@ -42,7 +42,40 @@ export function mpErrorMessage(status: number, body: string): string {
   if (/13253|without key enabled for QR/i.test(body)) return "A conta Mercado Pago não tem chave Pix cadastrada. Cadastre uma chave Pix no Mercado Pago para receber por Pix.";
   if (/Unauthorized use of live credentials/i.test(body)) return "As credenciais de produção ainda não foram ativadas no Mercado Pago.";
   if (/PA_UNAUTHORIZED_RESULT_FROM_POLICIES/i.test(body)) return "O Mercado Pago recusou a credencial. Confira se foi usado o Access Token (não a Public Key) e se a conta está verificada.";
-  if (/payer\.email/i.test(body)) return "Informe um e-mail válido para gerar o Pix.";
+  if (/payer\.email/i.test(body)) return "O Mercado Pago não aceitou o e-mail informado. Confira o e-mail e tente de novo.";
+  if (/card_token|token/i.test(body) && status === 400) return "Os dados do cartão expiraram. Preencha o cartão de novo.";
   if (status === 401) return "O Mercado Pago não aceitou a credencial. Conecte a conta de novo.";
   return "O Mercado Pago recusou a cobrança.";
+}
+
+/** Domínio do e-mail técnico usado quando o cliente não informa o dele. */
+export const GUEST_EMAIL_DOMAIN = "pedido.beachserve.lovable.app";
+
+/** E-mail técnico do cliente que pagou sem informar e-mail: pelo telefone ou, sem ele, pelo código da cobrança. */
+export function technicalPayerEmail(phone: string | null | undefined, id: string): string {
+  const digits = (phone ?? "").replace(/\D/g, "").slice(0, 15);
+  const local = digits.length >= 8 ? digits : id.replace(/[^a-z0-9]/gi, "").slice(0, 16).toLowerCase();
+  return `cliente.${local}@${GUEST_EMAIL_DOMAIN}`;
+}
+
+/** E-mail enviado ao Mercado Pago: o do cliente, senão o de quem atende, senão o técnico. */
+export function resolvePayerEmail(o: { email?: string | null; staffEmail?: string | null; phone?: string | null; id: string }): string {
+  const email = (o.email ?? "").trim();
+  return email || (o.staffEmail ?? "").trim() || technicalPayerEmail(o.phone, o.id);
+}
+
+/** Resposta do Mercado Pago ao cartão em palavras que o cliente entende. */
+export function cardStatusMessage(status: string, detail: string): string {
+  if (status === "approved") return "Pagamento aprovado!";
+  if (status === "in_process" || status === "pending") return "O pagamento está em análise pelo Mercado Pago. Avisamos assim que for confirmado; não pague de novo.";
+  if (/insufficient_amount/.test(detail)) return "Cartão sem limite suficiente. Tente outro cartão.";
+  if (/bad_filled_security_code/.test(detail)) return "Código de segurança incorreto. Confira e tente de novo.";
+  if (/bad_filled_date/.test(detail)) return "Data de validade incorreta. Confira e tente de novo.";
+  if (/bad_filled/.test(detail)) return "Dados do cartão incorretos. Confira e tente de novo.";
+  if (/call_for_authorize/.test(detail)) return "O banco pediu autorização para esta compra. Ligue para o banco ou use outro cartão.";
+  if (/card_disabled/.test(detail)) return "Cartão desabilitado. Ligue para o banco ou use outro cartão.";
+  if (/duplicated_payment/.test(detail)) return "Este pagamento já foi feito com este cartão.";
+  if (/max_attempts/.test(detail)) return "Limite de tentativas atingido. Use outro cartão.";
+  if (/high_risk|blacklist/.test(detail)) return "O Mercado Pago recusou este cartão por segurança. Use outro cartão ou pague com Pix.";
+  return "Pagamento recusado. Tente outro cartão ou pague com Pix.";
 }

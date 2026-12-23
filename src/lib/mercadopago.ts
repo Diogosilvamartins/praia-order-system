@@ -13,3 +13,15 @@ export async function invokeMp<T = Record<string, unknown>>(fn: string, body: Re
   }
   return data as T;
 }
+
+/** Cobrança de cartão aberta: o formulário do Mercado Pago aparece dentro do sistema. */
+export type CardCharge = { id: string; amount_cents: number; public_key: string; payer_email: string };
+/** O que o formulário de cartão entrega: o token do cartão, nunca o número. */
+export type CardData = {
+  token: string;
+  payment_method_id: string;
+  issuer_id?: string | number | null;
+  installments: number;
+  identification?: { type?: string; number?: string } | null;
+};
+export type CardResult = { paid?: boolean; status?: string; message?: string };

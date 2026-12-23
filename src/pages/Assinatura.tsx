@@ -10,9 +10,9 @@ import { cyclePriceCents, monthlyEquivalentCents, type BillingCycle, type PlanId
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { useSubscription } from "@/hooks/use-subscription";
-import { invokeMp, type PixCharge } from "@/lib/mercadopago";
-import { closePayTab, goToPay, openPayTab } from "@/lib/pay-tab";
+import { invokeMp, type CardCharge, type CardData, type CardResult, type PixCharge } from "@/lib/mercadopago";
 import { MercadoPagoPixDialog } from "@/components/MercadoPagoPixDialog";
+import { MercadoPagoCardDialog } from "@/components/MercadoPagoCardDialog";
 
 const brl = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const date = (d: string | number) => new Date(typeof d === "number" ? d * 1000 : d).toLocaleDateString("pt-BR");
@@ -60,22 +60,14 @@ export default function Assinatura() {
     }
   }, [params, refetch]);
 
-  // Mercado Pago (conta da plataforma): Pix com QR Code na tela ou cartão na página do Mercado Pago
+  // Mercado Pago (conta da plataforma): Pix com QR Code na tela ou cartão no formulário dentro do sistema
   const [mpCharge, setMpCharge] = useState<PixCharge | null>(null);
+  const [mpCard, setMpCard] = useState<CardCharge | null>(null);
   const mpPay = useMutation({
     mutationFn: async ({ plan, method }: { plan: PlanId; method: "pix" | "card" }) => {
-      // A aba do cartão precisa abrir no próprio clique
-      const tab = method === "card" ? openPayTab(true) : null;
-      try {
-        const created = await invokeMp<PixCharge & { url?: string }>("subscription", { action: "mp_checkout", tenant_id: tenantId, plan, cycle, method });
-        if (method === "card") {
-          if (!created.url) throw new Error("O Mercado Pago não devolveu a página de pagamento");
-          goToPay(tab, created.url);
-        } else setMpCharge(created);
-      } catch (e) {
-        closePayTab(tab);
-        throw e;
-      }
+      const created = await invokeMp<PixCharge & CardCharge>("subscription", { action: "mp_checkout", tenant_id: tenantId, plan, cycle, method });
+      if (method === "card") setMpCard(created);
+      else setMpCharge(created);
     },
     onError: (e: Error) => toast.error(e.message, { duration: 15000 }),
   });
@@ -83,8 +75,13 @@ export default function Assinatura() {
     const status = await invokeMp<{ paid?: boolean }>("subscription", { action: "mp_status", payment_id: id });
     return !!status.paid;
   }, []);
+  const payMpCard = useCallback(
+    (id: string, card: CardData) => invokeMp<CardResult>("subscription", { action: "mp_pay_card", payment_id: id, card }),
+    [],
+  );
   const mpPaid = useCallback(() => {
     setMpCharge(null);
+    setMpCard(null);
     toast.success("Pagamento recebido! Sua assinatura foi renovada.");
     refetch();
     refetchTenants(); // o plano pago passa a valer na hora
@@ -238,6 +235,7 @@ export default function Assinatura() {
         )}
       </div>
       <MercadoPagoPixDialog charge={mpCharge} check={checkMp} onPaid={mpPaid} onClose={() => setMpCharge(null)} />
+      <MercadoPagoCardDialog charge={mpCard} pay={payMpCard} onPaid={mpPaid} onClose={() => setMpCard(null)} maxInstallments={cycle === "annual" ? 12 : 1} />
     </AppLayout>
   );
 }

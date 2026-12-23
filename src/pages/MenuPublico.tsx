@@ -652,6 +652,7 @@ export default function MenuPublico() {
                       </button>
                       {mercadoPagoOnline && (
                         <MercadoPagoOrderPay
+                          payer={{ name: customerName, phone: customerPhone }}
                           buttonClassName="w-full h-auto py-4 rounded-2xl text-lg font-bold"
                           disabled={sending || payingOnline || orderBlocked}
                           buildBody={() => cart.length === 0 ? null : {

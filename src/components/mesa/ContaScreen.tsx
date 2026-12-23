@@ -282,7 +282,7 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
             {requestingBill ? "Solicitando..." : "Pedir conta"}
           </Button>
           {mercadoPagoOnline && (
-            <MercadoPagoOrderPay buildBody={mercadoPagoBody} disabled={!hasItemsToCharge} buttonClassName="w-full" onPaid={onRefresh} />
+            <MercadoPagoOrderPay payer={guest} buildBody={mercadoPagoBody} disabled={!hasItemsToCharge} buttonClassName="w-full" onPaid={onRefresh} />
           )}
         </div>
         {!hasItemsToCharge && (
@@ -456,7 +456,7 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
               <span className="truncate">{requestingBill ? "Solicitando..." : "Pedir conta"}</span>
             </Button>
             {mercadoPagoOnline && (
-              <MercadoPagoOrderPay buildBody={mercadoPagoBody} disabled={!hasItemsToCharge} buttonClassName="h-12" onPaid={onRefresh} />
+              <MercadoPagoOrderPay payer={guest} buildBody={mercadoPagoBody} disabled={!hasItemsToCharge} buttonClassName="h-12" onPaid={onRefresh} />
             )}
           </div>
           {!hasItemsToCharge && (

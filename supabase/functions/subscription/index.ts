@@ -9,10 +9,11 @@ import {
 import { adminTenants } from "../_shared/tenant.ts";
 import { claimPaid, createPixLink, unclaim, webhookUrl } from "../_shared/infinitepay.ts";
 import {
-  confirmByReference, confirmPayment, createCardCheckout, createPix, functionUrl, mp, MpError, platformConfigured, returnOrigin,
+  confirmByReference, confirmPayment, createPix, functionUrl, mp, MpError, platformConfigured,
   unclaim as mpUnclaim,
 } from "../_shared/mercadopago.ts";
 import { isTestAccount, webhookPaymentId } from "../_shared/mercadopago-rules.ts";
+import { CardSchema, payCard } from "../_shared/mercadopago-card.ts";
 
 // A conta Mercado Pago da plataforma é de teste? (consulta guardada por 10 minutos)
 let platformTest: { value: boolean; at: number } | null = null;
@@ -24,7 +25,8 @@ async function platformIsTest(): Promise<boolean> {
 }
 
 const Body = z.object({
-  action: z.enum(["status", "checkout", "pix_checkout", "pix_confirm", "mp_checkout", "mp_status"]),
+  action: z.enum(["status", "checkout", "pix_checkout", "pix_confirm", "mp_checkout", "mp_status", "mp_pay_card"]),
+  card: CardSchema.optional(),
   method: z.enum(["pix", "card"]).optional(),
   payment_id: z.string().uuid().optional(),
   tenant_id: z.string().uuid().optional(),
@@ -121,6 +123,27 @@ Deno.serve(async (req) => {
       if (charge.status === "paid") return json({ paid: true });
       if (charge.status !== "pending" || !platformConfigured()) return json({ paid: false });
       return json({ paid: await settleMp(await confirmByReference(admin, charge.id, { scope: "subscription" })) });
+    }
+
+    // Cartão da mensalidade dentro do sistema: token gerado no navegador, pagamento enviado pela conta da plataforma
+    if (action === "mp_pay_card") {
+      if (!parsed.data.payment_id || !parsed.data.card) return json({ error: "Dados do cartão incompletos" }, 400);
+      const { data: charge } = await admin.from("mercadopago_payments").select("*")
+        .eq("id", parsed.data.payment_id).eq("scope", "subscription").maybeSingle();
+      if (!charge) return json({ error: "Cobrança não encontrada" }, 404);
+      if (charge.status === "paid") return json({ paid: true });
+      if (!platformConfigured() || !charge.payload?.payer_email) return json({ error: "O Mercado Pago ainda não está disponível para a mensalidade" }, 400);
+      try {
+        const result = await payCard(admin, charge, parsed.data.card, {
+          description: "Assinatura do sistema", notificationUrl: functionUrl("subscription", "?mp=1"), payerEmail: charge.payload.payer_email,
+        });
+        if (result.status !== "approved" || !result.paymentId) return json({ paid: false, status: result.status, message: result.message });
+        const paid = await settleMp(await confirmPayment(admin, result.paymentId, { scope: "subscription" }));
+        return json({ paid, status: result.status, message: paid ? result.message : "O pagamento ainda não foi confirmado." });
+      } catch (e) {
+        if (e instanceof MpError) return json({ error: e.friendly, status: e.status, details: e.body }, 400);
+        throw e;
+      }
     }
 
     const key = Deno.env.get("PLATFORM_STRIPE_SECRET_KEY");
@@ -252,11 +275,13 @@ Deno.serve(async (req) => {
       if (!isAdmin) return json({ error: "Apenas o administrador pode pagar a mensalidade" }, 403);
       if (!mercadoPago) return json({ error: "O Mercado Pago ainda não está disponível para a mensalidade" }, 400);
       const method = parsed.data.method ?? "pix";
-      if (method === "pix" && !userEmail) return json({ error: "Sua conta não tem e-mail para gerar o Pix" }, 400);
+      if (!userEmail) return json({ error: "Sua conta não tem e-mail para gerar o pagamento" }, 400);
+      const publicKey = Deno.env.get("MP_PLATFORM_PUBLIC_KEY");
+      if (method === "card" && !publicKey) return json({ error: "Falta cadastrar a Public Key da conta Mercado Pago do sistema para receber a mensalidade com cartão. Por enquanto, pague com Pix." }, 400);
       await refresh();
       if (state.stripe_subscription_id) return json({ error: "A mensalidade já é cobrada no cartão" }, 400);
       const { data: charge, error: chargeError } = await admin.from("mercadopago_payments")
-        .insert({ tenant_id: tenant.id, scope: "subscription", kind: "mensalidade", method, amount_cents: monthlyPriceCents, payload: { plan: chosenPlan.id, cycle } })
+        .insert({ tenant_id: tenant.id, scope: "subscription", kind: "mensalidade", method, amount_cents: monthlyPriceCents, payload: { plan: chosenPlan.id, cycle, payer_email: userEmail } })
         .select("id, amount_cents").single();
       if (chargeError) throw chargeError;
       const description = `Assinatura do sistema - ${chargeLabel}`;
@@ -266,8 +291,8 @@ Deno.serve(async (req) => {
           const pixCode = await createPix(charge, { description, payerEmail: userEmail!, notificationUrl });
           return json({ id: charge.id, method, amount_cents: charge.amount_cents, ...pixCode });
         }
-        const url = await createCardCheckout(charge, { title: description, notificationUrl, returnUrl: `${returnOrigin(req)}/assinatura` });
-        return json({ id: charge.id, method, amount_cents: charge.amount_cents, url });
+        // Cartão: a tela mostra o formulário do Mercado Pago e devolve o token em "mp_pay_card"
+        return json({ id: charge.id, method, amount_cents: charge.amount_cents, public_key: publicKey, payer_email: userEmail });
       } catch (e) {
         await admin.from("mercadopago_payments").delete().eq("id", charge.id).eq("status", "pending");
         if (e instanceof MpError) return json({ error: e.friendly, status: e.status, details: e.body }, 400);

@@ -4,11 +4,20 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
 import { getSetting } from "../_shared/tenant.ts";
-import { confirmByReference, createCardCheckout, createPix, functionUrl, getTenantAccount, MpError, returnOrigin, unclaim } from "../_shared/mercadopago.ts";
+import { confirmByReference, confirmPayment, createPix, functionUrl, getTenantAccount, MpError, unclaim } from "../_shared/mercadopago.ts";
+import { CardSchema, payCard } from "../_shared/mercadopago-card.ts";
+import { resolvePayerEmail } from "../_shared/mercadopago-rules.ts";
 import { settleOrderCharge } from "../_shared/mercadopago-orders.ts";
 
 const Status = z.object({ action: z.literal("status"), id: z.string().uuid() });
-const base = { action: z.literal("create"), method: z.enum(["pix", "card"]), payerEmail: z.string().trim().email().max(200).optional() };
+const PayCard = z.object({ action: z.literal("pay_card"), id: z.string().uuid(), card: CardSchema });
+const base = {
+  action: z.literal("create"), method: z.enum(["pix", "card"]),
+  // Cliente paga como convidado: nome e telefone; o e-mail é opcional (só para o recibo)
+  payerEmail: z.string().trim().email().max(200).optional(),
+  payerName: z.string().trim().max(120).optional(),
+  payerPhone: z.string().trim().max(30).optional(),
+};
 const Mesa = z.object({ ...base, kind: z.literal("mesa"), orderIds: z.array(z.string().uuid()).min(1).max(50) });
 const Pedido = z.object({
   ...base, kind: z.literal("pedido"),
@@ -24,7 +33,7 @@ const Pdv = z.object({
   items: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).min(1).max(100),
   orderId: z.string().uuid().optional(),
 });
-const Body = z.union([Status, Mesa, Pedido, Pdv]);
+const Body = z.union([Status, PayCard, Mesa, Pedido, Pdv]);
 
 /** E-mail de quem está logado, quando faz parte da equipe do estabelecimento. */
 async function staffEmail(admin: any, req: Request, tenantId: string): Promise<string | null> {
@@ -77,6 +86,34 @@ Deno.serve(async (req) => {
       return json({ found: true, paid: true, kind: current.kind, order_id: orderId, order_number: orderNumber });
     }
 
+    const chargeLabel = (kind: string, name: string) => `${kind === "mesa" ? "Conta" : kind === "pdv" ? "Venda" : "Pedido"} - ${name}`;
+
+    // Cartão dentro do sistema: recebe o token gerado no navegador e envia o pagamento ao Mercado Pago
+    if (body.action === "pay_card") {
+      const { data: row } = await admin.from("mercadopago_payments").select("*").eq("id", body.id).eq("scope", "order").maybeSingle();
+      if (!row) return json({ error: "Cobrança não encontrada" }, 404);
+      if (row.status === "paid") return json({ paid: true });
+      const account = await getTenantAccount(admin, row.tenant_id);
+      if (!account?.online_enabled) return json({ error: "O pagamento online pelo Mercado Pago não está ligado neste estabelecimento" }, 400);
+      const { data: t } = await admin.from("tenants").select("name").eq("id", row.tenant_id).maybeSingle();
+      try {
+        const result = await payCard(admin, row, body.card, {
+          token: account.access_token, description: chargeLabel(row.kind, t?.name ?? ""),
+          notificationUrl: functionUrl("mp-webhook", `?tenant=${row.tenant_id}`),
+          payerEmail: resolvePayerEmail({ email: row.payload?.payer_email, id: row.id }), payerName: row.payload?.payer_name,
+        });
+        if (result.status !== "approved" || !result.paymentId) return json({ paid: false, status: result.status, message: result.message });
+        const r = await confirmPayment(admin, result.paymentId, { scope: "order", token: account.access_token, tenantId: row.tenant_id });
+        if (r.fresh && r.row) {
+          try { await settleOrderCharge(admin, r.row); } catch (e) { await unclaim(admin, row.id); throw e; }
+        }
+        return json({ paid: r.paid, status: result.status, message: r.paid ? result.message : "O pagamento ainda não foi confirmado." });
+      } catch (e) {
+        if (e instanceof MpError) return json({ error: e.friendly, status: e.status, details: e.body }, 400);
+        throw e;
+      }
+    }
+
     // O dinheiro cai na conta do estabelecimento dono dos pedidos
     let tenantId: string | null = body.kind === "mesa" ? null : body.tenantId;
     if (body.kind === "mesa") {
@@ -87,11 +124,10 @@ Deno.serve(async (req) => {
     // Garçom e caixa não pedem dados ao cliente: o Pix sai com o e-mail de quem está atendendo
     const staff = await staffEmail(admin, req, tenantId);
     if (body.kind === "pdv" && !staff) return json({ error: "Só a equipe do estabelecimento pode cobrar pelo caixa" }, 403);
-    const payerEmail = body.payerEmail ?? staff ?? undefined;
-    if (body.method === "pix" && !payerEmail) return json({ error: "Informe seu e-mail para gerar o Pix" }, 400);
     const { data: tenant } = await admin.from("tenants").select("name, service_fee_percent").eq("id", tenantId).maybeSingle();
     const account = await getTenantAccount(admin, tenantId);
     if (!tenant || !account?.online_enabled) return json({ error: "O pagamento online pelo Mercado Pago não está ligado neste estabelecimento" }, 400);
+    if (body.method === "card" && !account.public_key) return json({ error: "Falta a Public Key do Mercado Pago deste estabelecimento. O dono precisa informá-la em Meios de Pagamento para receber com cartão." }, 400);
 
     // O valor vem do banco, nunca da tela
     let amount = 0;
@@ -140,16 +176,18 @@ Deno.serve(async (req) => {
     if (chargeError) throw chargeError;
 
     const notificationUrl = functionUrl("mp-webhook", `?tenant=${tenantId}`);
-    const label = `${body.kind === "mesa" ? "Conta" : body.kind === "pdv" ? "Venda" : "Pedido"} - ${tenant.name}`;
+    // Sem e-mail do cliente: vale o de quem atende ou um e-mail técnico, para ninguém precisar de cadastro
+    const payerEmail = resolvePayerEmail({ email: body.payerEmail, staffEmail: staff, phone: body.payerPhone, id: charge.id });
     try {
       if (body.method === "pix") {
-        const pix = await createPix(charge, { token: account.access_token, description: label, payerEmail: payerEmail!, notificationUrl });
+        const pix = await createPix(charge, { token: account.access_token, description: chargeLabel(body.kind, tenant.name), payerEmail, notificationUrl });
         return json({ id: charge.id, method: "pix", amount_cents: charge.amount_cents, ...pix });
       }
-      const url = await createCardCheckout(charge, {
-        token: account.access_token, title: label, notificationUrl, returnUrl: `${returnOrigin(req)}/pagamento-sucesso`,
-      });
-      return json({ id: charge.id, method: "card", amount_cents: charge.amount_cents, url });
+      // Cartão: a tela mostra o formulário do Mercado Pago e devolve o token em "pay_card"
+      const { error: saveError } = await admin.from("mercadopago_payments")
+        .update({ payload: { ...payload, payer_email: payerEmail, payer_name: body.payerName ?? null } }).eq("id", charge.id);
+      if (saveError) throw saveError;
+      return json({ id: charge.id, method: "card", amount_cents: charge.amount_cents, public_key: account.public_key, payer_email: payerEmail });
     } catch (e) {
       await admin.from("mercadopago_payments").delete().eq("id", charge.id).eq("status", "pending");
       if (e instanceof MpError) return json({ error: e.friendly, status: e.status, details: e.body }, 400);
