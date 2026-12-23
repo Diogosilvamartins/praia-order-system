@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
     ]);
     if (!member && !dev) return json({ error: "Só o dono do estabelecimento pode alterar a conta Mercado Pago" }, 403);
 
-    if (action === "status") return json({ oauth_available: oauthConfigured() });
+    if (action === "status") return json({ oauth_available: oauthConfigured(), redirect_uri: dev ? oauthRedirectUri() : undefined });
 
     if (action === "connect_manual") {
       const accessToken = parsed.data.access_token;

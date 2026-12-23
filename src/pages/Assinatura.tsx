@@ -9,9 +9,7 @@ import { usePlan, type Plan } from "@/hooks/use-plan";
 import { cyclePriceCents, monthlyEquivalentCents, type BillingCycle, type PlanId } from "../../supabase/functions/subscription/rules";
 import { AppLayout } from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { useSubscription } from "@/hooks/use-subscription";
-import { pixReturnParams } from "@/lib/pix";
 import { invokeMp, type PixCharge } from "@/lib/mercadopago";
 import { closePayTab, goToPay, openPayTab } from "@/lib/pay-tab";
 import { MercadoPagoPixDialog } from "@/components/MercadoPagoPixDialog";
@@ -61,21 +59,6 @@ export default function Assinatura() {
       refetch();
     }
   }, [params, refetch]);
-
-  // Volta do Pix (InfinitePay): confirma o pagamento e atualiza a situação.
-  const pixReturn = pixReturnParams(params);
-  const pixNsu = pixReturn?.order_nsu;
-  useEffect(() => {
-    if (!pixNsu) return;
-    supabase.functions.invoke("subscription", { body: { action: "pix_confirm", ...pixReturnParams(params) } })
-      .then(({ data }) => {
-        if (data?.paid) toast.success("Pix recebido! Sua assinatura foi renovada.");
-        else toast.warning("Ainda não recebemos a confirmação do Pix. A situação é atualizada assim que o pagamento for confirmado.");
-        refetch();
-        refetchTenants(); // o plano pago passa a valer na hora
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pixNsu]);
 
   // Mercado Pago (conta da plataforma): Pix com QR Code na tela ou cartão na página do Mercado Pago
   const [mpCharge, setMpCharge] = useState<PixCharge | null>(null);

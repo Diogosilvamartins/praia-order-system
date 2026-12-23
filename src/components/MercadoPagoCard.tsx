@@ -30,7 +30,7 @@ export function MercadoPagoCard({ tenantId }: { tenantId: string }) {
   });
   const { data: setup } = useQuery({
     queryKey: ["mercadopago-setup", tenantId],
-    queryFn: () => invokeMp<{ oauth_available: boolean }>("mp-account", { action: "status", tenant_id: tenantId }),
+    queryFn: () => invokeMp<{ oauth_available: boolean; redirect_uri?: string }>("mp-account", { action: "status", tenant_id: tenantId }),
   });
 
   useEffect(() => setPublicKey(account?.public_key ?? ""), [account?.public_key]);
@@ -135,6 +135,11 @@ export function MercadoPagoCard({ tenantId }: { tenantId: string }) {
             ? "A conexão rápida ainda não foi ativada neste sistema. Por enquanto, use as credenciais abaixo."
             : "Você entra no Mercado Pago, autoriza e volta para esta tela já conectado."}
         </p>
+        {setup?.redirect_uri && !setup.oauth_available && (
+          <p className="text-xs text-muted-foreground break-all">
+            Desenvolvedor: na sua aplicação do Mercado Pago, cadastre esta URL de redirecionamento: <span className="font-mono text-foreground select-all">{setup.redirect_uri}</span>
+          </p>
+        )}
       </div>
 
       <div className="space-y-3 border-t border-border pt-4">
