@@ -7,7 +7,7 @@ import { EstablishmentSettings } from "@/components/EstablishmentSettings";
 import { useAppSettings } from "@/hooks/use-app-settings";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Save, MessageCircle, Truck, Store, QrCode, Copy, Check, Bell, CreditCard } from "lucide-react";
+import { Save, Truck, QrCode, Copy, Check, Bell, CreditCard } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUserRoles } from "@/hooks/useUserRoles";
@@ -23,10 +23,7 @@ export default function Configuracoes() {
   useEffect(() => {
     if (!isLoading) setMonthlyPrice((getMonthlyPriceCents(savedMonthlyPrice) / 100).toFixed(2).replace(".", ","));
   }, [savedMonthlyPrice, isLoading]);
-  const [whatsapp, setWhatsapp] = useState("");
   const [deliveryFee, setDeliveryFee] = useState("");
-  const [storeName, setStoreName] = useState("");
-  const [cnpj, setCnpj] = useState("");
   const [copied, setCopied] = useState(false);
   const [waiterCallMode, setWaiterCallMode] = useState("broadcast");
 
@@ -39,31 +36,11 @@ export default function Configuracoes() {
     setTimeout(() => setCopied(false), 2000);
   };
   useEffect(() => {
-    const savedWhatsapp = getSetting("whatsapp_number");
-    if (savedWhatsapp) setWhatsapp(savedWhatsapp);
     const savedFee = getSetting("delivery_fee");
     if (savedFee) setDeliveryFee(savedFee);
-    const savedStore = getSetting("store_name");
-    if (savedStore) setStoreName(savedStore);
-    const savedCnpj = getSetting("store_cnpj");
-    if (savedCnpj) setCnpj(savedCnpj);
     const savedMode = getSetting("waiter_call_mode");
     if (savedMode) setWaiterCallMode(savedMode);
-  }, [getSetting("whatsapp_number"), getSetting("delivery_fee"), getSetting("store_name"), getSetting("store_cnpj"), getSetting("waiter_call_mode")]);
-
-  const handleSaveWhatsApp = async () => {
-    const cleaned = whatsapp.replace(/\D/g, "");
-    if (cleaned.length < 10 || cleaned.length > 15) {
-      toast.error("Número inválido. Use o formato: 5533999999999");
-      return;
-    }
-    try {
-      await updateSetting.mutateAsync({ key: "whatsapp_number", value: cleaned });
-      toast.success("Número do WhatsApp atualizado!");
-    } catch {
-      toast.error("Erro ao salvar configuração");
-    }
-  };
+  }, [getSetting("delivery_fee"), getSetting("waiter_call_mode")]);
 
   const handleSaveMonthlyPrice = async () => {
     const cents = parseMonthlyPrice(monthlyPrice);
@@ -93,27 +70,6 @@ export default function Configuracoes() {
     } catch {
       toast.error("Erro ao salvar configuração");
     }
-  };
-
-  const handleSaveStore = async () => {
-    try {
-      await updateSetting.mutateAsync({ key: "store_name", value: storeName.trim() });
-      if (cnpj.trim()) {
-        await updateSetting.mutateAsync({ key: "store_cnpj", value: cnpj.replace(/\D/g, "") });
-      }
-      toast.success("Dados do estabelecimento atualizados!");
-    } catch {
-      toast.error("Erro ao salvar configuração");
-    }
-  };
-
-  const formatCnpj = (value: string) => {
-    const digits = value.replace(/\D/g, "").slice(0, 14);
-    return digits
-      .replace(/^(\d{2})(\d)/, "$1.$2")
-      .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
-      .replace(/\.(\d{3})(\d)/, ".$1/$2")
-      .replace(/(\d{4})(\d)/, "$1-$2");
   };
 
   const inputClass = "w-full mt-1 px-4 py-2.5 rounded-xl bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition";
@@ -202,73 +158,6 @@ export default function Configuracoes() {
               {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
             </Button>
           </div>
-        </div>
-
-        {/* Store Info */}
-        <div className="glass rounded-xl p-6 max-w-lg space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-lg bg-primary/10">
-              <Store className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <h2 className="font-semibold text-foreground">Dados do Estabelecimento</h2>
-              <p className="text-sm text-muted-foreground">Nome e CNPJ exibidos no cupom</p>
-            </div>
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground">Nome do Estabelecimento</label>
-            <input
-              type="text"
-              value={storeName}
-              onChange={(e) => setStoreName(e.target.value)}
-              placeholder="Ex: BeachServe"
-              className={inputClass}
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground">CNPJ</label>
-            <input
-              type="text"
-              value={formatCnpj(cnpj)}
-              onChange={(e) => setCnpj(e.target.value.replace(/\D/g, ""))}
-              maxLength={18}
-              placeholder="00.000.000/0000-00"
-              className={cn(inputClass, "font-mono")}
-            />
-          </div>
-          <Button onClick={handleSaveStore} disabled={updateSetting.isPending || isLoading} className="gap-2">
-            <Save className="h-4 w-4" /> Salvar
-          </Button>
-        </div>
-
-        {/* WhatsApp */}
-        <div className="glass rounded-xl p-6 max-w-lg space-y-5">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-lg bg-[#25D366]/10">
-              <MessageCircle className="h-5 w-5 text-[#25D366]" />
-            </div>
-            <div>
-              <h2 className="font-semibold text-foreground">WhatsApp para Pedidos</h2>
-              <p className="text-sm text-muted-foreground">Número que receberá os pedidos</p>
-            </div>
-          </div>
-          <div>
-            <label className="text-sm font-medium text-foreground">Número do WhatsApp</label>
-            <input
-              type="text"
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value.replace(/[^0-9]/g, ""))}
-              maxLength={15}
-              placeholder="5533999999999"
-              className={cn(inputClass, "font-mono")}
-            />
-            <p className="text-xs text-muted-foreground mt-1.5">
-              Formato: código do país + DDD + número (ex: 5533999799138)
-            </p>
-          </div>
-          <Button onClick={handleSaveWhatsApp} disabled={updateSetting.isPending || isLoading} className="gap-2">
-            <Save className="h-4 w-4" /> Salvar
-          </Button>
         </div>
 
         {/* Delivery Fee */}

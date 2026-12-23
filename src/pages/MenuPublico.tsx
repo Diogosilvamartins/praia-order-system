@@ -173,7 +173,7 @@ export default function MenuPublico() {
       const newOrder = placed as { id: string; order_number: number };
 
       // Build WhatsApp message
-      const whatsappNumber = getSetting("whatsapp_number") || "5533999799138";
+      const whatsappNumber = publicTenant?.phone?.replace(/\D/g, "");
       let message = `🏖️ *Novo Pedido - BeachServe*\n`;
       message += `📦 *Pedido #${newOrder.order_number}*\n\n`;
 
@@ -203,16 +203,16 @@ export default function MenuPublico() {
       message += `\n\n🔗 *Acompanhe:* ${window.location.origin}/rastreio/${newOrder.id}`;
 
       const encoded = encodeURIComponent(message);
-      const url = `https://wa.me/${whatsappNumber}?text=${encoded}`;
+      const whatsappUrl = whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encoded}` : "";
 
       // Navigate to confirmation page
       const confirmParams = new URLSearchParams({
         pedido: newOrder.id,
         numero: String(newOrder.order_number),
         total: String(totalPrice),
-        whatsapp: url,
         tipo: orderType,
       });
+      if (whatsappUrl) confirmParams.set("whatsapp", whatsappUrl);
       navigate(`/pedido-confirmado?${confirmParams.toString()}`);
     } catch (error) {
       toast.error(orderBlockMessage(error) ?? "Erro ao enviar pedido");

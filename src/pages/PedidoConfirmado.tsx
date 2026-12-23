@@ -83,9 +83,11 @@ export default function PedidoConfirmado() {
           transition={{ delay: 0.4 }}
           className="space-y-3"
         >
-          <p className="text-center text-sm text-muted-foreground">
-            Agora envie seu pedido pelo WhatsApp para confirmar:
-          </p>
+          {whatsappUrl && (
+            <p className="text-center text-sm text-muted-foreground">
+              Agora envie seu pedido pelo WhatsApp para confirmar:
+            </p>
+          )}
 
           {whatsappUrl && (
             <>

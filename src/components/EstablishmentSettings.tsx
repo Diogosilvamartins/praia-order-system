@@ -23,6 +23,8 @@ type Hours = Record<string, DayHours>;
 const DEFAULT_DAY: DayHours = { closed: false, open: "00:00", close: "23:59" };
 
 type Form = {
+  name: string;
+  phone: string;
   logo_url: string;
   banner_url: string;
   primary_color: string;
@@ -122,7 +124,7 @@ export function EstablishmentSettings() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("tenants")
-        .select("slug, logo_url, banner_url, primary_color, description, legal_name, document, zip_code, address, address_reference, is_open, opening_hours, prep_time_minutes, min_order_amount, service_fee_percent, pix_key")
+        .select("name, phone, slug, logo_url, banner_url, primary_color, description, legal_name, document, zip_code, address, address_reference, is_open, opening_hours, prep_time_minutes, min_order_amount, service_fee_percent, pix_key")
         .eq("id", tenantId!)
         .single();
       if (error) throw error;
@@ -134,6 +136,8 @@ export function EstablishmentSettings() {
     if (!tenant) return setForm(null);
     const saved = (tenant.opening_hours ?? {}) as Hours;
     setForm({
+      name: tenant.name,
+      phone: tenant.phone ?? "",
       logo_url: tenant.logo_url ?? "",
       banner_url: tenant.banner_url ?? "",
       primary_color: tenant.primary_color ?? "",
@@ -174,16 +178,19 @@ export function EstablishmentSettings() {
   };
 
   const saveIdentity = () => {
+    if (!form.name.trim()) return toast.error("Informe o nome do estabelecimento");
     if (form.primary_color && !/^#[0-9a-fA-F]{6}$/.test(form.primary_color)) return toast.error("Cor inválida. Use o formato #RRGGBB");
-    save({ logo_url: form.logo_url, banner_url: form.banner_url, primary_color: form.primary_color, description: form.description });
+    save({ name: form.name, logo_url: form.logo_url, banner_url: form.banner_url, primary_color: form.primary_color, description: form.description });
   };
 
   const saveContact = () => {
     const digits = form.document.replace(/\D/g, "");
     if (digits && digits.length !== 11 && digits.length !== 14) return toast.error("Informe um CPF (11 dígitos) ou CNPJ (14 dígitos)");
+    const phone = form.phone.replace(/\D/g, "");
+    if (phone && (phone.length < 10 || phone.length > 15)) return toast.error("WhatsApp inválido. Use código do país + DDD + número");
     const zip = form.zip_code.replace(/\D/g, "");
     if (zip && zip.length !== 8) return toast.error("O CEP tem 8 dígitos");
-    save({ legal_name: form.legal_name, document: digits, zip_code: form.zip_code, address: form.address, address_reference: form.address_reference });
+    save({ legal_name: form.legal_name, document: digits, phone, zip_code: form.zip_code, address: form.address, address_reference: form.address_reference });
   };
 
   const saveOperation = () => {
@@ -225,6 +232,11 @@ export function EstablishmentSettings() {
         </TabsList>
 
         <TabsContent value="identity" className="space-y-4 pt-2">
+          <div className="space-y-2">
+            <Label htmlFor="tenant-name">Nome do estabelecimento</Label>
+            <Input id="tenant-name" value={form.name} maxLength={120} placeholder="Ex.: Monster Burger" onChange={(e) => set("name", e.target.value)} />
+            <p className="text-xs text-muted-foreground">Usado no cardápio e no cupom do caixa.</p>
+          </div>
           <ImageField label="Logo" hint="Imagem quadrada, até 5 MB." value={form.logo_url} onChange={(v) => set("logo_url", v)} tenantId={tenantId} kind="logo" />
           <ImageField label="Banner" hint="Imagem larga para o topo do cardápio, até 5 MB." value={form.banner_url} onChange={(v) => set("banner_url", v)} tenantId={tenantId} kind="banner" />
           <div className="space-y-2">
@@ -266,6 +278,11 @@ export function EstablishmentSettings() {
             <Input id="tenant-document" value={form.document} inputMode="numeric" placeholder="00.000.000/0000-00" onChange={(e) => set("document", formatDocument(e.target.value))} className="font-mono" />
           </div>
           <div className="space-y-2">
+            <Label htmlFor="tenant-phone">WhatsApp para pedidos</Label>
+            <Input id="tenant-phone" value={form.phone} inputMode="numeric" maxLength={15} placeholder="5533999999999" onChange={(e) => set("phone", e.target.value.replace(/\D/g, ""))} className="font-mono" />
+            <p className="text-xs text-muted-foreground">Código do país + DDD + número. Usado no envio de pedidos pelo cardápio.</p>
+          </div>
+          <div className="space-y-2">
             <Label htmlFor="tenant-zip">CEP</Label>
             <Input id="tenant-zip" value={form.zip_code} inputMode="numeric" placeholder="00000-000" onChange={(e) => set("zip_code", formatZip(e.target.value))} className="w-40 font-mono" />
           </div>
@@ -277,7 +294,6 @@ export function EstablishmentSettings() {
             <Label htmlFor="tenant-reference">Ponto de referência</Label>
             <Input id="tenant-reference" value={form.address_reference} maxLength={200} placeholder="Ex.: em frente ao posto 3" onChange={(e) => set("address_reference", e.target.value)} />
           </div>
-          <p className="text-xs text-muted-foreground">O WhatsApp e o nome do estabelecimento continuam nos cartões abaixo.</p>
           <SaveButton onClick={saveContact} />
         </TabsContent>
 

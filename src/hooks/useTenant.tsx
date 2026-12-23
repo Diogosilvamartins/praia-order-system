@@ -10,6 +10,7 @@ export type Tenant = {
   name: string;
   slug: string;
   service_fee_percent: number;
+  document: string | null;
   role: TenantRole;
 };
 
@@ -51,7 +52,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       const [members, dev] = await Promise.all([
         supabase
           .from("tenant_members")
-          .select("role, tenants(id, name, slug, service_fee_percent)")
+          .select("role, tenants(id, name, slug, service_fee_percent, document)")
           .eq("user_id", user!.id),
         supabase.from("user_roles").select("role").eq("user_id", user!.id).eq("role", "owner"),
       ]);
@@ -67,7 +68,7 @@ export function TenantProvider({ children }: { children: ReactNode }) {
       // Desenvolvedor: enxerga todos os estabelecimentos.
       const { data: all, error } = await supabase
         .from("tenants")
-        .select("id, name, slug, service_fee_percent")
+        .select("id, name, slug, service_fee_percent, document")
         .order("name");
       if (error) throw error;
       return all.map((t) => ({
@@ -112,6 +113,7 @@ export type PublicTenant = {
   banner_url: string | null;
   primary_color: string | null;
   description: string | null;
+  phone: string | null;
   prep_time_minutes: number | null;
   min_order_amount: number;
   /** Aberto agora: chave manual e horários de funcionamento, conferidos no servidor. */

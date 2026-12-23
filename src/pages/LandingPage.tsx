@@ -3,7 +3,6 @@ import { usePublicTenant } from "@/hooks/useTenant";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useMenuItems } from "@/hooks/use-menu-items";
-import { useAppSettings } from "@/hooks/use-app-settings";
 import { motion } from "framer-motion";
 import { Waves, UtensilsCrossed, MapPin, Phone, Clock, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,10 +12,9 @@ export default function LandingPage() {
   const { publicTenant } = usePublicTenant(slug);
   const menuPath = slug ? `/menu/${slug}` : "/menu";
   const { menuItems, categoryLabels } = useMenuItems();
-  const { getSetting } = useAppSettings();
 
-  const storeName = getSetting("store_name") || publicTenant?.name || "BeachServe";
-  const whatsapp = getSetting("whatsapp_number");
+  const storeName = publicTenant?.name || "BeachServe";
+  const whatsapp = publicTenant?.phone;
 
   const availableItems = useMemo(() => menuItems.filter((i) => i.available && i.category_active), [menuItems]);
   const categories = useMemo(() => [...new Set(availableItems.map((i) => i.category))].sort(), [availableItems]);

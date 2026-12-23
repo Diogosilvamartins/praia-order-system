@@ -7,7 +7,7 @@ type ReceiptData = {
   amountPaid?: number;
   change?: number;
   storeName?: string;
-  storeCnpj?: string;
+  storeDocument?: string;
 };
 
 const paymentLabels: Record<string, string> = {
@@ -17,8 +17,9 @@ const paymentLabels: Record<string, string> = {
   debito: "Cartão Débito",
 };
 
-function formatCnpj(v: string) {
+function formatDocument(v: string) {
   const d = v.replace(/\D/g, "");
+  if (d.length === 11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
   return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5") || d;
 }
 
@@ -60,6 +61,7 @@ export function printReceipt(data: ReceiptData) {
   const dateStr = now.toLocaleDateString("pt-BR");
   const timeStr = now.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const storeName = data.storeName || "BeachServe";
+  const documentLabel = data.storeDocument?.replace(/\D/g, "").length === 11 ? "CPF" : "CNPJ";
 
   let itemsHtml = "";
   data.items.forEach((item) => {
@@ -81,7 +83,7 @@ export function printReceipt(data: ReceiptData) {
 </head>
 <body>
   <div class="center bold" style="font-size:16px;margin-bottom:2px;">${storeName}</div>
-  ${data.storeCnpj ? `<div class="center" style="font-size:10px;margin-bottom:2px;">CNPJ: ${formatCnpj(data.storeCnpj)}</div>` : ""}
+  ${data.storeDocument ? `<div class="center" style="font-size:10px;margin-bottom:2px;">${documentLabel}: ${formatDocument(data.storeDocument)}</div>` : ""}
   <div class="center" style="font-size:10px;margin-bottom:8px;">Cupom não fiscal</div>
   <div class="divider"></div>
 

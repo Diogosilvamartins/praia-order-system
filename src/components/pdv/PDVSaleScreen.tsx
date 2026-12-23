@@ -4,7 +4,6 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders } from "@/hooks/use-orders";
 import { useCashSession } from "@/hooks/use-cash-session";
-import { useAppSettings } from "@/hooks/use-app-settings";
 import { useTables } from "@/hooks/use-tables";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,10 +32,9 @@ const allPaymentMethods = [
 
 export function PDVSaleScreen() {
   const { menuItems, categoryLabels, isLoading } = useMenuItems();
-  const { tenantId } = useTenant();
+  const { tenantId, activeTenant } = useTenant();
   const { addOrder } = useOrders();
   const { activeSession, addMovement } = useCashSession();
-  const { getSetting } = useAppSettings();
   const { tables, updateTable } = useTables();
   const freeTables = useMemo(() => tables.filter((t) => t.status === "free"), [tables]);
 
@@ -214,8 +212,8 @@ export function PDVSaleScreen() {
         paymentMethod,
         amountPaid: paymentMethod === "dinheiro" ? Number(amountPaid) : undefined,
         change: paymentMethod === "dinheiro" ? change : undefined,
-        storeName: getSetting("store_name") || undefined,
-        storeCnpj: getSetting("store_cnpj") || undefined,
+        storeName: activeTenant?.name,
+        storeDocument: activeTenant?.document || undefined,
       });
 
       // Update table status to occupied if a registered table was selected
