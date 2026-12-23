@@ -17,7 +17,8 @@ import {
   QrCode,
 } from "lucide-react";
 import { startPix } from "@/lib/pix";
-import { useAppSettings } from "@/hooks/use-app-settings";
+import { usePaymentMethods } from "@/hooks/use-payment-methods";
+import { useTenant } from "@/hooks/useTenant";
 import { cn } from "@/lib/utils";
 
 type OrderItemWithMenu = {
@@ -174,7 +175,8 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
     }
   };
 
-  const pixEnabled = !!useAppSettings().getSetting("infinitepay_handle");
+  const { pix: pixEnabled, card: cardEnabled } = usePaymentMethods();
+  const { tenantId } = useTenant();
   const [pixLoading, setPixLoading] = useState(false);
   const handlePix = async () => {
     const orderIds = [...new Set(allItems.map((i) => i.order_id))];
@@ -208,6 +210,7 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
           customerPhone: guest.phone,
           tableName,
           orderType: "mesa",
+          tenantId,
         },
       });
 
@@ -312,14 +315,14 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
             {requestingBill ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
             {requestingBill ? "Solicitando..." : "Pedir conta"}
           </Button>
-          <Button
+          {cardEnabled && <Button
             className="w-full gap-2"
             onClick={handleStripeCheckout}
             disabled={checkoutLoading || requestingBill || !hasItemsToCharge}
           >
             {checkoutLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
             {checkoutLoading ? "Abrindo..." : "Pagar online (Stripe)"}
-          </Button>
+          </Button>}
           {pixEnabled && (
             <Button variant="outline" className="w-full gap-2 sm:col-span-2" onClick={handlePix} disabled={pixLoading || !hasItemsToCharge}>
               {pixLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
@@ -496,14 +499,14 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
               {requestingBill ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
               <span className="truncate">{requestingBill ? "Solicitando..." : "Pedir conta"}</span>
             </Button>
-            <Button
+            {cardEnabled && <Button
               className="h-12 gap-2"
               onClick={handleStripeCheckout}
               disabled={checkoutLoading || requestingBill || !hasItemsToCharge}
             >
               {checkoutLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
               <span className="truncate">{checkoutLoading ? "Abrindo..." : "Pagar online"}</span>
-            </Button>
+            </Button>}
             {pixEnabled && (
               <Button variant="outline" className="h-12 gap-2 col-span-2" onClick={handlePix} disabled={pixLoading || !hasItemsToCharge}>
                 {pixLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}

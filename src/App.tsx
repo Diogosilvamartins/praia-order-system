@@ -16,6 +16,7 @@ import Cozinha from "./pages/Cozinha";
 import Entregas from "./pages/Entregas";
 import MenuPublico from "./pages/MenuPublico";
 import Configuracoes from "./pages/Configuracoes";
+import PagamentosConfig from "./pages/PagamentosConfig";
 import Rastreio from "./pages/Rastreio";
 import Login from "./pages/Login";
 import Usuarios from "./pages/Usuarios";
@@ -64,6 +65,7 @@ const App = () => (
             <Route path="/cozinha" element={<ProtectedRoute><Cozinha /></ProtectedRoute>} />
             <Route path="/entregas" element={<ProtectedRoute><Entregas /></ProtectedRoute>} />
             <Route path="/configuracoes" element={<ProtectedRoute><Configuracoes /></ProtectedRoute>} />
+            <Route path="/settings/payments" element={<ProtectedRoute><PagamentosConfig /></ProtectedRoute>} />
             <Route path="/usuarios" element={<ProtectedRoute><Usuarios /></ProtectedRoute>} />
             <Route path="/pdv" element={<ProtectedRoute><PDV /></ProtectedRoute>} />
             <Route path="/assinatura" element={<ProtectedRoute><Assinatura /></ProtectedRoute>} />

@@ -612,7 +612,7 @@ export default function MesaCliente() {
               <Receipt className="h-5 w-5" />
               Fechar conta
             </span>
-            <span className="text-xs font-medium opacity-90">Pagar com cartão</span>
+            <span className="text-xs font-medium opacity-90">Ver e pagar</span>
           </Button>
         </div>
       )}

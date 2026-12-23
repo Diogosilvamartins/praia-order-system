@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
+import { getPaymentConfig, isUuid } from "../_shared/payments.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
@@ -13,10 +14,6 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
-    apiVersion: "2025-08-27.basil",
-  });
-
   const supabaseAdmin = createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
@@ -26,25 +23,16 @@ serve(async (req) => {
     const body = await req.text();
     const sig = req.headers.get("stripe-signature");
 
-    // Get webhook secret from app_settings
-    const { data: secretData } = await supabaseAdmin
-      .from("app_settings")
-      .select("value")
-      .eq("key", "stripe_webhook_secret")
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    const webhookSecret = secretData?.value;
+    // Cada estabelecimento tem o próprio endereço de aviso (?tenant=...) e as próprias chaves
+    const tenantId = new URL(req.url).searchParams.get("tenant");
+    if (!isUuid(tenantId)) throw new Error("Estabelecimento não informado no endereço do webhook");
+    const pay = await getPaymentConfig(supabaseAdmin, tenantId);
+    if (!pay?.stripeSecretKey || !pay.stripeWebhookSecret) throw new Error("Stripe não configurado neste estabelecimento");
+    // Aviso sem assinatura válida não é aceito
+    if (!sig) throw new Error("Assinatura do Stripe ausente");
 
-    let event: Stripe.Event;
-
-    if (webhookSecret) {
-      // Com o segredo configurado, aviso sem assinatura não é aceito
-      if (!sig) throw new Error("Assinatura do Stripe ausente");
-      event = stripe.webhooks.constructEvent(body, sig, webhookSecret);
-    } else {
-      event = JSON.parse(body);
-    }
+    const stripe = new Stripe(pay.stripeSecretKey, { apiVersion: "2025-08-27.basil" });
+    const event: Stripe.Event = await stripe.webhooks.constructEventAsync(body, sig, pay.stripeWebhookSecret);
 
     if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
       const session = event.data.object as Stripe.Checkout.Session;
@@ -63,11 +51,12 @@ serve(async (req) => {
       // Venda do caixa: o pedido já existe, só marca como pago online.
       if (metadata.order_id) {
         const { data: paidOrder, error: payError } = await supabaseAdmin
-          .from("orders").update({ payment_method: "online" }).eq("id", metadata.order_id)
+          .from("orders").update({ payment_method: "online" }).eq("id", metadata.order_id).eq("tenant_id", tenantId)
           .select("id, order_number").maybeSingle();
         if (payError) throw payError;
         if (paidOrder) {
           await supabaseAdmin.from("app_settings").insert({
+            tenant_id: tenantId,
             key: `stripe_session_${session.id}`,
             value: JSON.stringify({ order_id: paidOrder.id, order_number: paidOrder.order_number }),
           });
@@ -95,7 +84,7 @@ serve(async (req) => {
           total,
           status: "novo",
           payment_method: "online",
-          ...(metadata.tenant_id ? { tenant_id: metadata.tenant_id } : {}),
+          tenant_id: tenantId,
         })
         .select()
         .single();
@@ -127,6 +116,7 @@ serve(async (req) => {
       await supabaseAdmin
         .from("app_settings")
         .insert({
+          tenant_id: tenantId,
           key: `stripe_session_${session.id}`,
           value: JSON.stringify({
             order_id: newOrder.id,

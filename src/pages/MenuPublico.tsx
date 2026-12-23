@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMenuItems } from "@/hooks/use-menu-items";
 import { useAppSettings } from "@/hooks/use-app-settings";
+import { usePaymentMethods } from "@/hooks/use-payment-methods";
 import { usePublicTenant } from "@/hooks/useTenant";
 import { createRequestIdTracker, orderSignature } from "@/lib/request-id";
 import { MENU_PATH_KEY } from "@/lib/pay-tab";
@@ -33,6 +34,7 @@ export default function MenuPublico() {
       .map(([name, emoji]) => ({ key: name, label: name, emoji })),
   ];
   const { getSetting } = useAppSettings();
+  const payments = usePaymentMethods();
   const { slug } = useParams<{ slug: string }>();
   const { publicTenant, isLoading: tenantLoading } = usePublicTenant(slug);
   const requestIds = useRef(createRequestIdTracker());
@@ -616,7 +618,7 @@ export default function MenuPublico() {
                         <Send className="h-5 w-5" />
                         {sending ? "Enviando..." : "Enviar pelo WhatsApp"}
                       </button>
-                      <button
+                      {payments.card && <button
                         onClick={async () => {
                           if (cart.length === 0) return;
                           const payTab = openPayTab(true);
@@ -660,8 +662,8 @@ export default function MenuPublico() {
                       >
                         <CreditCard className="h-5 w-5" />
                         {payingOnline ? "Redirecionando..." : "💳 Pagar Online (Cartão)"}
-                      </button>
-                      {!!getSetting("infinitepay_handle") && (
+                      </button>}
+                      {payments.pix && (
                         <button
                           onClick={async () => {
                             if (cart.length === 0) return;

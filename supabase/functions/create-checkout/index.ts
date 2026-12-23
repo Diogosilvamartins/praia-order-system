@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
+import { getPaymentConfig, isUuid, resolveTenantId } from "../_shared/payments.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.2";
 
 const corsHeaders = {
@@ -20,15 +21,31 @@ serve(async (req) => {
       throw new Error("Carrinho vazio");
     }
 
-    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", {
+    const supabaseAdmin = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
+    );
+
+    // O cartão cai na conta Stripe do estabelecimento do pedido, nunca numa chave geral
+    let payTenantId: string | null = null;
+    if (isUuid(orderId)) {
+      const { data: owner } = await supabaseAdmin.from("orders").select("tenant_id").eq("id", orderId).maybeSingle();
+      if (!owner) throw new Error("Pedido não encontrado");
+      payTenantId = owner.tenant_id;
+    } else {
+      payTenantId = await resolveTenantId(supabaseAdmin, tenantId);
+    }
+    const pay = payTenantId ? await getPaymentConfig(supabaseAdmin, payTenantId) : null;
+    if (!pay?.acceptsCard || !pay.stripeSecretKey) {
+      return new Response(JSON.stringify({ error: "O pagamento com cartão não está ativo neste estabelecimento" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400,
+      });
+    }
+
+    const stripe = new Stripe(pay.stripeSecretKey, {
       apiVersion: "2025-08-27.basil",
     });
-
-    // Supabase admin client available if needed
-    // const supabaseAdmin = createClient(
-    //   Deno.env.get("SUPABASE_URL") ?? "",
-    //   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-    // );
 
     // Build line items with price_data (dynamic menu items)
     const lineItems = items.map((item: { name: string; price: number; quantity: number }) => ({
@@ -57,10 +74,10 @@ serve(async (req) => {
     };
 
     // Pedido já gravado (venda do caixa): o aviso do pagamento só marca como pago, sem criar outro.
-    if (typeof orderId === "string" && /^[0-9a-f-]{36}$/i.test(orderId)) metadata.order_id = orderId;
+    if (isUuid(orderId)) metadata.order_id = orderId;
 
     // Estabelecimento do pedido, para o aviso do pagamento gravar no lugar certo
-    if (typeof tenantId === "string" && /^[0-9a-f-]{36}$/i.test(tenantId)) metadata.tenant_id = tenantId;
+    metadata.tenant_id = pay.tenantId;
     const cancelPath = typeof menuPath === "string" && /^\/menu(\/[a-z0-9-]+)?$/.test(menuPath) ? menuPath : "/menu";
 
     if (orderType === "delivery") {

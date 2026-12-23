@@ -92,6 +92,13 @@
       "when": 1798036767015,
       "tag": "0012_categories_order_active_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798037167778,
+      "tag": "0013_tenant_payment_credentials",
+      "breakpoints": true
     }
   ]
 }

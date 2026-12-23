@@ -1,5 +1,6 @@
 // Pix (InfinitePay) da conta da mesa e do pedido do cardápio. O dinheiro cai na conta do restaurante.
 // deno-lint-ignore-file no-explicit-any
+import { getPaymentConfig, resolveTenantId } from "../_shared/payments.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.23.8";
@@ -97,7 +98,10 @@ Deno.serve(async (req) => {
       const { data: owner } = await admin.from("orders").select("tenant_id").in("id", body.orderIds).limit(1).maybeSingle();
       tenantId = owner?.tenant_id ?? null;
     }
-    const handle = cleanHandle(await getSetting(admin, "infinitepay_handle", tenantId));
+    tenantId = await resolveTenantId(admin, tenantId);
+    // A conta do Pix é a do próprio estabelecimento, nunca uma conta geral
+    const pay = tenantId ? await getPaymentConfig(admin, tenantId) : null;
+    const handle = pay?.acceptsPix ? cleanHandle(pay.infinitepayHandle) : "";
     if (!handle) return json({ error: "O Pix ainda não foi configurado neste restaurante" }, 400);
 
     let items: { quantity: number; price: number; description: string }[];

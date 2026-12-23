@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Receipt, Users, X, CreditCard, Loader2, QrCode } from "lucide-react";
 import { startPix } from "@/lib/pix";
-import { useAppSettings } from "@/hooks/use-app-settings";
+import { usePaymentMethods } from "@/hooks/use-payment-methods";
+import { useTenant } from "@/hooks/useTenant";
 import { DbOrder } from "@/hooks/use-orders";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -21,7 +22,8 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
   const [splitCount, setSplitCount] = useState(1);
   const [stripeLoading, setStripeLoading] = useState(false);
   const [pixLoading, setPixLoading] = useState(false);
-  const pixEnabled = !!useAppSettings().getSetting("infinitepay_handle");
+  const { pix: pixEnabled, card: cardEnabled } = usePaymentMethods();
+  const { tenantId } = useTenant();
 
   const handlePix = async () => {
     if (!order) return toast.error("Nenhum item no pedido");
@@ -56,6 +58,7 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
           customerPhone: order.customer_phone || "",
           tableName: table.name,
           orderType: "mesa",
+          tenantId,
         },
       });
 
@@ -161,7 +164,7 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
 
         {/* Actions */}
         <div className="flex flex-col gap-3 pt-1">
-          <Button
+          {cardEnabled && <Button
             className="w-full gap-2"
             onClick={handleStripeCheckout}
             disabled={stripeLoading || loading}
@@ -172,7 +175,7 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
               <CreditCard className="h-4 w-4" />
             )}
             {stripeLoading ? "Abrindo pagamento..." : "Pagar Online (Stripe)"}
-          </Button>
+          </Button>}
           {pixEnabled && (
             <Button variant="outline" className="w-full gap-2" onClick={handlePix} disabled={pixLoading || stripeLoading || loading}>
               {pixLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}

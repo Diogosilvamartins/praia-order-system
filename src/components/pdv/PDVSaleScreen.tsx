@@ -1,3 +1,4 @@
+import { usePaymentMethods } from "@/hooks/use-payment-methods";
 import { useTenant } from "@/hooks/useTenant";
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
@@ -23,12 +24,12 @@ type CartItem = {
   notes?: string;
 };
 
-const paymentMethods = [
-  { key: "dinheiro", label: "💵 Dinheiro" },
-  { key: "pix", label: "📱 Pix" },
-  { key: "credito", label: "💳 Crédito" },
-  { key: "debito", label: "💳 Débito" },
-];
+const allPaymentMethods = [
+  { key: "dinheiro", label: "💵 Dinheiro", needs: "cash" },
+  { key: "pix", label: "📱 Pix", needs: "pix" },
+  { key: "credito", label: "💳 Crédito", needs: "card" },
+  { key: "debito", label: "💳 Débito", needs: "card" },
+] as const;
 
 export function PDVSaleScreen() {
   const { menuItems, categoryLabels, isLoading } = useMenuItems();
@@ -43,7 +44,11 @@ export function PDVSaleScreen() {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("todos");
   const [tableName, setTableName] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("dinheiro");
+  const payments = usePaymentMethods();
+  const paymentMethods = allPaymentMethods.filter((pm) => payments[pm.needs]);
+  const [chosenMethod, setPaymentMethod] = useState("dinheiro");
+  // Só vale um meio que o estabelecimento aceita
+  const paymentMethod = paymentMethods.some((pm) => pm.key === chosenMethod) ? chosenMethod : paymentMethods[0]?.key ?? "";
   const [amountPaid, setAmountPaid] = useState("");
   const [processing, setProcessing] = useState(false);
   // Pix pelo InfinitePay: link de pagamento em QR Code, acompanhado até ser pago.
@@ -114,6 +119,10 @@ export function PDVSaleScreen() {
     }
     if (!tableName.trim()) {
       toast.error("Informe mesa ou identificação");
+      return;
+    }
+    if (!paymentMethod) {
+      toast.error("Nenhum meio de pagamento está ativo neste estabelecimento");
       return;
     }
     if (paymentMethod === "dinheiro" && Number(amountPaid) < cartTotal) {

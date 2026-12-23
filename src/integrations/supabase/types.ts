@@ -880,6 +880,57 @@ export type Database = {
           },
         ]
       }
+      tenant_payment_credentials: {
+        Row: {
+          has_infinitepay_client_secret: boolean | null
+          has_stripe_secret_key: boolean | null
+          has_stripe_webhook_secret: boolean | null
+          infinitepay_client_id: string | null
+          infinitepay_client_secret: string | null
+          infinitepay_handle: string | null
+          stripe_publishable_key: string | null
+          stripe_secret_key: string | null
+          stripe_webhook_secret: string | null
+          tenant_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          has_infinitepay_client_secret?: never
+          has_stripe_secret_key?: never
+          has_stripe_webhook_secret?: never
+          infinitepay_client_id?: string | null
+          infinitepay_client_secret?: string | null
+          infinitepay_handle?: string | null
+          stripe_publishable_key?: string | null
+          stripe_secret_key?: string | null
+          stripe_webhook_secret?: string | null
+          tenant_id: string
+          updated_at?: string
+        }
+        Update: {
+          has_infinitepay_client_secret?: never
+          has_stripe_secret_key?: never
+          has_stripe_webhook_secret?: never
+          infinitepay_client_id?: string | null
+          infinitepay_client_secret?: string | null
+          infinitepay_handle?: string | null
+          stripe_publishable_key?: string | null
+          stripe_secret_key?: string | null
+          stripe_webhook_secret?: string | null
+          tenant_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_payment_credentials_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: true
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_subscriptions: {
         Row: {
           blocked: boolean
@@ -930,6 +981,9 @@ export type Database = {
       }
       tenants: {
         Row: {
+          accepts_card_stripe: boolean
+          accepts_cash_or_pos: boolean
+          accepts_pix_infinitepay: boolean
           asaas_account_id: string | null
           asaas_customer_id: string | null
           asaas_subscription_id: string | null
@@ -950,6 +1004,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepts_card_stripe?: boolean
+          accepts_cash_or_pos?: boolean
+          accepts_pix_infinitepay?: boolean
           asaas_account_id?: string | null
           asaas_customer_id?: string | null
           asaas_subscription_id?: string | null
@@ -969,6 +1026,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          accepts_card_stripe?: boolean
+          accepts_cash_or_pos?: boolean
+          accepts_pix_infinitepay?: boolean
           asaas_account_id?: string | null
           asaas_customer_id?: string | null
           asaas_subscription_id?: string | null
@@ -1096,6 +1156,10 @@ export type Database = {
       get_qr_orders: { Args: { _qr_token: string }; Returns: Json }
       get_qr_splits: { Args: { _qr_token: string }; Returns: Json }
       get_table_public: { Args: { _id: string }; Returns: Json }
+      get_tenant_payment_methods: {
+        Args: { _tenant_id: string }
+        Returns: Json
+      }
       get_tenant_public: { Args: { _slug?: string }; Returns: Json }
       get_user_tenant_ids: {
         Args: Record<PropertyKey, never>
@@ -1135,6 +1199,16 @@ export type Database = {
         Returns: boolean
       }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      owner_tenant_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      set_tenant_payment_methods: {
+        Args: {
+          _card?: boolean
+          _cash?: boolean
+          _pix?: boolean
+          _tenant_id: string
+        }
+        Returns: Json
+      }
       submit_order: {
         Args: {
           _client_request_id: string
