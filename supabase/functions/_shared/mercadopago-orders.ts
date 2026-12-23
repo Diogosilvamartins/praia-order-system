@@ -1,12 +1,15 @@
 // O que acontece com o pedido quando o Mercado Pago confirma (ou devolve) o pagamento.
 // deno-lint-ignore-file no-explicit-any
 
-/** Conta da mesa: marca os pedidos como pagos. Pedido do cardápio: grava o pedido (uma vez só). Devolve o pedido criado. */
+/** Conta da mesa e venda do caixa: marca os pedidos como pagos. Pedido do cardápio: grava o pedido (uma vez só). Devolve o pedido criado. */
 export async function settleOrderCharge(admin: any, row: any): Promise<string | null> {
   const method = row.method === "pix" ? "pix" : "online";
-  if (row.kind === "mesa") {
+  if (row.kind !== "pedido") {
+    // Venda do caixa paga antes de ser lançada não tem pedido ainda: a tela do caixa registra
+    const ids: string[] = row.payload?.orderIds ?? [];
+    if (!ids.length) return null;
     const { error } = await admin.from("orders").update({ payment_method: method })
-      .in("id", row.payload.orderIds).eq("tenant_id", row.tenant_id);
+      .in("id", ids).eq("tenant_id", row.tenant_id);
     if (error) throw error;
     return null;
   }
@@ -26,7 +29,7 @@ export async function settleOrderCharge(admin: any, row: any): Promise<string | 
 
 /** Pagamento devolvido: a conta da mesa volta a ficar em aberto. */
 export async function undoOrderCharge(admin: any, row: any) {
-  const ids = row.kind === "mesa" ? row.payload.orderIds : row.order_id ? [row.order_id] : [];
+  const ids = row.kind !== "pedido" ? (row.payload?.orderIds ?? []) : row.order_id ? [row.order_id] : [];
   if (!ids.length) return;
   const { error } = await admin.from("orders").update({ payment_method: null }).in("id", ids).eq("tenant_id", row.tenant_id);
   if (error) throw error;

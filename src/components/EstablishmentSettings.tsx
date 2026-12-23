@@ -300,7 +300,7 @@ export function EstablishmentSettings() {
           <div className="space-y-2">
             <Label htmlFor="tenant-pix-key">Chave Pix</Label>
             <Input id="tenant-pix-key" value={form.pix_key} maxLength={120} placeholder="CNPJ, celular, e-mail ou chave aleatória" onChange={(e) => set("pix_key", e.target.value)} />
-            <p className="text-xs text-muted-foreground">Chave do estabelecimento para receber Pix direto. A cobrança automática por Pix usa a conta InfinitePay.</p>
+            <p className="text-xs text-muted-foreground">Chave do estabelecimento para receber Pix direto. A cobrança automática por Pix usa a conta Mercado Pago.</p>
           </div>
           <SaveButton onClick={() => save({ pix_key: form.pix_key })} />
           <div className="border-t border-border pt-4 space-y-2">

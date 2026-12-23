@@ -17,6 +17,8 @@ const FN = "mp-create-order-payment";
 type Props = {
   /** O que cobrar: conta da mesa ({ kind: "mesa", orderIds }) ou pedido novo ({ kind: "pedido", items, ... }). Null = nada a cobrar. */
   buildBody: () => Record<string, unknown> | null;
+  /** Garçom e caixa: o Pix é gerado direto, sem pedir e-mail ao cliente. */
+  staff?: boolean;
   disabled?: boolean;
   buttonClassName?: string;
   /** Chamado quando o Pix é confirmado, com o código da cobrança. */
@@ -24,7 +26,7 @@ type Props = {
 };
 
 /** Botões de Pix (QR Code na tela) e cartão pelo Mercado Pago, na conta do estabelecimento. */
-export function MercadoPagoOrderPay({ buildBody, disabled, buttonClassName, onPaid }: Props) {
+export function MercadoPagoOrderPay({ buildBody, staff, disabled, buttonClassName, onPaid }: Props) {
   const { tenantId } = useTenant();
   const [busy, setBusy] = useState<"pix" | "card" | null>(null);
   const [askEmail, setAskEmail] = useState(false);
@@ -42,13 +44,13 @@ export function MercadoPagoOrderPay({ buildBody, disabled, buttonClassName, onPa
 
   const payPix = async () => {
     const clean = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(clean)) return toast.error("Informe um e-mail válido");
+    if (!staff && !/^\S+@\S+\.\S+$/.test(clean)) return toast.error("Informe um e-mail válido");
     const request = body("pix");
     if (!request) return;
     setBusy("pix");
     try {
-      const created = await invokeMp<PixCharge>(FN, { ...request, payerEmail: clean });
-      localStorage.setItem(EMAIL_KEY, clean);
+      const created = await invokeMp<PixCharge>(FN, staff ? request : { ...request, payerEmail: clean });
+      if (!staff) localStorage.setItem(EMAIL_KEY, clean);
       setAskEmail(false);
       setCharge(created);
     } catch (e) {
@@ -89,13 +91,13 @@ export function MercadoPagoOrderPay({ buildBody, disabled, buttonClassName, onPa
 
   return (
     <>
-      <Button variant="outline" className={cn("gap-2", buttonClassName)} onClick={() => setAskEmail(true)} disabled={disabled || busy !== null}>
-        <QrCode className="h-4 w-4" />
-        <span className="truncate">Pix (Mercado Pago)</span>
+      <Button variant="outline" className={cn("gap-2", buttonClassName)} onClick={() => (staff ? payPix() : setAskEmail(true))} disabled={disabled || busy !== null}>
+        {staff && busy === "pix" ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
+        <span className="truncate">{staff && busy === "pix" ? "Gerando..." : "Pagar com Pix"}</span>
       </Button>
       <Button variant="outline" className={cn("gap-2", buttonClassName)} onClick={payCard} disabled={disabled || busy !== null}>
         {busy === "card" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-        <span className="truncate">{busy === "card" ? "Abrindo..." : "Cartão (Mercado Pago)"}</span>
+        <span className="truncate">{busy === "card" ? "Abrindo..." : "Pagar com cartão"}</span>
       </Button>
 
       <Dialog open={askEmail} onOpenChange={setAskEmail}>

@@ -1,15 +1,12 @@
 import { serviceFee } from "@/lib/order-rules";
-import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Receipt, Users, X, CreditCard, Loader2, QrCode } from "lucide-react";
-import { startPix } from "@/lib/pix";
+import { Receipt, Users, X } from "lucide-react";
+import { MercadoPagoOrderPay } from "@/components/MercadoPagoOrderPay";
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
 import { useTenant } from "@/hooks/useTenant";
 import { DbOrder } from "@/hooks/use-orders";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 
 type Props = {
   table: { id: string; name: string; current_order_id: string | null };
@@ -21,66 +18,14 @@ type Props = {
 
 export default function CloseTableDialog({ table, order, onClose, onConfirm, loading }: Props) {
   const [splitCount, setSplitCount] = useState(1);
-  const [stripeLoading, setStripeLoading] = useState(false);
-  const [pixLoading, setPixLoading] = useState(false);
-  const { pix: pixEnabled, card: cardEnabled } = usePaymentMethods();
-  const { tenantId, activeTenant } = useTenant();
-
-  const handlePix = async () => {
-    if (!order) return toast.error("Nenhum item no pedido");
-    setPixLoading(true);
-    await startPix("infinitepay", { action: "checkout", kind: "mesa", orderIds: [order.id] });
-    setPixLoading(false);
-  };
+  const { pix: onlineEnabled } = usePaymentMethods();
+  const { activeTenant } = useTenant();
 
   const consumed = order ? Number(order.total) : 0;
   const feePercent = activeTenant?.service_fee_percent ?? 0;
   const fee = serviceFee(consumed, feePercent);
   const total = consumed + fee;
   const perPerson = splitCount > 1 ? total / splitCount : total;
-
-  const handleStripeCheckout = async () => {
-    if (!order || order.order_items.length === 0) {
-      toast.error("Nenhum item no pedido");
-      return;
-    }
-
-    const payTab = openPayTab();
-    setStripeLoading(true);
-    try {
-      const items = order.order_items.map((item) => ({
-        id: item.menu_item_id,
-        name: item.menu_items.name,
-        price: item.unit_price,
-        quantity: item.quantity,
-      }));
-
-      const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: {
-          items,
-          customerName: order.customer_name || "",
-          customerPhone: order.customer_phone || "",
-          tableName: table.name,
-          orderType: "mesa",
-          tenantId,
-          tableBill: true,
-        },
-      });
-
-      if (error) throw error;
-      if (data?.url) {
-        goToPay(payTab, data.url);
-      } else {
-        throw new Error("URL de checkout não retornada");
-      }
-    } catch (err: any) {
-      closePayTab(payTab);
-      console.error("Stripe checkout error:", err);
-      toast.error("Erro ao abrir pagamento online");
-    } finally {
-      setStripeLoading(false);
-    }
-  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50" onClick={onClose}>
@@ -175,23 +120,15 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
 
         {/* Actions */}
         <div className="flex flex-col gap-3 pt-1">
-          {cardEnabled && <Button
-            className="w-full gap-2"
-            onClick={handleStripeCheckout}
-            disabled={stripeLoading || loading}
-          >
-            {stripeLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <CreditCard className="h-4 w-4" />
-            )}
-            {stripeLoading ? "Abrindo pagamento..." : "Pagar Online (Stripe)"}
-          </Button>}
-          {pixEnabled && (
-            <Button variant="outline" className="w-full gap-2" onClick={handlePix} disabled={pixLoading || stripeLoading || loading}>
-              {pixLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
-              {pixLoading ? "Abrindo Pix..." : "Pagar com Pix"}
-            </Button>
+          {onlineEnabled && (
+            <MercadoPagoOrderPay
+              staff
+              buttonClassName="w-full"
+              disabled={loading || !order || order.order_items.length === 0}
+              buildBody={() => (order ? { kind: "mesa", orderIds: [order.id] } : null)}
+              // Pix confirmado pelo Mercado Pago: a mesa é encerrada sozinha
+              onPaid={() => { void onConfirm(); }}
+            />
           )}
           <div className="flex gap-3">
             <Button variant="outline" className="flex-1" onClick={onClose}>
@@ -201,7 +138,7 @@ export default function CloseTableDialog({ table, order, onClose, onConfirm, loa
               variant="destructive"
               className="flex-1 gap-2"
               onClick={onConfirm}
-              disabled={loading || stripeLoading}
+              disabled={loading}
             >
               <Receipt className="h-4 w-4" />
               {loading ? "Encerrando..." : "Encerrar (Caixa)"}

@@ -17,11 +17,8 @@ import {
   Loader2,
   QrCode,
 } from "lucide-react";
-import { startPix } from "@/lib/pix";
-import { usePaymentMethods } from "@/hooks/use-payment-methods";
 import { useMercadoPagoOnline } from "@/hooks/use-mercadopago";
 import { MercadoPagoOrderPay } from "@/components/MercadoPagoOrderPay";
-import { useTenant } from "@/hooks/useTenant";
 import { cn } from "@/lib/utils";
 
 type OrderItemWithMenu = {
@@ -182,69 +179,12 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
     }
   };
 
-  const { pix: pixEnabled, card: cardEnabled } = usePaymentMethods();
   const mercadoPagoOnline = useMercadoPagoOnline();
   // Conta da mesa pelo Mercado Pago: o valor é calculado no servidor a partir dos pedidos
   const mercadoPagoBody = useCallback(() => {
     const orderIds = [...new Set(allItems.map((i) => i.order_id))];
     return orderIds.length ? { kind: "mesa", orderIds } : null;
   }, [allItems]);
-  const { tenantId } = useTenant();
-  const [pixLoading, setPixLoading] = useState(false);
-  const handlePix = async () => {
-    const orderIds = [...new Set(allItems.map((i) => i.order_id))];
-    if (!orderIds.length) return toast.error("Ainda não há itens para cobrança");
-    setPixLoading(true);
-    await startPix("infinitepay", { action: "checkout", kind: "mesa", orderIds });
-    setPixLoading(false);
-  };
-
-  const handleStripeCheckout = async () => {
-    if (!hasItemsToCharge) {
-      toast.error("Ainda não há itens para cobrança");
-      return;
-    }
-
-    const popup = window.open("", "_blank");
-    setCheckoutLoading(true);
-
-    try {
-      const items = allItems.map((item) => ({
-        id: item.menu_item_id,
-        name: item.menu_items.name,
-        price: item.unit_price,
-        quantity: item.quantity,
-      }));
-
-      const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: {
-          items,
-          customerName: guest.name,
-          customerPhone: guest.phone,
-          tableName,
-          orderType: "mesa",
-          tenantId,
-          tableBill: true,
-        },
-      });
-
-      if (error) throw error;
-      if (!data?.url) throw new Error("URL de checkout não retornada");
-
-      if (popup) {
-        popup.location.href = data.url;
-      } else {
-        window.location.assign(data.url);
-      }
-    } catch (err) {
-      if (popup && !popup.closed) popup.close();
-      console.error("Stripe checkout error:", err);
-      toast.error("Erro ao abrir pagamento online");
-    } finally {
-      setCheckoutLoading(false);
-    }
-  };
-
   // Handle split toggle
   const handleToggleSplit = async (itemId: string, targetGuestId: string) => {
     setSavingSplit(true);
@@ -341,20 +281,6 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
             {requestingBill ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
             {requestingBill ? "Solicitando..." : "Pedir conta"}
           </Button>
-          {cardEnabled && <Button
-            className="w-full gap-2"
-            onClick={handleStripeCheckout}
-            disabled={checkoutLoading || requestingBill || !hasItemsToCharge}
-          >
-            {checkoutLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-            {checkoutLoading ? "Abrindo..." : "Pagar online (Stripe)"}
-          </Button>}
-          {pixEnabled && (
-            <Button variant="outline" className="w-full gap-2 sm:col-span-2" onClick={handlePix} disabled={pixLoading || !hasItemsToCharge}>
-              {pixLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
-              {pixLoading ? "Abrindo Pix..." : "Pagar com Pix"}
-            </Button>
-          )}
           {mercadoPagoOnline && (
             <MercadoPagoOrderPay buildBody={mercadoPagoBody} disabled={!hasItemsToCharge} buttonClassName="w-full" onPaid={onRefresh} />
           )}
@@ -529,20 +455,6 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
               {requestingBill ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
               <span className="truncate">{requestingBill ? "Solicitando..." : "Pedir conta"}</span>
             </Button>
-            {cardEnabled && <Button
-              className="h-12 gap-2"
-              onClick={handleStripeCheckout}
-              disabled={checkoutLoading || requestingBill || !hasItemsToCharge}
-            >
-              {checkoutLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-              <span className="truncate">{checkoutLoading ? "Abrindo..." : "Pagar online"}</span>
-            </Button>}
-            {pixEnabled && (
-              <Button variant="outline" className="h-12 gap-2 col-span-2" onClick={handlePix} disabled={pixLoading || !hasItemsToCharge}>
-                {pixLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <QrCode className="h-4 w-4" />}
-                <span className="truncate">{pixLoading ? "Abrindo Pix..." : "Pagar com Pix"}</span>
-              </Button>
-            )}
             {mercadoPagoOnline && (
               <MercadoPagoOrderPay buildBody={mercadoPagoBody} disabled={!hasItemsToCharge} buttonClassName="h-12" onPaid={onRefresh} />
             )}

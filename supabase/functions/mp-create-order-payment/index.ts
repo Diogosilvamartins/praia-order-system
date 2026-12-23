@@ -17,7 +17,25 @@ const Pedido = z.object({
   tableName: z.string().max(100).optional(),
   orderType: z.enum(["mesa", "delivery", "retirada", "balcao"]).catch("mesa"),
 });
-const Body = z.union([Status, Mesa, Pedido]);
+// Venda do caixa: só a equipe gera; a tela do caixa registra a venda quando o pagamento é confirmado
+const Pdv = z.object({
+  ...base, kind: z.literal("pdv"),
+  tenantId: z.string().uuid(),
+  items: z.array(z.object({ id: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).min(1).max(100),
+  orderId: z.string().uuid().optional(),
+});
+const Body = z.union([Status, Mesa, Pedido, Pdv]);
+
+/** E-mail de quem está logado, quando faz parte da equipe do estabelecimento. */
+async function staffEmail(admin: any, req: Request, tenantId: string): Promise<string | null> {
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const { data } = await admin.auth.getUser(token);
+  const user = data?.user;
+  if (!user?.email) return null;
+  const { data: member } = await admin.from("tenant_members").select("id").eq("tenant_id", tenantId).eq("user_id", user.id).maybeSingle();
+  return member ? user.email : null;
+}
 
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -59,15 +77,18 @@ Deno.serve(async (req) => {
       return json({ found: true, paid: true, kind: current.kind, order_id: orderId, order_number: orderNumber });
     }
 
-    if (body.method === "pix" && !body.payerEmail) return json({ error: "Informe seu e-mail para gerar o Pix" }, 400);
-
     // O dinheiro cai na conta do estabelecimento dono dos pedidos
-    let tenantId: string | null = body.kind === "pedido" ? body.tenantId : null;
+    let tenantId: string | null = body.kind === "mesa" ? null : body.tenantId;
     if (body.kind === "mesa") {
       const { data: owner } = await admin.from("orders").select("tenant_id").in("id", body.orderIds).limit(1).maybeSingle();
       tenantId = owner?.tenant_id ?? null;
     }
     if (!tenantId) return json({ error: "Estabelecimento não encontrado" }, 400);
+    // Garçom e caixa não pedem dados ao cliente: o Pix sai com o e-mail de quem está atendendo
+    const staff = await staffEmail(admin, req, tenantId);
+    if (body.kind === "pdv" && !staff) return json({ error: "Só a equipe do estabelecimento pode cobrar pelo caixa" }, 403);
+    const payerEmail = body.payerEmail ?? staff ?? undefined;
+    if (body.method === "pix" && !payerEmail) return json({ error: "Informe seu e-mail para gerar o Pix" }, 400);
     const { data: tenant } = await admin.from("tenants").select("name, service_fee_percent").eq("id", tenantId).maybeSingle();
     const account = await getTenantAccount(admin, tenantId);
     if (!tenant || !account?.online_enabled) return json({ error: "O pagamento online pelo Mercado Pago não está ligado neste estabelecimento" }, 400);
@@ -91,16 +112,25 @@ Deno.serve(async (req) => {
       const byId = new Map((menu ?? []).map((m: any) => [m.id, m]));
       if (body.items.some((i) => !byId.get(i.id)?.available)) return json({ error: "Um dos itens não está mais disponível" }, 400);
       amount = body.items.reduce((sum, i) => sum + cents(byId.get(i.id).price) * i.quantity, 0);
-      // Pedido novo do cardápio público: respeita aberto/fechado e o pedido mínimo
-      const { data: block } = await admin.rpc("public_order_block", { _tenant_id: tenantId, _total: amount / 100 });
-      if (block === "trial_expired") return json({ error: "Este estabelecimento não está recebendo novos pedidos no momento." }, 400);
-      if (block === "tenant_closed") return json({ error: "Estabelecimento fechado. Não é possível enviar pedidos agora." }, 400);
-      if (block) return json({ error: "O pedido ainda não atingiu o valor mínimo." }, 400);
-      if (body.orderType === "delivery") amount += Math.max(0, cents((await getSetting(admin, "delivery_fee", tenantId)) ?? 0));
-      payload = {
-        tableName: body.tableName || "Online",
-        items: body.items.map((i) => ({ menu_item_id: i.id, quantity: i.quantity })),
-      };
+      if (body.kind === "pdv") {
+        // Venda ainda não registrada: não cobra o que o caixa não vai conseguir lançar
+        if (!body.orderId) {
+          const { data: expired } = await admin.rpc("tenant_trial_expired", { _tenant_id: tenantId });
+          if (expired) return json({ error: "O período grátis terminou. Escolha um plano para voltar a registrar vendas." }, 400);
+        }
+        payload = body.orderId ? { orderIds: [body.orderId] } : {};
+      } else {
+        // Pedido novo do cardápio público: respeita aberto/fechado e o pedido mínimo
+        const { data: block } = await admin.rpc("public_order_block", { _tenant_id: tenantId, _total: amount / 100 });
+        if (block === "trial_expired") return json({ error: "Este estabelecimento não está recebendo novos pedidos no momento." }, 400);
+        if (block === "tenant_closed") return json({ error: "Estabelecimento fechado. Não é possível enviar pedidos agora." }, 400);
+        if (block) return json({ error: "O pedido ainda não atingiu o valor mínimo." }, 400);
+        if (body.orderType === "delivery") amount += Math.max(0, cents((await getSetting(admin, "delivery_fee", tenantId)) ?? 0));
+        payload = {
+          tableName: body.tableName || "Online",
+          items: body.items.map((i) => ({ menu_item_id: i.id, quantity: i.quantity })),
+        };
+      }
     }
     if (amount <= 0) return json({ error: "Não há itens para cobrar" }, 400);
 
@@ -110,10 +140,10 @@ Deno.serve(async (req) => {
     if (chargeError) throw chargeError;
 
     const notificationUrl = functionUrl("mp-webhook", `?tenant=${tenantId}`);
-    const label = `${body.kind === "mesa" ? "Conta" : "Pedido"} - ${tenant.name}`;
+    const label = `${body.kind === "mesa" ? "Conta" : body.kind === "pdv" ? "Venda" : "Pedido"} - ${tenant.name}`;
     try {
       if (body.method === "pix") {
-        const pix = await createPix(charge, { token: account.access_token, description: label, payerEmail: body.payerEmail!, notificationUrl });
+        const pix = await createPix(charge, { token: account.access_token, description: label, payerEmail: payerEmail!, notificationUrl });
         return json({ id: charge.id, method: "pix", amount_cents: charge.amount_cents, ...pix });
       }
       const url = await createCardCheckout(charge, {

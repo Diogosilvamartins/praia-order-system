@@ -201,7 +201,7 @@ export default function Configuracoes() {
               </div>
               <div>
                 <h2 className="font-semibold text-foreground">Meios de Pagamento</h2>
-                <p className="text-sm text-muted-foreground">Pix (InfinitePay), cartão (Stripe) e pagamento presencial deste estabelecimento</p>
+                <p className="text-sm text-muted-foreground">Pix e cartão pelo Mercado Pago e pagamento presencial deste estabelecimento</p>
               </div>
             </div>
             <Button asChild className="gap-2">

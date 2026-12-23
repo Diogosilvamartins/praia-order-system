@@ -1,6 +1,6 @@
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
 import { useTenant } from "@/hooks/useTenant";
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useRef, useCallback } from "react";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
 import { useOrders } from "@/hooks/use-orders";
 import { useCashSession } from "@/hooks/use-cash-session";
@@ -9,19 +9,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, ChefHat, Armchair, Loader2 } from "lucide-react";
+import { Search, Plus, Minus, Trash2, ShoppingCart, CreditCard, ChefHat, Armchair } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { printReceipt, printKitchenOrder } from "./printReceipt";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeMp, type PixCharge } from "@/lib/mercadopago";
+import { MercadoPagoPixDialog } from "@/components/MercadoPagoPixDialog";
 import { openPayTab, goToPay, closePayTab } from "@/lib/pay-tab";
-import { QRCodeSVG } from "qrcode.react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 type CartItem = {
   menuItem: DbMenuItem;
   quantity: number;
   notes?: string;
 };
+
+const MP_FN = "mp-create-order-payment";
 
 const allPaymentMethods = [
   { key: "dinheiro", label: "💵 Dinheiro", needs: "cash" },
@@ -49,9 +50,8 @@ export function PDVSaleScreen() {
   const paymentMethod = paymentMethods.some((pm) => pm.key === chosenMethod) ? chosenMethod : paymentMethods[0]?.key ?? "";
   const [amountPaid, setAmountPaid] = useState("");
   const [processing, setProcessing] = useState(false);
-  // Pix pelo InfinitePay: link de pagamento em QR Code, acompanhado até ser pago.
-  const [pix, setPix] = useState<{ url: string; nsu: string } | null>(null);
-  const pixDone = useRef(false);
+  // Pix pelo Mercado Pago: QR Code na tela, acompanhado até ser pago.
+  const [pix, setPix] = useState<PixCharge | null>(null);
 
   const availableItems = useMemo(
     () => menuItems.filter((i) => i.available && i.category_active),
@@ -128,25 +128,14 @@ export function PDVSaleScreen() {
       return;
     }
 
-    // Pix: gera a cobrança no InfinitePay e só registra a venda quando ele confirma o pagamento.
+    // Pix: gera a cobrança no Mercado Pago e só registra a venda quando ele confirma o pagamento.
     if (paymentMethod === "pix") {
       setProcessing(true);
       try {
-        const { data, error } = await supabase.functions.invoke("infinitepay", {
-          body: {
-            action: "checkout",
-            kind: "pdv",
-            ...(tenantId ? { tenantId } : {}),
-            tableName: tableName.trim(),
-            items: cart.map((c) => ({ id: c.menuItem.id, quantity: c.quantity })),
-          },
-        });
-        if (error || !data?.url || !data?.order_nsu) {
-          const b = error ? await (error as { context?: Response }).context?.json?.().catch(() => null) : data;
-          throw new Error(typeof b?.error === "string" ? b.error : "Não foi possível gerar o Pix");
-        }
-        pixDone.current = false;
-        setPix({ url: data.url, nsu: data.order_nsu });
+        setPix(await invokeMp<PixCharge>(MP_FN, {
+          action: "create", method: "pix", kind: "pdv", tenantId,
+          items: cart.map((c) => ({ id: c.menuItem.id, quantity: c.quantity })),
+        }));
       } catch (e) {
         toast.error((e as Error).message, { duration: 15000 });
       } finally {
@@ -227,20 +216,17 @@ export function PDVSaleScreen() {
       }
 
       if (online) {
-        const { data, error } = await supabase.functions.invoke("create-checkout", {
-          body: {
-            orderId: newOrder.id,
-            tableName: tableName.trim(),
-            orderType: "mesa",
-            items: cart.map((c) => ({ id: c.menuItem.id, name: c.menuItem.name, price: c.menuItem.price, quantity: c.quantity })),
-          },
-        });
-        if (error || !data?.url) {
+        try {
+          const created = await invokeMp<{ url?: string }>(MP_FN, {
+            action: "create", method: "card", kind: "pdv", tenantId, orderId: newOrder.id,
+            items: cart.map((c) => ({ id: c.menuItem.id, quantity: c.quantity })),
+          });
+          if (!created.url) throw new Error("sem página de pagamento");
+          goToPay(payTab, created.url);
+          toast.success("Venda registrada! Pagamento com cartão aberto em outra aba.");
+        } catch {
           closePayTab(payTab);
           toast.error("Venda registrada, mas não foi possível abrir o pagamento com cartão", { duration: 15000 });
-        } else {
-          goToPay(payTab, data.url);
-          toast.success("Venda registrada! Pagamento com cartão aberto em outra aba.");
         }
       } else if (change > 0) {
         toast.success(`Venda finalizada! Troco: R$ ${change.toFixed(2)}`);
@@ -260,24 +246,18 @@ export function PDVSaleScreen() {
     }
   };
 
-  // Confere o pagamento no InfinitePay a cada 3 segundos; pago, fecha a tela e registra a venda.
+  // Pix confirmado pelo Mercado Pago: fecha o QR Code e registra a venda.
   const finalizeRef = useRef(finalizeSale);
   finalizeRef.current = finalizeSale;
-  useEffect(() => {
-    if (!pix) return;
-    const timer = setInterval(async () => {
-      if (pixDone.current) return;
-      const { data } = await supabase.functions.invoke("infinitepay", {
-        body: { action: "confirm", order_nsu: pix.nsu },
-      });
-      if (data?.paid && !pixDone.current) {
-        pixDone.current = true;
-        toast.success("Pix recebido!");
-        await finalizeRef.current();
-      }
-    }, 3000);
-    return () => clearInterval(timer);
-  }, [pix]);
+  const checkPix = useCallback(async (id: string) => {
+    const status = await invokeMp<{ paid?: boolean }>(MP_FN, { action: "status", id });
+    return !!status.paid;
+  }, []);
+  const pixPaid = useCallback(() => {
+    setPix(null);
+    toast.success("Pix recebido!");
+    void finalizeRef.current();
+  }, []);
 
   if (!activeSession) return null;
 
@@ -512,43 +492,7 @@ export function PDVSaleScreen() {
         )}
       </div>
 
-      <Dialog open={!!pix} onOpenChange={(open) => { if (!open && !processing) setPix(null); }}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Pagamento com Pix</DialogTitle>
-            <DialogDescription>
-              O cliente aponta a câmera do celular para o QR Code e paga pelo InfinitePay. Esta tela fecha sozinha quando o pagamento for confirmado.
-            </DialogDescription>
-          </DialogHeader>
-          {pix && (
-            <div className="flex flex-col items-center gap-3">
-              <div className="rounded-xl bg-white p-3">
-                <QRCodeSVG value={pix.url} size={220} />
-              </div>
-              <p className="text-2xl font-bold text-foreground">R$ {cartTotal.toFixed(2)}</p>
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                {processing ? "Pix recebido, registrando a venda..." : "Aguardando o pagamento..."}
-              </p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                  await navigator.clipboard.writeText(pix.url);
-                  toast.success("Link do Pix copiado!");
-                }}
-              >
-                Copiar link do Pix
-              </Button>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPix(null)} disabled={processing}>
-              Cancelar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <MercadoPagoPixDialog charge={pix} check={checkPix} onPaid={pixPaid} onClose={() => setPix(null)} />
     </div>
   );
 }

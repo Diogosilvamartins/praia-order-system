@@ -29,3 +29,5 @@
 - [x] Mensalidade por estabelecimento, com 30 dias grátis para estabelecimento novo.
 - [x] Cardápio público por estabelecimento (`/menu/endereco`).
 - [ ] Cartão das vendas por estabelecimento: hoje todas caem na mesma conta Stripe (aguarda decisão do usuário sobre o Asaas).
+- [x] Mercado Pago como único meio de Pix e cartão (mensalidade, cliente, garçom e caixa); InfinitePay e Stripe escondidos.
+- [ ] Trocar a chave de teste do Mercado Pago pela de produção — aguarda o usuário reconectar a conta.
