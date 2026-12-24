@@ -344,6 +344,20 @@
       "when": 1798070876803,
       "tag": "0048_verify_cash_confirmation",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798071243437,
+      "tag": "0049_dispatch_waitlist_existing_free_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798071271561,
+      "tag": "0050_verify_existing_free_table_waitlist",
+      "breakpoints": true
     }
   ]
 }

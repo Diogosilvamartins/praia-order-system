@@ -1919,6 +1919,7 @@ export type Database = {
         Args: { _name: string; _service_fee_percent?: number; _slug: string }
         Returns: string
       }
+      dispatch_waitlist: { Args: { _tenant_id: string }; Returns: undefined }
       feature_tenant_ids: { Args: { _feature: string }; Returns: string[] }
       get_ai_usage: { Args: { _tenant_id: string }; Returns: Json }
       get_certificate_status: { Args: { _tenant_id: string }; Returns: Json }
