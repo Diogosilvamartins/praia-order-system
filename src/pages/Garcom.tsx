@@ -104,7 +104,7 @@ export default function Garcom() {
   }, []);
 
   // Waiter calls state
-  type WaiterCall = { id: string; table_name: string; guest_name: string; created_at: string; assigned_waiter_id: string | null };
+  type WaiterCall = { id: string; table_name: string; guest_name: string; created_at: string; assigned_waiter_id: string | null; reason: string };
   const [waiterCalls, setWaiterCalls] = useState<WaiterCall[]>([]);
   const waiterCallMode = getSetting("waiter_call_mode") || "broadcast";
 
@@ -112,7 +112,7 @@ export default function Garcom() {
     if (!user) return;
     let query = supabase
       .from("waiter_calls")
-      .select("id, table_name, guest_name, created_at, assigned_waiter_id")
+      .select("id, table_name, guest_name, created_at, assigned_waiter_id, reason")
       .eq("status", "pending")
       .order("created_at", { ascending: true });
     if (tenantId) query = query.eq("tenant_id", tenantId);
@@ -575,7 +575,7 @@ export default function Garcom() {
                     className="flex items-center justify-between bg-destructive/10 border border-destructive/30 rounded-xl px-4 py-3"
                   >
                     <div>
-                      <p className="text-sm font-bold text-foreground">{call.table_name}</p>
+                      <p className="text-sm font-bold text-foreground">{call.table_name}{call.reason === "bill" ? " — pediu a conta" : ""}</p>
                       <p className="text-xs text-muted-foreground">
                         {call.guest_name} • {new Date(call.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
                       </p>

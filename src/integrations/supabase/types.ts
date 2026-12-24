@@ -1772,6 +1772,7 @@ export type Database = {
           guest_id: string | null
           guest_name: string
           id: string
+          reason: string
           resolved_at: string | null
           status: string
           table_id: string
@@ -1785,6 +1786,7 @@ export type Database = {
           guest_id?: string | null
           guest_name?: string
           id?: string
+          reason?: string
           resolved_at?: string | null
           status?: string
           table_id: string
@@ -1797,6 +1799,7 @@ export type Database = {
           guest_id?: string | null
           guest_name?: string
           id?: string
+          reason?: string
           resolved_at?: string | null
           status?: string
           table_id?: string
