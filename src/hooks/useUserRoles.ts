@@ -5,7 +5,7 @@ import { useTenant } from "./useTenant";
 import { getEffectiveRoles } from "@/lib/access";
 
 // owner = desenvolvedor; admin = dono/gerente do estabelecimento
-export type AppRole = "owner" | "admin" | "caixa" | "garcom";
+export type AppRole = "owner" | "admin" | "caixa" | "garcom" | "cozinha" | "bar";
 
 export function useUserRoles() {
   const { user } = useAuth();

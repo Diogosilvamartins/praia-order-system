@@ -2,7 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { AppLayout } from "@/components/AppLayout";
 import { useMenuItems, DbMenuItem } from "@/hooks/use-menu-items";
-import { useCategories } from "@/hooks/use-categories";
+import { useCategories, type PreparationArea } from "@/hooks/use-categories";
 import { CategoryManager } from "@/components/CategoryManager";
 import { cn } from "@/lib/utils";
 import { Search, Plus, Pencil, Trash2, Check, Tags, Sparkles, Loader2, Calculator } from "lucide-react";
@@ -60,6 +60,7 @@ type FormData = {
   category_id: string;
   available: boolean;
   allows_meat_doneness: boolean;
+  preparation_area: PreparationArea;
   image: string | null;
 };
 
@@ -70,6 +71,7 @@ const emptyForm: FormData = {
   category_id: "",
   available: true,
   allows_meat_doneness: false,
+  preparation_area: "cozinha",
   image: null,
 };
 
@@ -109,7 +111,9 @@ export default function Cardapio() {
 
   const openCreate = () => {
     setEditingItem(null);
-    setForm({ ...emptyForm, category_id: activeCategory !== "todos" ? activeCategory : tenantCategories[0]?.id ?? "" });
+    const categoryId = activeCategory !== "todos" ? activeCategory : tenantCategories[0]?.id ?? "";
+    const category = tenantCategories.find((c) => c.id === categoryId);
+    setForm({ ...emptyForm, category_id: categoryId, preparation_area: category?.preparation_area ?? "cozinha" });
     setDialogOpen(true);
   };
 
@@ -122,6 +126,7 @@ export default function Cardapio() {
       category_id: mi.category_id ?? "",
       available: mi.available,
       allows_meat_doneness: mi.allows_meat_doneness,
+      preparation_area: mi.preparation_area,
       image: mi.image,
     });
     setDialogOpen(true);
@@ -164,6 +169,7 @@ export default function Cardapio() {
           category_id: form.category_id,
           available: form.available,
           allows_meat_doneness: form.allows_meat_doneness,
+          preparation_area: form.preparation_area,
           image: form.image,
         });
       } else {
@@ -174,6 +180,7 @@ export default function Cardapio() {
           category_id: form.category_id,
           available: form.available,
           allows_meat_doneness: form.allows_meat_doneness,
+          preparation_area: form.preparation_area,
           image: form.image,
         });
       }
@@ -448,7 +455,10 @@ export default function Cardapio() {
                 <label className="text-sm font-medium text-foreground">Categoria *</label>
                 <Select
                   value={form.category_id}
-                  onValueChange={(v) => setForm({ ...form, category_id: v })}
+                  onValueChange={(v) => {
+                    const category = tenantCategories.find((c) => c.id === v);
+                    setForm({ ...form, category_id: v, preparation_area: category?.preparation_area ?? form.preparation_area });
+                  }}
                 >
                   <SelectTrigger className="mt-1 rounded-xl">
                     <SelectValue placeholder="Escolha" />
@@ -462,6 +472,25 @@ export default function Cardapio() {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+            <div>
+              <label htmlFor="menu-item-preparation-area" className="text-sm font-medium text-foreground">Quem cuida deste produto? *</label>
+              <Select
+                value={form.preparation_area}
+                onValueChange={(v) => setForm({ ...form, preparation_area: v as PreparationArea })}
+              >
+                <SelectTrigger id="menu-item-preparation-area" className="mt-1 rounded-xl">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cozinha">Cozinha</SelectItem>
+                  <SelectItem value="bar">Bar</SelectItem>
+                  <SelectItem value="garcom">Retirada pelo garçom</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="mt-1.5 text-xs text-muted-foreground">
+                Em Retirada pelo garçom, o item aparece para o garçom e não entra nas filas da Cozinha ou do Bar.
+              </p>
             </div>
             <div className="flex items-center gap-3">
               <Switch

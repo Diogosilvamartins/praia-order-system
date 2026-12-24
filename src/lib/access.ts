@@ -4,6 +4,8 @@ export const roleRoutes: Record<string, string[]> = {
   admin: ["*"],
   caixa: ["/pdv"],
   garcom: ["/garcom", "/pedidos"],
+  cozinha: ["/cozinha"],
+  bar: ["/bar", "/balcao"],
 };
 
 /** Papéis do estabelecimento que abrem as telas administrativas. */
@@ -21,6 +23,8 @@ export function getEffectiveRoles(appRoles: string[], tenantRole: string | null)
 export function getDefaultRoute(roles: string[]): string {
   if (roles.includes("owner") || roles.includes("admin")) return "/";
   if (roles.includes("garcom")) return "/garcom";
+  if (roles.includes("cozinha")) return "/cozinha";
+  if (roles.includes("bar")) return "/bar";
   if (roles.includes("caixa")) return "/pdv";
   return "/";
 }

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 
-export type TenantRole = "owner" | "manager" | "waiter" | "kitchen" | "cashier";
+export type TenantRole = "owner" | "manager" | "waiter" | "kitchen" | "bar" | "cashier";
 
 export type Tenant = {
   id: string;

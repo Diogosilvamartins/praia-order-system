@@ -28,6 +28,8 @@ const roleLabels: Record<AppRole, string> = {
   admin: "👑 Administrador",
   caixa: "💰 Caixa",
   garcom: "🍽️ Garçom",
+  cozinha: "👨‍🍳 Cozinha",
+  bar: "🍹 Bar",
 };
 
 export function CreateUserDialog() {
@@ -122,7 +124,7 @@ export function CreateUserDialog() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(["admin", "caixa", "garcom"] as AppRole[]).map((r) => (
+                {(["admin", "caixa", "garcom", "cozinha", "bar"] as AppRole[]).map((r) => (
                   <SelectItem key={r} value={r}>
                     {roleLabels[r]}
                   </SelectItem>

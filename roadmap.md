@@ -1,4 +1,8 @@
 # Roadmap
+
+## Cozinha, bar e retirada pelo garçom
+- [x] Perfis Cozinha e Bar com acesso restrito à própria operação.
+- [x] Destino por produto: Cozinha, Bar ou Retirada pelo garçom, preservando a escolha individual ao editar a categoria.
 - [x] Baixa automática de estoque pela ficha técnica (com histórico e estorno no cancelamento), entrada de compra, alerta de estoque mínimo e relatório "Lucratividade e CMV".
 - [x] Ficha técnica e precificação (CMV, preço sugerido, lucro) no cadastro de produtos, com cadastro de insumos e custos.
 - [x] Aba "Instagram e Divulgação": eventos e promoções, link de dados para o Meta Muse e publicação direta no Instagram.

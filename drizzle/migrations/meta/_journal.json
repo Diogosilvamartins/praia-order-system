@@ -358,6 +358,20 @@
       "when": 1798071271561,
       "tag": "0050_verify_existing_free_table_waitlist",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798071870430,
+      "tag": "0051_kitchen_bar_profiles_and_product_routing",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1798071884892,
+      "tag": "0052_sync_kitchen_bar_roles",
+      "breakpoints": true
     }
   ]
 }

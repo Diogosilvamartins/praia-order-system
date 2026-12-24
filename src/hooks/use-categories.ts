@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 
-export type PreparationArea = "cozinha" | "balcao";
+export type PreparationArea = "cozinha" | "bar" | "garcom";
 
 export type Category = {
   id: string;
@@ -67,12 +67,7 @@ export function useCategories() {
     mutationFn: async ({ id, ...input }: CategoryInput & { id: string }) => {
       const { error } = await supabase.from("categories").update(input).eq("id", id);
       if (error) throw error;
-      // Os itens seguem a área de preparo da categoria (Cozinha ou Balcão).
-      const { error: itemsError } = await supabase
-        .from("menu_items")
-        .update({ preparation_area: input.preparation_area })
-        .eq("category_id", id);
-      if (itemsError) throw itemsError;
+      // A categoria sugere o destino de novos itens; a escolha individual dos produtos é preservada.
     },
     onSuccess: refresh,
   });

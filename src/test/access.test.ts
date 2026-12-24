@@ -15,6 +15,17 @@ describe("acesso por perfil", () => {
     expect(canAccessRoute(["garcom"], "/pedidos")).toBe(true);
     for (const p of ["/", "/pdv", "/cardapio", "/usuarios", "/configuracoes", "/assinatura"]) expect(canAccessRoute(["garcom"], p)).toBe(false);
   });
+  it("cozinha e bar abrem somente a própria operação", () => {
+    expect(canAccessRoute(["cozinha"], "/cozinha")).toBe(true);
+    expect(canAccessRoute(["bar"], "/bar")).toBe(true);
+    expect(canAccessRoute(["bar"], "/balcao")).toBe(true);
+    for (const p of ["/", "/pdv", "/cardapio", "/pedidos", "/garcom", "/usuarios", "/configuracoes"]) {
+      expect(canAccessRoute(["cozinha"], p)).toBe(false);
+      expect(canAccessRoute(["bar"], p)).toBe(false);
+    }
+    expect(canAccessRoute(["cozinha"], "/bar")).toBe(false);
+    expect(canAccessRoute(["bar"], "/cozinha")).toBe(false);
+  });
   it("caixa abre só o PDV", () => {
     expect(canAccessRoute(["caixa"], "/pdv")).toBe(true);
     for (const p of ["/", "/garcom", "/pedidos", "/usuarios", "/configuracoes"]) expect(canAccessRoute(["caixa"], p)).toBe(false);
@@ -25,6 +36,8 @@ describe("acesso por perfil", () => {
   it("cada perfil cai na própria tela inicial", () => {
     expect(getDefaultRoute(["admin"])).toBe("/");
     expect(getDefaultRoute(["garcom"])).toBe("/garcom");
+    expect(getDefaultRoute(["cozinha"])).toBe("/cozinha");
+    expect(getDefaultRoute(["bar"])).toBe("/bar");
     expect(getDefaultRoute(["caixa"])).toBe("/pdv");
   });
 });
@@ -33,7 +46,7 @@ describe("telas administrativas por estabelecimento", () => {
   it("só dono e gerente do estabelecimento mantêm o perfil de administrador", () => {
     expect(getEffectiveRoles(["admin"], "owner")).toEqual(["admin"]);
     expect(getEffectiveRoles(["admin"], "manager")).toEqual(["admin"]);
-    for (const role of ["waiter", "kitchen", "cashier", null]) expect(getEffectiveRoles(["admin"], role)).toEqual([]);
+    for (const role of ["waiter", "kitchen", "bar", "cashier", null]) expect(getEffectiveRoles(["admin"], role)).toEqual([]);
   });
   it("garçom e caixa não abrem configurações, usuários nem assinatura", () => {
     for (const p of ["/configuracoes", "/usuarios", "/assinatura"]) {

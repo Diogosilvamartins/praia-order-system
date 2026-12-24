@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
+import type { PreparationArea } from "@/hooks/use-categories";
 
 export type DbMenuItem = {
   id: string;
@@ -18,6 +19,7 @@ export type DbMenuItem = {
   image: string | null;
   available: boolean;
   allows_meat_doneness: boolean;
+  preparation_area: PreparationArea;
   created_at: string;
   updated_at: string;
 };
@@ -30,6 +32,7 @@ export type MenuItemInput = {
   image?: string | null;
   available?: boolean;
   allows_meat_doneness?: boolean;
+  preparation_area: PreparationArea;
 };
 
 async function getCategory(id: string) {
@@ -102,7 +105,7 @@ export function useMenuItems() {
           price: input.price,
           category_id: input.category_id,
           tenant_id: cat.tenant_id,
-          preparation_area: cat.preparation_area,
+          preparation_area: input.preparation_area,
           image: input.image ?? null,
           available: input.available ?? true,
           allows_meat_doneness: input.allows_meat_doneness ?? false,
@@ -125,7 +128,7 @@ export function useMenuItems() {
           description: input.description,
           price: input.price,
           category_id: input.category_id,
-          preparation_area: cat.preparation_area,
+          preparation_area: input.preparation_area,
           image: input.image ?? null,
           available: input.available,
           allows_meat_doneness: input.allows_meat_doneness,

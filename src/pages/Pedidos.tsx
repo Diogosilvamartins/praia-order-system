@@ -8,6 +8,7 @@ import { toast as sonnerToast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Clock, ChefHat, CheckCircle, Truck, XCircle, MapPin, Volume2, VolumeX, AlertTriangle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isItemForPreparationArea } from "@/lib/preparation";
 
 type StatusKey = "novo" | "preparando" | "pronto" | "entregue" | "cancelado";
 const statusFlow: StatusKey[] = ["novo", "preparando", "pronto", "entregue"];
@@ -275,6 +276,11 @@ export default function Pedidos() {
                       <div key={oi.id} className="flex justify-between text-sm">
                         <span className="text-foreground">
                           {oi.quantity}x {oi.menu_items?.name}
+                          {isItemForPreparationArea(oi.menu_items?.preparation_area, "garcom") && (
+                            <span className="ml-2 inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                              Garçom retira
+                            </span>
+                          )}
                         </span>
                         <span className="text-muted-foreground">
                           R$ {(Number(oi.unit_price) * oi.quantity).toFixed(2)}

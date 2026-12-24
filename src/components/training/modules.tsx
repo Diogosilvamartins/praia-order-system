@@ -341,7 +341,7 @@ export const TRAINING_MODULES: TrainingModule[] = [
       },
       {
         title: "Chega na cozinha na hora",
-        text: "O pedido aparece nas telas Cozinha e Balcão em poucos segundos. A equipe avança de Novo para Preparando e Pronto.",
+        text: "O pedido aparece nas telas Cozinha e Bar em poucos segundos, conforme o destino de cada produto. Itens de retirada aparecem identificados para o garçom.",
         visual: (
           <Screen title="Cozinha" icon={ChefHat}>
             <motion.div {...appear(0.3)} className="rounded-lg border border-accent bg-accent/10 p-2 text-xs">

@@ -5,6 +5,7 @@ import { useOrders } from "@/hooks/use-orders";
 import { cn } from "@/lib/utils";
 import { Clock, GlassWater, CheckCircle, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isItemForPreparationArea } from "@/lib/preparation";
 
 type StatusKey = "novo" | "preparando" | "pronto";
 
@@ -15,34 +16,28 @@ const statusConfig: Record<StatusKey, { label: string; color: string; icon: type
 };
 
 export default function Balcao() {
-  const [soundMuted, setSoundMuted] = useState(() => localStorage.getItem("balcao-muted") === "true");
+  const [soundMuted, setSoundMuted] = useState(() => localStorage.getItem("bar-muted") === "true");
   const { orders, updateOrderStatus, isLoading } = useOrders({ muted: soundMuted });
   const [filter, setFilter] = useState<StatusKey | "todos">("todos");
 
   const toggleMute = () => {
     setSoundMuted((prev) => {
       const next = !prev;
-      localStorage.setItem("balcao-muted", String(next));
+      localStorage.setItem("bar-muted", String(next));
       return next;
     });
   };
 
-  // Filter orders that have at least one "balcao" item and are active
-  const balcaoOrders = orders
+  // Somente itens preparados pelo bar; retirada pelo garçom não entra nesta fila.
+  const barOrders = orders
     .filter((o) => o.status !== "entregue" && o.status !== "cancelado")
-    .filter((o) =>
-      o.order_items?.some(
-        (oi) => (oi.menu_items as any)?.preparation_area === "balcao"
-      )
-    )
+    .filter((o) => o.order_items?.some((oi) => isItemForPreparationArea(oi.menu_items?.preparation_area, "bar")))
     .map((o) => ({
       ...o,
-      order_items: o.order_items?.filter(
-        (oi) => (oi.menu_items as any)?.preparation_area === "balcao"
-      ),
+      order_items: o.order_items?.filter((oi) => isItemForPreparationArea(oi.menu_items?.preparation_area, "bar")),
     }));
 
-  const filtered = filter === "todos" ? balcaoOrders : balcaoOrders.filter((o) => o.status === filter);
+  const filtered = filter === "todos" ? barOrders : barOrders.filter((o) => o.status === filter);
 
   const timeSince = (dateStr: string) => {
     const mins = Math.floor((Date.now() - new Date(dateStr).getTime()) / 60000);
@@ -56,8 +51,8 @@ export default function Balcao() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-display font-bold text-foreground">Balcão</h1>
-            <p className="text-muted-foreground mt-1">Bebidas e itens do balcão 🍹</p>
+            <h1 className="text-3xl font-display font-bold text-foreground">Bar</h1>
+            <p className="text-muted-foreground mt-1">Bebidas e itens preparados pelo bar 🍹</p>
           </div>
           <Button
             variant="outline"
@@ -98,7 +93,7 @@ export default function Balcao() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filtered.length === 0 && (
               <div className="col-span-full text-center py-12 text-muted-foreground">
-                Nenhum pedido de balcão no momento 🍹
+                Nenhum pedido para o bar no momento 🍹
               </div>
             )}
             {filtered.map((order) => {

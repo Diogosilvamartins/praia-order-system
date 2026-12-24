@@ -5,6 +5,7 @@ import { useOrders } from "@/hooks/use-orders";
 import { cn } from "@/lib/utils";
 import { Clock, ChefHat, CheckCircle, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { isItemForPreparationArea } from "@/lib/preparation";
 
 type StatusKey = "novo" | "preparando" | "pronto";
 
@@ -32,13 +33,13 @@ export default function Cozinha() {
     .filter((o) => o.status !== "entregue" && o.status !== "cancelado")
     .filter((o) =>
       o.order_items?.some(
-        (oi) => (oi.menu_items as any)?.preparation_area === "cozinha"
+        (oi) => isItemForPreparationArea(oi.menu_items?.preparation_area, "cozinha")
       )
     )
     .map((o) => ({
       ...o,
       order_items: o.order_items?.filter(
-        (oi) => (oi.menu_items as any)?.preparation_area === "cozinha"
+        (oi) => isItemForPreparationArea(oi.menu_items?.preparation_area, "cozinha")
       ),
     }));
 

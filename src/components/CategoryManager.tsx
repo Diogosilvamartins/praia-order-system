@@ -52,7 +52,7 @@ function CategoryFields({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="cozinha">Cozinha</SelectItem>
-          <SelectItem value="balcao">Balcão</SelectItem>
+          <SelectItem value="bar">Bar</SelectItem>
         </SelectContent>
       </Select>
     </>
@@ -192,7 +192,7 @@ export function CategoryManager({ open, onOpenChange }: { open: boolean; onOpenC
         <DialogHeader>
           <DialogTitle>Categorias do cardápio</DialogTitle>
           <DialogDescription>
-            Cada categoria vale só para este estabelecimento. Use as setas para mudar a ordem e a chave para ativar ou desativar: categoria desativada some do cardápio do cliente e da venda. O preparo define se os itens vão para a Cozinha ou para o Balcão.
+            Cada categoria vale só para este estabelecimento. Use as setas para mudar a ordem e a chave para ativar ou desativar: categoria desativada some do cardápio do cliente e da venda. O destino da categoria é usado como sugestão para novos produtos; você pode escolher Cozinha, Bar ou Retirada pelo garçom em cada produto.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">

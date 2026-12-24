@@ -35,7 +35,7 @@ export function ProtectedRoute({ children }: { children: React.ReactNode }) {
         <div className="max-w-sm text-center space-y-4">
           <h1 className="text-xl font-display font-bold text-foreground">Conta sem perfil</h1>
           <p className="text-sm text-muted-foreground">
-            Sua conta ainda não tem um perfil de acesso. Peça ao administrador para liberar seu perfil (administrador, garçom ou caixa).
+            Sua conta ainda não tem um perfil de acesso. Peça ao administrador para liberar seu perfil (administrador, garçom, caixa, cozinha ou bar).
           </p>
           <Button variant="outline" onClick={() => signOut()}>Sair</Button>
         </div>
