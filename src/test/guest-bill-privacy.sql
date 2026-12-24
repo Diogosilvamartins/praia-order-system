@@ -25,6 +25,13 @@ DO $$ DECLARE tid uuid; actor uuid; tab uuid:=gen_random_uuid(); qr uuid; ana uu
  IF (SELECT value->>'total_cents' FROM jsonb_array_elements(r->'guests') WHERE value->>'id'=ana::text)<>'1000' OR (SELECT value->>'total_cents' FROM jsonb_array_elements(r->'guests') WHERE value->>'id'=bia::text)<>'4000' OR jsonb_array_length(r->'items')<>2 THEN RAISE EXCEPTION 'Fixed amount split wrong: %',r; END IF;
  PERFORM public.staff_set_item_shares(tab,NULL,'[]'::jsonb,'own');
  IF (SELECT value->>'total_cents' FROM jsonb_array_elements(public.get_table_bill(tab,NULL)->'guests') WHERE value->>'id'=ana::text)<>'3000' THEN RAISE EXCEPTION 'Reset to own consumption failed'; END IF;
+ PERFORM public.staff_assign_entire_bill(tab,bia);
+ r:=public.get_table_bill(tab,tok_b);
+ IF r->>'total_cents'<>'5000' OR jsonb_array_length(r->'items')<>2 THEN RAISE EXCEPTION 'Single payer did not receive whole bill: %',r; END IF;
+ r:=public.get_table_bill(tab,tok_a);
+ IF r->>'total_cents'<>'0' OR jsonb_array_length(r->'items')<>0 THEN RAISE EXCEPTION 'Other guest still charged: %',r; END IF;
+ IF has_function_privilege('anon','public.staff_assign_entire_bill(uuid,uuid)','EXECUTE') THEN RAISE EXCEPTION 'Anonymous guest can assign entire bill'; END IF;
+ BEGIN PERFORM public.staff_assign_entire_bill(tab,gen_random_uuid()); RAISE EXCEPTION USING ERRCODE='ZX002',MESSAGE='Invalid payer accepted'; EXCEPTION WHEN SQLSTATE 'P0001' THEN IF SQLERRM<>'invalid_guest' THEN RAISE; END IF; END;
  RAISE EXCEPTION USING ERRCODE='ZX001', MESSAGE='Rollback fixtures';
  EXCEPTION WHEN SQLSTATE 'ZX001' THEN NULL; END;
  PERFORM set_config('request.jwt.claim.sub',coalesce(old_claim,''),true);

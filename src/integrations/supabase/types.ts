@@ -2109,6 +2109,10 @@ export type Database = {
         Returns: boolean
       }
       settle_guest_bill: { Args: { _charge_id: string }; Returns: undefined }
+      staff_assign_entire_bill: {
+        Args: { _guest_id: string; _table_id: string }
+        Returns: boolean
+      }
       staff_join_waitlist: {
         Args: {
           _name: string

@@ -62,3 +62,4 @@
 
 ## Conta por pessoa
 - [x] Cliente vê só o próprio consumo; rateio de produtos e valores somente pelo garçom; sem nomes repetidos na mesa.
+- [x] Garçom escolhe uma pessoa para pagar a conta inteira, com confirmação e proteção após iniciar pagamento.

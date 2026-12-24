@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useTableBill, type BillItem, type GuestBill } from "@/hooks/use-table-bill";
@@ -17,6 +18,16 @@ export default function BillShares({ tableId }: { tableId: string }) {
   const client = useQueryClient();
   const { data: bill, isError, refetch } = useTableBill(tableId);
   const [editing, setEditing] = useState<BillItem | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  const [payer, setPayer] = useState("");
+  const assign = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc("staff_assign_entire_bill", { _table_id: tableId, _guest_id: payer });
+      if (error) throw error;
+    },
+    onSuccess: () => { setAssigning(false); setPayer(""); void client.invalidateQueries({ queryKey: ["table-bill", tableId] }); toast.success("Conta inteira atribuída à pessoa escolhida."); },
+    onError: (error: Error) => toast.error(error.message.includes("bill_locked") ? "Há pagamento em andamento ou confirmado. A divisão não pode mais ser alterada." : "Não foi possível atribuir a conta. Atualize e tente novamente."),
+  });
   const save = useMutation({
     mutationFn: async ({ itemId, shares, mode }: Change) => {
       const { error } = await supabase.rpc("staff_set_item_shares", { _table_id: tableId, _item_id: itemId, _shares: shares, _mode: mode });
@@ -29,7 +40,7 @@ export default function BillShares({ tableId }: { tableId: string }) {
   if (isError) return <p role="alert">Não foi possível carregar a divisão da conta. <Button variant="link" onClick={() => refetch()}>Tentar novamente</Button></p>;
   if (!bill || bill.guests.length === 0) return null;
   const items = bill.items ?? [];
-  const locked = !!bill.locked || save.isPending;
+  const locked = !!bill.locked || save.isPending || assign.isPending;
   const unassigned = items.filter((item) => !item.shares?.length);
 
   return (
@@ -39,6 +50,7 @@ export default function BillShares({ tableId }: { tableId: string }) {
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={locked} onClick={() => save.mutate({ itemId: null, shares: [], mode: "own" })}>Cada um paga o que pediu</Button>
           <Button size="sm" variant="outline" disabled={locked || bill.guests.length < 2} onClick={() => save.mutate({ itemId: null, shares: [], mode: "equal" })}>Dividir tudo igualmente</Button>
+          <Button size="sm" variant="outline" disabled={locked || !items.length} onClick={() => { setPayer(""); setAssigning(true); }}>Uma pessoa paga tudo</Button>
         </div>
       </div>
       {bill.locked && <p className="text-sm text-muted-foreground">Há pagamento em andamento ou confirmado: a divisão não pode mais ser alterada.</p>}
@@ -64,6 +76,23 @@ export default function BillShares({ tableId }: { tableId: string }) {
         );
       })}
       {editing && <ShareDialog key={editing.id} item={editing} guests={bill.guests} busy={save.isPending} onClose={() => setEditing(null)} onSave={(shares) => save.mutate({ itemId: editing.id, shares, mode: "item" })} />}
+      <Dialog open={assigning} onOpenChange={(open) => { if (!assign.isPending) setAssigning(open); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Uma pessoa paga tudo</DialogTitle>
+            <DialogDescription>Todos os produtos e a taxa de serviço ficarão no nome da pessoa escolhida. Isso substitui o rateio atual, mas não confirma o pagamento.</DialogDescription>
+          </DialogHeader>
+          <p className="font-semibold">Total da conta: {money(bill.total_cents)}</p>
+          <Select value={payer} onValueChange={setPayer} disabled={assign.isPending}>
+            <SelectTrigger aria-label="Quem vai pagar a conta inteira?"><SelectValue placeholder="Escolha a pessoa" /></SelectTrigger>
+            <SelectContent>{bill.guests.map((guest) => <SelectItem key={guest.id} value={guest.id}>{guest.name}</SelectItem>)}</SelectContent>
+          </Select>
+          <DialogFooter>
+            <Button variant="outline" disabled={assign.isPending} onClick={() => setAssigning(false)}>Cancelar</Button>
+            <Button disabled={!payer || locked} onClick={() => assign.mutate()}>{assign.isPending ? "Salvando..." : "Atribuir conta inteira"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
