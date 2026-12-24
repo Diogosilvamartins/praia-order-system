@@ -8,7 +8,7 @@ DO $$ DECLARE tid uuid; actor uuid; tab uuid:=gen_random_uuid(); qr uuid; ana uu
  r:=public.guest_join(tab,'Bia','11900000002'); bia:=(r->>'id')::uuid; tok_b:=(r->>'session_token')::uuid;
  r:=public.guest_join(tab,' ana ','11900000001'); ana2:=(r->>'id')::uuid;
  IF ana2<>ana THEN RAISE EXCEPTION 'Same person joined twice was duplicated'; END IF;
- INSERT INTO public.orders(id,tenant_id,table_name,status,total,payment_method) VALUES(o,tid,'Teste rateio '||tab,'novo',50,NULL);
+ INSERT INTO public.orders(id,tenant_id,table_name,status,total,payment_method) VALUES(o,tid,'Teste rateio '||tab,'novo',50,NULL); -- NULL = ainda não pago
  INSERT INTO public.order_items(id,order_id,menu_item_id,quantity,unit_price,guest_id,tenant_id) VALUES(i_a,o,mi,1,30,ana,tid),(i_b,o,mi,1,20,bia,tid);
  r:=public.get_table_bill(tab,tok_a);
  IF jsonb_array_length(r->'guests')<>1 OR r->'guests'->0->>'id'<>ana::text OR jsonb_array_length(r->'items')<>1 OR r->'items'->0->>'id'<>i_a::text OR r->>'total_cents'<>'3000' THEN RAISE EXCEPTION 'Guest bill leaked or missed items: %',r; END IF;

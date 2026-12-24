@@ -1,3 +1,4 @@
+import { supabase } from "@/integrations/supabase/client";
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
 import { useTenant } from "@/hooks/useTenant";
 import { useState, useMemo, useRef, useCallback } from "react";
@@ -163,6 +164,9 @@ export function PDVSaleScreen() {
         })),
         order_type: "mesa",
       });
+      // A venda do caixa já está paga: grava o meio no pedido para ela não voltar como "a pagar" na conta da mesa
+      const { error: paidError } = await supabase.from("orders").update({ payment_method: paymentMethod }).eq("id", newOrder.id);
+      if (paidError) throw paidError;
 
       // Register sale in cash session
       if (activeSession) {
