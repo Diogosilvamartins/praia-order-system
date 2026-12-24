@@ -1907,6 +1907,10 @@ export type Database = {
         Args: { _fee: number; _weights: Json }
         Returns: Json
       }
+      confirm_guest_cash: {
+        Args: { _charge_id: string; _received_cents: number }
+        Returns: Json
+      }
       consume_ai_use: {
         Args: { _kind: string; _tenant_id: string; _user_id: string }
         Returns: Json
@@ -2029,6 +2033,7 @@ export type Database = {
         Returns: string
       }
       list_order_cancellations: { Args: { _tenant_id: string }; Returns: Json }
+      list_table_cash_requests: { Args: { _table_id: string }; Returns: Json }
       order_cancellation_allowed: {
         Args: { _order_id: string; _table_id: string }
         Returns: boolean
@@ -2062,6 +2067,10 @@ export type Database = {
           _unit_cost?: number
         }
         Returns: number
+      }
+      request_guest_cash: {
+        Args: { _table_id: string; _token: string }
+        Returns: string
       }
       reserve_guest_payment: {
         Args: { _method: string; _table_id: string; _token: string }

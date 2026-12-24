@@ -8,6 +8,7 @@ import { useTenant } from "@/hooks/useTenant";
 import { supabase } from "@/integrations/supabase/client";
 import CloseTableDialog from "@/components/garcom/CloseTableDialog";
 import BillReview from "@/components/garcom/BillReview";
+import CashRequests from "@/components/garcom/CashRequests";
 import OrderCancellationAlerts from "@/components/garcom/OrderCancellationAlerts";
 import { useTableBill } from "@/hooks/use-table-bill";
 import { Button } from "@/components/ui/button";
@@ -1087,6 +1088,7 @@ export default function Garcom() {
             </div>
           </div>
           <div className="flex-1 p-4 space-y-3">
+            <CashRequests tableId={selectedTable.id} />
             {selectedTable.status === "bill_requested" ? (
               <BillReview orders={tableOrders} feePercent={activeTenant?.service_fee_percent ?? 0} bill={guestBill} />
             ) : activeTableOrders.length > 0 ? (

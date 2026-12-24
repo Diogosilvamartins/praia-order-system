@@ -53,3 +53,4 @@
 
 - [x] Marcação de produtos pela equipe para exibir o ponto somente nos itens escolhidos.
 - [x] Aviso automático na página privada da espera ao liberar mesa com lugares suficientes, chamando o primeiro grupo compatível; testes de privacidade e capacidade.
+- [x] Dinheiro na conta do cliente: solicitação ao garçom, valor recebido, troco e confirmação segura por ocupante, com testes.

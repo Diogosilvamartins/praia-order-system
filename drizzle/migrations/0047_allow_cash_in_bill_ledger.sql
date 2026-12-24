@@ -1,0 +1,2 @@
+ALTER TABLE public.mercadopago_payments DROP CONSTRAINT mercadopago_payments_method_check;
+ALTER TABLE public.mercadopago_payments ADD CONSTRAINT mercadopago_payments_method_check CHECK(method IN ('pix','card','cash'));

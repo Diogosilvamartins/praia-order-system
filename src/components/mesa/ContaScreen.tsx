@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { useTableBill } from "@/hooks/use-table-bill";
 import { splitItemCents } from "@/lib/bill-split";
 import BillDivision from "@/components/mesa/BillDivision";
+import { usePaymentMethods } from "@/hooks/use-payment-methods";
 
 type OrderItemWithMenu = {
   id: string;
@@ -77,6 +78,18 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
   const [requestingBill, setRequestingBill] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const { cash } = usePaymentMethods();
+  const [requestingCash, setRequestingCash] = useState(false);
+  const requestCash = async () => {
+    setRequestingCash(true);
+    try {
+      const { error } = await supabase.rpc("request_guest_cash", { _table_id: tableId, _token: guest.session_token });
+      if (error) throw error;
+      toast.success("Pagamento em dinheiro solicitado. Aguarde o garçom conferir e confirmar o recebimento.");
+      onRefresh(); await refreshBill();
+    } catch { toast.error("Não foi possível solicitar dinheiro. Confira se já existe pagamento em andamento."); }
+    finally { setRequestingCash(false); }
+  };
 
   // Load guests for this table
   const loadGuests = useCallback(async () => {
@@ -276,9 +289,10 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
       <div className="bg-card rounded-2xl border border-border p-4 space-y-3">
         <h3 className="text-sm font-semibold text-foreground">Fechamento da conta</h3>
         <p className="text-xs text-muted-foreground">
-          Solicite a conta e pague online quando quiser.
+          Escolha como pagar sua parte. Em dinheiro, aguarde a confirmação do garçom.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {cash && <Button className="w-full" variant="outline" disabled={!canPayShare || !!myShare?.pending || requestingCash} onClick={requestCash}>{requestingCash ? "Solicitando dinheiro..." : "Pagar em dinheiro"}</Button>}
           <Button
             variant="outline"
             className="w-full gap-2"
