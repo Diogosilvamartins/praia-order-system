@@ -1,6 +1,24 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { z } from "npm:zod@3.23.8";
 import { adminTenants } from "../_shared/tenant.ts";
+
+const requestSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("create"),
+    email: z.string().email().max(100),
+    password: z.string().min(6).max(72),
+    full_name: z.string().trim().min(1).max(100),
+    role: z.enum(["admin", "caixa", "garcom", "cozinha", "bar"]).optional(),
+    tenant_id: z.string().uuid().optional(),
+  }),
+  z.object({
+    action: z.literal("update"),
+    user_id: z.string().uuid(),
+    full_name: z.string().trim().min(1).max(100).optional(),
+  }),
+  z.object({ action: z.literal("delete"), user_id: z.string().uuid() }),
+]);
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -53,12 +71,17 @@ serve(async (req) => {
       if (!data || data.length === 0) throw new Error("Este usuário não pertence ao seu estabelecimento");
     };
 
-    const { action, ...payload } = await req.json();
+    const parsed = requestSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return new Response(JSON.stringify({ error: "Dados inválidos", fields: parsed.error.flatten().fieldErrors }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const { action, ...payload } = parsed.data;
 
     if (action === "create") {
       const { email, password, full_name, role } = payload;
-      if (!email || !password || !full_name) throw new Error("Campos obrigatórios faltando");
-      if (role && !["admin", "caixa", "garcom"].includes(role)) throw new Error("Perfil inválido");
       const tenantId: string | undefined = payload.tenant_id ?? callerTenants[0];
       if (!tenantId || typeof tenantId !== "string") throw new Error("Estabelecimento não informado");
       if (!callerIsOwner && !callerTenants.includes(tenantId)) throw new Error("Você não administra este estabelecimento");
@@ -72,7 +95,11 @@ serve(async (req) => {
       if (createErr) throw createErr;
 
       // O vínculo com o estabelecimento vem antes do perfil
-      const tenantRole = role === "admin" ? "manager" : role === "caixa" ? "cashier" : "waiter";
+      const tenantRole = role === "admin" ? "manager"
+        : role === "caixa" ? "cashier"
+        : role === "cozinha" ? "kitchen"
+        : role === "bar" ? "bar"
+        : "waiter";
       const { error: memberErr } = await supabaseAdmin.from("tenant_members")
         .insert({ tenant_id: tenantId, user_id: newUser.user.id, role: tenantRole });
       if (memberErr) {
