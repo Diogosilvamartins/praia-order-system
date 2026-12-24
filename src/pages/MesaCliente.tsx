@@ -125,33 +125,11 @@ export default function MesaCliente() {
   const [tableOrders, setTableOrders] = useState<OrderWithItems[]>([]);
   const [callingWaiter, setCallingWaiter] = useState(false);
   const [activeCall, setActiveCall] = useState<string | null>(null);
-  const [tableStatus, setTableStatus] = useState<string>("");
 
   // Ready order notification state
   const knownReadyOrderIds = useRef<Set<string>>(new Set());
   const isInitialOrderLoad = useRef(true);
   const [readyAlert, setReadyAlert] = useState<{ orderNumber: number; orderId: string } | null>(null);
-
-  // Encerra a sessão após a mesa ser liberada, nunca enquanto a conta está em pagamento.
-  useEffect(() => {
-    if (tableStatus !== "free") return;
-    if (!guest) return;
-
-    const timer = setTimeout(() => {
-      localStorage.removeItem(SESSION_KEY);
-      setGuest(null);
-      setCart([]);
-      setCartOpen(false);
-      setTableOrders([]);
-      setScreen("identify");
-      setGuestName("");
-      setGuestPhone("");
-      toast.info("Sessão encerrada automaticamente. Obrigado pela visita! 🏖️");
-    }, 10 * 60 * 1000); // 10 minutes
-
-    return () => clearTimeout(timer);
-  }, [tableStatus, guest]);
-
 
   // ─── READY ORDER NOTIFICATION ───
   const playReadyBeep = useCallback(() => {
@@ -219,7 +197,6 @@ export default function MesaCliente() {
           setQrToken(data.qr_token);
           setTableTenantId(data.tenant_id ?? null);
           setTableName(data.name);
-          setTableStatus(data.status);
         }
       });
     loadTable();
