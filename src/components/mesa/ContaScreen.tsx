@@ -1,85 +1,36 @@
-import { serviceFee } from "@/lib/order-rules";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useCallback, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import {
-  User,
-  Users,
-  Split,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  CreditCard,
-  Receipt,
-  Loader2,
-  QrCode,
-} from "lucide-react";
+import { User, Users, Receipt, Loader2 } from "lucide-react";
 import { useMercadoPagoOnline } from "@/hooks/use-mercadopago";
 import { MercadoPagoOrderPay } from "@/components/MercadoPagoOrderPay";
-import { cn } from "@/lib/utils";
 import { useTableBill } from "@/hooks/use-table-bill";
-import { splitItemCents } from "@/lib/bill-split";
-import BillDivision from "@/components/mesa/BillDivision";
 import { usePaymentMethods } from "@/hooks/use-payment-methods";
-
-type OrderItemWithMenu = {
-  id: string;
-  order_id: string;
-  menu_item_id: string;
-  quantity: number;
-  unit_price: number;
-  notes: string | null;
-  guest_id: string | null;
-  menu_items: { name: string };
-};
-
-type OrderWithItems = {
-  id: string;
-  order_number: number;
-  status: string;
-  total: number;
-  created_at: string;
-  order_items: OrderItemWithMenu[];
-};
-
-type Guest = {
-  id: string;
-  name: string;
-  phone: string;
-};
-
-type ItemSplit = {
-  order_item_id: string;
-  guest_id: string;
-};
 
 type Props = {
   tableId: string;
-  qrToken: string | null;
-  tableName: string;
   guest: { id: string; name: string; phone: string; session_token: string };
-  tableOrders: OrderWithItems[];
   /** Taxa de serviço do estabelecimento, em %, somada ao consumo. */
   serviceFeePercent?: number;
   onRefresh: () => void;
 };
 
-export default function ContaScreen({ tableId, qrToken, tableName, guest, tableOrders, serviceFeePercent = 0, onRefresh }: Props) {
-  const { data: bill, refetch: refreshBill } = useTableBill(tableId, guest.session_token);
-  const myShare = bill?.guests.find((g) => g.id === guest.id);
+const money = (cents: number) => (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Conta do cliente: só o que ele pediu e a parte dele. O rateio é feito pelo garçom. */
+export default function ContaScreen({ tableId, guest, serviceFeePercent = 0, onRefresh }: Props) {
+  const { data: bill, isLoading, isError, refetch: refreshBill } = useTableBill(tableId, guest.session_token);
+  const myShare = bill?.guests[0];
+  const items = bill?.items ?? [];
+  const paid = !!myShare && myShare.total_cents > 0 && myShare.paid_cents >= myShare.total_cents;
   const canPayShare = !!myShare && myShare.total_cents > myShare.paid_cents;
-  const [tableGuests, setTableGuests] = useState<Guest[]>([]);
-  const [splits, setSplits] = useState<ItemSplit[]>([]);
-  const [splitItemId, setSplitItemId] = useState<string | null>(null);
-  const [savingSplit, setSavingSplit] = useState(false);
-  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
-  const [requestingBill, setRequestingBill] = useState(false);
-  const [checkoutLoading, setCheckoutLoading] = useState(false);
   const { cash } = usePaymentMethods();
+  const mercadoPagoOnline = useMercadoPagoOnline();
   const [requestingCash, setRequestingCash] = useState(false);
+  const [requestingBill, setRequestingBill] = useState(false);
+
   const requestCash = async () => {
     setRequestingCash(true);
     try {
@@ -91,402 +42,80 @@ export default function ContaScreen({ tableId, qrToken, tableName, guest, tableO
     finally { setRequestingCash(false); }
   };
 
-  // Load guests for this table
-  const loadGuests = useCallback(async () => {
-    if (!qrToken) return;
-    // Só os nomes de quem está nesta mesa, pela consulta controlada do QR Code
-    const { data } = await supabase.rpc("get_qr_guests", { _qr_token: qrToken });
-    if (data) setTableGuests((data as { id: string; name: string }[]).map((g) => ({ ...g, phone: "" })));
-  }, [qrToken]);
-
-  // Load all splits
-  const loadSplits = useCallback(async () => {
-    if (!qrToken) return;
-    const { data } = await supabase.rpc("get_qr_splits", { _qr_token: qrToken });
-    if (data) setSplits(data as unknown as ItemSplit[]);
-  }, [qrToken, tableOrders]);
-
-  useEffect(() => { loadGuests(); }, [loadGuests]);
-  useEffect(() => { loadSplits(); }, [loadSplits]);
-
-  // Atualiza a divisão feita pelos outros clientes da mesa
-  useEffect(() => {
-    const interval = setInterval(loadSplits, 10000);
-    return () => clearInterval(interval);
-  }, [loadSplits]);
-
-  // All items from all orders (non-cancelled)
-  const allItems = useMemo(
-    () => tableOrders.filter((o) => o.status !== "cancelado").flatMap((o) => o.order_items),
-    [tableOrders]
-  );
-
-  // Get splits for an item
-  const getSplitsForItem = useCallback(
-    (itemId: string) => splits.filter((s) => s.order_item_id === itemId),
-    [splits]
-  );
-
-  // Calculate the cost a specific guest owes for an item
-  const getItemCostForGuest = useCallback(
-    (item: OrderItemWithMenu, guestId: string) => {
-      const itemSplits = getSplitsForItem(item.id);
-      const ids = itemSplits.length ? itemSplits.map((s) => s.guest_id) : item.guest_id ? [item.guest_id] : tableGuests.map((g) => g.id);
-      return (splitItemCents(Math.round(item.unit_price * item.quantity * 100), ids)[guestId] ?? 0) / 100;
-    },
-    [getSplitsForItem, tableGuests]
-  );
-
-  // My total (considering splits)
-  const myTotal = useMemo(
-    () => allItems.reduce((sum, item) => sum + getItemCostForGuest(item, guest.id), 0),
-    [allItems, getItemCostForGuest, guest.id]
-  );
-
-  // My items (items I own or share)
-  const myItemsWithCost = useMemo(() => {
-    return allItems
-      .map((item) => {
-        const cost = getItemCostForGuest(item, guest.id);
-        const itemSplits = getSplitsForItem(item.id);
-        return { ...item, myCost: cost, splitCount: itemSplits.length };
-      })
-      .filter((item) => item.myCost > 0);
-  }, [allItems, getItemCostForGuest, getSplitsForItem]);
-
-  const tableTotal = tableOrders
-    .filter((o) => o.status !== "cancelado")
-    .reduce((s, o) => s + Number(o.total), 0);
-
-  const myFee = serviceFee(myTotal, serviceFeePercent);
-  const tableFee = serviceFee(tableTotal, serviceFeePercent);
-
-  const hasItemsToCharge = allItems.length > 0;
-
   const handleRequestBill = async () => {
-    if (!hasItemsToCharge) {
-      toast.error("Ainda não há itens para fechar a conta");
-      return;
-    }
-
     setRequestingBill(true);
     try {
-      const { data: ok, error } = await supabase.rpc("guest_update_table", {
-        _token: guest.session_token,
-        _table_id: tableId,
-        _status: "bill_requested",
-      });
-
+      const { data: ok, error } = await supabase.rpc("guest_update_table", { _token: guest.session_token, _table_id: tableId, _status: "bill_requested" });
       if (error || !ok) throw error ?? new Error("guest_update_table failed");
-
-      toast.success("Conta solicitada! Você já pode pagar online.");
+      toast.success("Conta solicitada! O garçom já foi avisado.");
       onRefresh();
-    } catch {
-      toast.error("Erro ao solicitar conta");
-    } finally {
-      setRequestingBill(false);
-    }
+    } catch { toast.error("Erro ao solicitar conta"); }
+    finally { setRequestingBill(false); }
   };
 
-  const mercadoPagoOnline = useMercadoPagoOnline();
-  // Conta da mesa pelo Mercado Pago: o valor é calculado no servidor a partir dos pedidos
+  // O valor é calculado no servidor a partir da parte deste cliente
   const mercadoPagoBody = useCallback(() => canPayShare ? { kind: "guest_share", tableId, guestToken: guest.session_token } : null, [canPayShare, tableId, guest.session_token]);
-  const assignShares = async (itemId: string | null, guestIds: string[], mode: "item" | "equal" | "own" = "item") => {
-    setSavingSplit(true);
-    try {
-      const { error } = await supabase.rpc("guest_set_item_shares", { _token: guest.session_token, _table_id: tableId, _item_id: itemId, _guests: guestIds, _mode: mode });
-      if (error) throw error;
-      await Promise.all([loadSplits(), refreshBill()]);
-      onRefresh();
-      toast.success("Divisão atualizada para todos da mesa.");
-    } catch (error) {
-      toast.error((error as Error).message.includes("bill_locked") ? "Há pagamento em andamento ou confirmado. A divisão não pode mais ser alterada." : "Não foi possível atualizar a divisão.");
-    } finally { setSavingSplit(false); }
-  };
-  // Handle split toggle
-  const handleToggleSplit = async (itemId: string, targetGuestId: string) => {
-    setSavingSplit(true);
-
-    try {
-      const { data: ok, error } = await supabase.rpc("guest_toggle_split", {
-        _token: guest.session_token,
-        _table_id: tableId,
-        _order_item_id: itemId,
-        _guest_id: targetGuestId,
-      });
-      if (error || !ok) throw error ?? new Error("guest_toggle_split failed");
-      await Promise.all([loadSplits(), refreshBill()]);
-    } catch {
-      toast.error("Erro ao dividir item");
-    } finally {
-      setSavingSplit(false);
-    }
-  };
 
   return (
     <div className="flex-1 overflow-y-auto p-4 pb-28 space-y-4">
-      <BillDivision bill={bill} items={allItems} guests={tableGuests} busy={savingSplit} onAssign={(id, ids) => { void assignShares(id, ids); }} onMode={(mode) => { void assignShares(null, [], mode); }} />
-      {myShare && <p className="text-sm font-semibold text-primary">Sua parte: R$ {(myShare.total_cents / 100).toFixed(2)} · {myShare.paid_cents >= myShare.total_cents && myShare.total_cents > 0 ? "Pago" : myShare.pending ? "Pagamento em andamento" : "A pagar"}</p>}
-      {/* My bill */}
-      <div className="bg-primary/10 rounded-2xl p-4 space-y-3">
-        <div className="flex items-center gap-2">
-          <User className="h-4 w-4 text-primary" />
-          <span className="text-sm font-semibold text-foreground">Minha conta ({guest.name})</span>
+      <section aria-label="Minha conta" className="bg-primary/10 rounded-2xl p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <User className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-semibold text-foreground">Minha conta ({guest.name})</h2>
+          </div>
+          {myShare && myShare.total_cents > 0 && <Badge variant="secondary">{paid ? "Pago" : myShare.pending ? "Pagamento em andamento" : "A pagar"}</Badge>}
         </div>
-        {myItemsWithCost.length > 0 ? (
+        {isLoading ? (
+          <p className="text-sm text-muted-foreground">Carregando sua conta...</p>
+        ) : isError ? (
+          <p role="alert" className="text-sm text-destructive">Não foi possível carregar sua conta. <Button variant="link" className="h-auto p-0" onClick={() => refreshBill()}>Tentar novamente</Button></p>
+        ) : items.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Você ainda não tem itens na conta</p>
+        ) : (
           <>
-            <div className="space-y-2">
-              {myItemsWithCost.map((item) => (
-                <div key={item.id} className="space-y-1">
-                  <div className="flex justify-between items-start text-sm">
-                    <div className="flex-1 min-w-0">
-                      <span className="text-foreground">{item.quantity}x {item.menu_items.name}</span>
-                      {item.splitCount > 0 && (
-                        <Badge variant="secondary" className="ml-2 text-[10px]">
-                          <Users className="h-2.5 w-2.5 mr-0.5" />
-                          ÷{item.splitCount}
-                        </Badge>
-                      )}
-                    </div>
-                    <span className="text-foreground font-medium shrink-0">
-                      R$ {item.myCost.toFixed(2)}
-                    </span>
+            <ul className="space-y-2">
+              {items.map((item) => (
+                <li key={item.id} className="flex justify-between items-start gap-3 text-sm">
+                  <div className="min-w-0">
+                    <span className="text-foreground">{item.quantity}x {item.name}</span>
+                    {item.my_cents !== item.total_cents && (
+                      <p className="flex items-center gap-1 text-xs text-muted-foreground"><Users className="h-3 w-3" />Dividido · sua parte de {money(item.total_cents)}</p>
+                    )}
                   </div>
-                </div>
+                  <span className="text-foreground font-medium shrink-0">{money(item.my_cents ?? 0)}</span>
+                </li>
               ))}
-            </div>
-            {myFee > 0 && (
+            </ul>
+            {myShare && myShare.fee_cents > 0 && (
               <div className="pt-2 border-t border-primary/20 space-y-1 text-sm text-muted-foreground">
-                <div className="flex justify-between"><span>Consumo</span><span>R$ {myTotal.toFixed(2)}</span></div>
-                <div className="flex justify-between"><span>Taxa de serviço ({serviceFeePercent}%)</span><span>R$ {myFee.toFixed(2)}</span></div>
+                <div className="flex justify-between"><span>Consumo</span><span>{money(myShare.subtotal_cents)}</span></div>
+                <div className="flex justify-between"><span>Taxa de serviço ({serviceFeePercent}%)</span><span>{money(myShare.fee_cents)}</span></div>
               </div>
             )}
             <div className="flex justify-between pt-2 border-t border-primary/20">
               <span className="font-bold text-foreground">Meu total</span>
-              <span className="font-bold text-primary text-xl">R$ {((myShare?.total_cents ?? Math.round((myTotal + myFee) * 100)) / 100).toFixed(2)}</span>
+              <span className="font-bold text-primary text-xl">{money(myShare?.total_cents ?? 0)}</span>
             </div>
           </>
-        ) : (
-          <p className="text-sm text-muted-foreground">Você ainda não tem itens na conta</p>
         )}
-      </div>
+        <p className="text-xs text-muted-foreground">Aqui aparece somente o que está no seu nome. Para dividir um produto com alguém da mesa, peça ao garçom.</p>
+      </section>
 
-      {/* Table total */}
-      <div className="bg-card rounded-2xl border border-border p-4">
-        {tableFee > 0 && (
-          <div className="mb-2 space-y-1 text-sm text-muted-foreground">
-            <div className="flex justify-between"><span>Consumo</span><span>R$ {tableTotal.toFixed(2)}</span></div>
-            <div className="flex justify-between"><span>Taxa de serviço ({serviceFeePercent}%)</span><span>R$ {tableFee.toFixed(2)}</span></div>
-          </div>
-        )}
-        <div className="flex justify-between items-center">
-          <span className="text-sm font-semibold text-foreground">Total da Mesa</span>
-          <span className="font-bold text-xl text-foreground">R$ {(tableTotal + tableFee).toFixed(2)}</span>
-        </div>
-      </div>
-
-      {/* Bill actions */}
-      <div className="bg-card rounded-2xl border border-border p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-foreground">Fechamento da conta</h3>
-        <p className="text-xs text-muted-foreground">
-          Escolha como pagar sua parte. Em dinheiro, aguarde a confirmação do garçom.
-        </p>
+      <section aria-label="Pagamento" className="bg-card rounded-2xl border border-border p-4 space-y-3">
+        <h3 className="text-sm font-semibold text-foreground">Pagamento</h3>
+        <p className="text-xs text-muted-foreground">Escolha como pagar a sua parte. Em dinheiro, aguarde a confirmação do garçom.</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {cash && <Button className="w-full" variant="outline" disabled={!canPayShare || !!myShare?.pending || requestingCash} onClick={requestCash}>{requestingCash ? "Solicitando dinheiro..." : "Pagar em dinheiro"}</Button>}
-          <Button
-            variant="outline"
-            className="w-full gap-2"
-            onClick={handleRequestBill}
-            disabled={requestingBill || checkoutLoading || !hasItemsToCharge}
-          >
-            {requestingBill ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
-            {requestingBill ? "Solicitando..." : "Pedir conta"}
-          </Button>
           {mercadoPagoOnline && (
             <MercadoPagoOrderPay payer={guest} buildBody={mercadoPagoBody} disabled={!canPayShare} buttonClassName="w-full" onPaid={() => { onRefresh(); void refreshBill(); }} />
           )}
+          {cash && <Button className="w-full" variant="outline" disabled={!canPayShare || !!myShare?.pending || requestingCash} onClick={requestCash}>{requestingCash ? "Solicitando dinheiro..." : "Pagar em dinheiro"}</Button>}
+          <Button variant="outline" className="w-full gap-2" onClick={handleRequestBill} disabled={requestingBill || items.length === 0}>
+            {requestingBill ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
+            {requestingBill ? "Solicitando..." : "Chamar o garçom para fechar"}
+          </Button>
         </div>
-        {!hasItemsToCharge && (
-          <p className="text-xs text-muted-foreground">
-            Ainda não existem itens para cobrar nesta mesa.
-          </p>
-        )}
-      </div>
-
-      {/* All table guests summary */}
-      {tableGuests.length > 1 && (
-        <div className="bg-card rounded-2xl border border-border p-4 space-y-2">
-          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-            <Users className="h-4 w-4 text-muted-foreground" />
-            Consumo por pessoa
-          </h3>
-          <div className="space-y-1.5">
-            {tableGuests.map((g) => {
-              const gConsumed = allItems.reduce((sum, item) => sum + getItemCostForGuest(item, g.id), 0);
-              const gTotal = (bill?.guests.find((p) => p.id === g.id)?.total_cents ?? Math.round((gConsumed + serviceFee(gConsumed, serviceFeePercent)) * 100)) / 100;
-              return (
-                <div key={g.id} className="flex justify-between text-sm">
-                  <span className={cn("text-foreground", g.id === guest.id && "font-bold")}>
-                    {g.name} {g.id === guest.id && "(você)"}
-                  </span>
-                  <span className={cn("text-muted-foreground", g.id === guest.id && "font-bold text-primary")}>
-                    R$ {gTotal.toFixed(2)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Orders list with split actions */}
-      <h3 className="text-sm font-semibold text-muted-foreground">Pedidos da Mesa</h3>
-      {tableOrders.length === 0 ? (
-        <p className="text-center text-muted-foreground py-8">Nenhum pedido ainda</p>
-      ) : (
-        tableOrders
-          .filter((o) => o.status !== "cancelado")
-          .map((order) => (
-            <div key={order.id} className="bg-card rounded-xl border border-border overflow-hidden">
-              <button
-                onClick={() => setExpandedOrder(expandedOrder === order.id ? null : order.id)}
-                className="w-full flex items-center justify-between p-3 text-left"
-              >
-                <div>
-                  <span className="text-sm font-bold text-foreground">Pedido #{order.order_number}</span>
-                  <div className="flex items-center gap-2 mt-0.5">
-                    <Badge
-                      variant="secondary"
-                      className={cn("text-[10px]", {
-                        "bg-blue-100 text-blue-800": order.status === "novo",
-                        "bg-amber-100 text-amber-800": order.status === "preparando",
-                        "bg-emerald-100 text-emerald-800": order.status === "pronto",
-                        "bg-muted text-muted-foreground": order.status === "entregue",
-                      })}
-                    >
-                      {order.status === "novo" && "Novo"}
-                      {order.status === "preparando" && "Preparando"}
-                      {order.status === "pronto" && "Pronto!"}
-                      {order.status === "entregue" && "Entregue"}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">
-                      R$ {Number(order.total).toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-                {expandedOrder === order.id ? (
-                  <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                )}
-              </button>
-              {expandedOrder === order.id && (
-                <div className="px-3 pb-3 space-y-2 border-t border-border pt-2">
-                  {order.order_items.map((item) => {
-                    const itemSplits = getSplitsForItem(item.id);
-                    const isSplitting = splitItemId === item.id;
-
-                    return (
-                      <div key={item.id} className="space-y-1">
-                        <div className="flex justify-between items-center text-sm">
-                          <div className="flex items-center gap-1 flex-1 min-w-0">
-                            <span className="text-foreground truncate">
-                              {item.quantity}x {item.menu_items.name}
-                            </span>
-                            {itemSplits.length > 0 && (
-                              <Badge variant="outline" className="text-[9px] shrink-0">
-                                ÷{itemSplits.length}
-                              </Badge>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-muted-foreground text-xs">
-                              R$ {(item.unit_price * item.quantity).toFixed(2)}
-                            </span>
-                            {tableGuests.length > 1 && (
-                              <button
-                                onClick={() => setSplitItemId(isSplitting ? null : item.id)}
-                                className={cn(
-                                  "p-1 rounded-md transition-colors",
-                                  isSplitting
-                                    ? "bg-primary text-primary-foreground"
-                                    : "bg-secondary text-foreground hover:bg-muted"
-                                )}
-                                title="Dividir este item"
-                              >
-                                <Split className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Split guest selector */}
-                        {isSplitting && (
-                          <div className="ml-4 p-2 rounded-lg bg-muted/50 border border-border space-y-1.5">
-                            <p className="text-xs font-medium text-muted-foreground">Dividir com:</p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {tableGuests.map((g) => {
-                                const isInSplit = itemSplits.some((s) => s.guest_id === g.id);
-                                const isOwner = item.guest_id === g.id && itemSplits.length === 0;
-
-                                return (
-                                  <button
-                                    key={g.id}
-                                    onClick={() => handleToggleSplit(item.id, g.id)}
-                                    disabled={savingSplit || !!bill?.guests.some((g) => g.pending || g.paid_cents > 0)}
-                                    className={cn(
-                                      "flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all border",
-                                      isInSplit || isOwner
-                                        ? "bg-primary text-primary-foreground border-primary"
-                                        : "bg-background text-foreground border-border hover:border-primary/50"
-                                    )}
-                                  >
-                                    {(isInSplit || isOwner) && <Check className="h-3 w-3" />}
-                                    {g.name}
-                                    {g.id === guest.id && " (eu)"}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            {itemSplits.length > 1 && (
-                              <p className="text-xs text-primary font-medium">
-                                R$ {(item.unit_price * item.quantity / itemSplits.length).toFixed(2)} por pessoa
-                              </p>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          ))
-      )}
-
-      <div className="sticky bottom-0 z-20 -mx-4 px-4 pb-4 pt-3 bg-gradient-to-t from-background via-background to-background/80">
-        <div className="rounded-2xl border border-border bg-card p-2 shadow-lg">
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="outline"
-              className="h-12 gap-2"
-              onClick={handleRequestBill}
-              disabled={requestingBill || checkoutLoading || !hasItemsToCharge}
-            >
-              {requestingBill ? <Loader2 className="h-4 w-4 animate-spin" /> : <Receipt className="h-4 w-4" />}
-              <span className="truncate">{requestingBill ? "Solicitando..." : "Pedir conta"}</span>
-            </Button>
-            {mercadoPagoOnline && (
-              <MercadoPagoOrderPay payer={guest} buildBody={mercadoPagoBody} disabled={!canPayShare} buttonClassName="h-12" onPaid={() => { onRefresh(); void refreshBill(); }} />
-            )}
-          </div>
-          {!hasItemsToCharge && (
-            <p className="px-2 pt-2 text-center text-xs text-muted-foreground">
-              Nenhum item disponível para cobrança nesta mesa.
-            </p>
-          )}
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

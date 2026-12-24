@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasGuestBalance, splitItemCents } from "@/lib/bill-split";
+import { hasGuestBalance, parseShareAmount, shareParts, splitItemCents } from "@/lib/bill-split";
 import { settleOrderCharge, undoOrderCharge } from "../../supabase/functions/_shared/mercadopago-orders";
 describe("divisão por pessoa", () => {
   it("só permite fechar depois que os dois pagaram suas partes", () => {
@@ -19,5 +19,20 @@ describe("divisão por pessoa", () => {
     const admin = { from: () => { throw new Error("Não deve alterar pedidos"); }, rpc: async (name: string) => { expect(name).toBe("settle_guest_bill"); return { error: null }; } };
     expect(await settleOrderCharge(admin, { payload: { guestId: "ana", orderIds: ["pedido"] } })).toBeNull();
     await undoOrderCharge(admin, { payload: { guestId: "ana", orderIds: ["pedido"] } });
+  });
+  it("garçom define um valor para uma pessoa e o restante fica com as outras", () => {
+    expect(shareParts(3000, [{ guestId: "ana", amountCents: 1000 }, { guestId: "bruno" }])).toEqual({ ana: 1000, bruno: 2000 });
+    expect(shareParts(3001, [{ guestId: "ana", amountCents: 1000 }, { guestId: "bruno" }, { guestId: "caio" }])).toEqual({ ana: 1000, bruno: 1001, caio: 1000 });
+  });
+  it("recusa rateio que não fecha o valor do produto", () => {
+    expect(shareParts(3000, [])).toBeNull();
+    expect(shareParts(3000, [{ guestId: "ana", amountCents: 3100 }, { guestId: "bruno" }])).toBeNull();
+    expect(shareParts(3000, [{ guestId: "ana", amountCents: 1000 }, { guestId: "bruno", amountCents: 1500 }])).toBeNull();
+    expect(shareParts(3000, [{ guestId: "ana", amountCents: 1000 }, { guestId: "bruno", amountCents: 2000 }])).toEqual({ ana: 1000, bruno: 2000 });
+  });
+  it("lê o valor digitado pelo garçom", () => {
+    expect(parseShareAmount("12,50")).toBe(1250);
+    expect(parseShareAmount(" ")).toBeNull();
+    expect(parseShareAmount("abc")).toBeUndefined();
   });
 });

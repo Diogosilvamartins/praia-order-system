@@ -767,6 +767,7 @@ export type Database = {
       }
       order_item_splits: {
         Row: {
+          amount_cents: number | null
           created_at: string
           guest_id: string
           id: string
@@ -775,6 +776,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          amount_cents?: number | null
           created_at?: string
           guest_id: string
           id?: string
@@ -782,6 +784,7 @@ export type Database = {
           tenant_id?: string
         }
         Update: {
+          amount_cents?: number | null
           created_at?: string
           guest_id?: string
           id?: string
@@ -1936,7 +1939,10 @@ export type Database = {
       get_public_events: { Args: { _tenant_id: string }; Returns: Json }
       get_public_settings: { Args: { _tenant_id: string }; Returns: Json }
       get_qr_guests: { Args: { _qr_token: string }; Returns: Json }
-      get_qr_orders: { Args: { _qr_token: string }; Returns: Json }
+      get_qr_orders: {
+        Args: { _guest_token?: string; _qr_token: string }
+        Returns: Json
+      }
       get_qr_splits: { Args: { _qr_token: string }; Returns: Json }
       get_qr_waiter_call: { Args: { _qr_token: string }; Returns: string }
       get_table_bill: {
@@ -2113,6 +2119,15 @@ export type Database = {
         }
         Returns: string
       }
+      staff_set_item_shares: {
+        Args: {
+          _item_id: string
+          _mode?: string
+          _shares: Json
+          _table_id: string
+        }
+        Returns: boolean
+      }
       submit_order: {
         Args: {
           _client_request_id: string
@@ -2140,6 +2155,19 @@ export type Database = {
         }
         Returns: Json
       }
+      table_bill_item_parts: {
+        Args: { _table_id: string }
+        Returns: {
+          cents: number
+          fixed: boolean
+          item_id: string
+          n: number
+          order_id: string
+          part: number
+          recipient: string
+        }[]
+      }
+      table_bill_locked: { Args: { _table_id: string }; Returns: boolean }
       table_bill_shares: { Args: { _table_id: string }; Returns: Json }
       table_bill_snapshot: { Args: { _table_id: string }; Returns: Json }
       tenant_has_feature: {

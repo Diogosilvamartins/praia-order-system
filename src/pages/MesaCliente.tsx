@@ -228,9 +228,10 @@ export default function MesaCliente() {
   const loadOrders = useCallback(async () => {
     if (!qrToken) return;
     // Só os pedidos desta mesa, pela consulta controlada do QR Code
-    const { data } = await supabase.rpc("get_qr_orders", { _qr_token: qrToken });
+    // Só o que este cliente pediu ou divide: os itens dos outros ocupantes não chegam ao celular dele
+    const { data } = await supabase.rpc("get_qr_orders", { _qr_token: qrToken, _guest_token: guest?.session_token ?? null });
     if (data) setTableOrders(data as unknown as OrderWithItems[]);
-  }, [qrToken]);
+  }, [qrToken, guest?.session_token]);
 
   useEffect(() => {
     loadOrders();
@@ -888,11 +889,8 @@ export default function MesaCliente() {
       {screen === "orders" && guest && tableId && (
         <ContaScreen
           tableId={tableId}
-          qrToken={qrToken}
           serviceFeePercent={store?.service_fee_percent ?? 0}
-          tableName={tableName}
           guest={guest}
-          tableOrders={tableOrders}
           onRefresh={loadOrders}
         />
       )}

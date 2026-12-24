@@ -9,8 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import CloseTableDialog from "@/components/garcom/CloseTableDialog";
 import BillReview from "@/components/garcom/BillReview";
 import CashRequests from "@/components/garcom/CashRequests";
+import BillShares from "@/components/garcom/BillShares";
 import OrderCancellationAlerts from "@/components/garcom/OrderCancellationAlerts";
-import { useTableBill } from "@/hooks/use-table-bill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -247,7 +247,6 @@ export default function Garcom() {
     setReadyAlerts((prev) => prev.filter((a) => a.orderId !== orderId));
   };
 
-  const { data: guestBill } = useTableBill(selectedTableId);
   const selectedTable = tables.find((t) => t.id === selectedTableId);
 
   // Orders for selected table
@@ -1089,8 +1088,9 @@ export default function Garcom() {
           </div>
           <div className="flex-1 p-4 space-y-3">
             <CashRequests tableId={selectedTable.id} />
+            <BillShares tableId={selectedTable.id} />
             {selectedTable.status === "bill_requested" ? (
-              <BillReview orders={tableOrders} feePercent={activeTenant?.service_fee_percent ?? 0} bill={guestBill} />
+              <BillReview orders={tableOrders} feePercent={activeTenant?.service_fee_percent ?? 0} />
             ) : activeTableOrders.length > 0 ? (
               <>
                 {activeTableOrders.map((order) => {

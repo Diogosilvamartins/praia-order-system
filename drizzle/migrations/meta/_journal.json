@@ -372,6 +372,20 @@
       "when": 1798071884892,
       "tag": "0052_sync_kitchen_bar_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798072524709,
+      "tag": "0053_private_guest_bill_and_staff_split",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798072738917,
+      "tag": "0054_verify_guest_bill_privacy",
+      "breakpoints": true
     }
   ]
 }
